@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary-fixed-variant":"#004494","surface-container-highest":"#e4dfff","on-primary":"#ffffff","secondary-fixed":"#eddcff","inverse-primary":"#cebdff","on-primary-container":"#e8deff","on-primary-fixed-variant":"#5100ce","on-secondary-fixed":"#290055","on-tertiary":"#ffffff","tertiary-container":"#0061ce","inverse-surface":"#302e47","on-error-container":"#93000a","surface-container-lowest":"#ffffff","primary":"#5803dd","surface-dim":"#dbd6f7","surface-bright":"#fcf8ff","on-primary-fixed":"#21005e","tertiary":"#004aa0","on-tertiary-container":"#d9e3ff","tertiary-fixed":"#d8e2ff","secondary":"#7b1fe2","on-tertiary-fixed":"#001a41","surface-container-high":"#eae5ff","inverse-on-surface":"#f3eeff","primary-fixed-dim":"#cebdff","on-background":"#1b1931","outline-variant":"#cbc3d9","surface":"#fcf8ff","on-secondary-fixed-variant":"#6100bd","secondary-fixed-dim":"#d7baff","on-surface":"#1b1931","surface-tint":"#6a2eee","on-secondary":"#ffffff","surface-container":"#f0ebff","on-error":"#ffffff","tertiary-fixed-dim":"#adc6ff","primary-fixed":"#e8ddff","error-container":"#ffdad6","on-secondary-container":"#fffbff","primary-container":"#7138f5","outline":"#7a7487","background":"#fcf8ff","secondary-container":"#9544fd","on-surface-variant":"#494456","surface-variant":"#e4dfff","error":"#ba1a1a","surface-container-low":"#f6f1ff"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"space-lg":"1rem","space-2xl":"2rem","margin-mobile":"1rem","space-sm":"0.5rem",gutter:"1rem","space-md":"0.75rem","space-2xs":"0.25rem","space-3xl":"3rem","space-xs":"0.375rem",margin:"1.5rem","gutter-lg":"1.5rem","space-xl":"1.5rem"},fontFamily:{"display-hero":["Inter"],"code-terminal":["JetBrains Mono"],"headline-xl":["Inter"],"body-sm":["Inter"],"label-sm":["Inter"],"badge-cursor":["Inter"],"headline-lg":["Inter"],"display-hero-mobile":["Inter"],"body-md":["Inter"],"code-inline":["JetBrains Mono"],"body-lg":["Inter"],"headline-md":["Inter"],"code-editor":["JetBrains Mono"],"label-md":["Inter"]},fontSize:{"display-hero":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"800"}],"code-terminal":["12px",{lineHeight:"18px",letterSpacing:"0.02em",fontWeight:"400"}],"headline-xl":["28px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-sm":["12px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.03em",fontWeight:"600"}],"badge-cursor":["10px",{lineHeight:"12px",letterSpacing:"0.02em",fontWeight:"700"}],"headline-lg":["22px",{lineHeight:"28px",letterSpacing:"-0.015em",fontWeight:"700"}],"display-hero-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"800"}],"body-md":["14px",{lineHeight:"20px",letterSpacing:"0em",fontWeight:"400"}],"code-inline":["13px",{lineHeight:"18px",letterSpacing:"-0.01em",fontWeight:"600"}],"body-lg":["16px",{lineHeight:"24px",letterSpacing:"0em",fontWeight:"400"}],"headline-md":["18px",{lineHeight:"24px",letterSpacing:"-0.01em",fontWeight:"600"}],"code-editor":["14px",{lineHeight:"22px",letterSpacing:"0em",fontWeight:"500"}],"label-md":["13px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"600"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><a href="dashboard.html" class="h-16 px-space-xl flex items-center gap-space-sm hover:opacity-90 transition-opacity cursor-pointer"><img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU-yFLZQ-e1jYBkWxL2a-0EP1v2KU55cins_0qSc0gXNoE3Bfraf0_ZDMPEFhnwubwfCRQP8i5jfXJ2B9RNKh8-3KkTZQ4s0nEbfaaf6xfE3y4bSza-90eJySvhluEp2eMfxzyMnJcOepBy6bQVXUDPsN2YTvCVay4Lh7ge4x34L0O5tgBHIF0ZzPwZ20ozJryNM_G5p0iVR7O8V5_W-RH5JBaPcV3yC09lpIItto"/><span class="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">CodeSync</span><span class="px-space-xs py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-badge-cursor text-badge-cursor uppercase tracking-wider">PRO</span></a><nav class="flex flex-col gap-space-2xs px-space-md mt-space-md" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)]">
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="dashboard.html"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-md text-label-md">Dashboard</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="projects" href="projectmanagement.html"><span class="material-symbols-outlined text-[20px]">folder_code</span><span class="font-label-md text-label-md">Projects</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="rooms" href="rooms.html"><span class="material-symbols-outlined text-[20px]">group_work</span><span class="font-label-md text-label-md">Rooms</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="shared-with-me" href="shared-projects.html"><span class="material-symbols-outlined text-[20px]">share</span><span class="font-label-md text-label-md">Shared with Me</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="ide" href="editor.html"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-label-md text-label-md">IDE</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="java-lab" href="java-lab.html"><span class="material-symbols-outlined text-[20px]">science</span><span class="font-label-md text-label-md">Java Lab</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="trash" href="#"><span class="material-symbols-outlined text-[20px]">delete</span><span class="font-label-md text-label-md">Trash</span></a>
+<div class="my-space-sm mx-space-sm h-[1px] bg-surface-container-highest"></div>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="profile.html"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-label-md text-label-md">Settings</span></a>
+</nav></div><div class="p-space-md m-space-md rounded-xl bg-surface-container flex flex-col gap-space-2xs"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Runtime</span><div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Ready</span></div></div><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">terminal</span><span class="font-code-terminal text-code-terminal">Java 21 LTS OpenJDK</span></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-xl flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex-1 max-w-xl"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">search</span><input class="w-full pl-10 pr-space-xl py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/></div></div><div class="flex items-center gap-space-md"><button onclick="window.location.href='projectmanagement.html'" class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New Project</span></button><div class="flex items-center gap-space-xs"><button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-space-xs rounded-lg bg-surface-container-high text-primary transition-colors cursor-pointer" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span></button><button aria-label="Messages" onclick="window.location.href='editor.html'" class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button"><span class="material-symbols-outlined text-[22px]">chat_bubble</span></button></div><div id="top-user-pill" onclick="window.location.href='profile.html'" class="flex items-center gap-space-xs pl-space-xs py-space-2xs pr-space-xs rounded-full hover:bg-surface-container-high cursor-pointer transition-colors"><img id="header-avatar" alt="Profile" class="w-8 h-8 rounded-full object-cover" src="assets/default-avatar.svg"/><span id="header-username" class="font-label-md text-label-md text-on-surface hidden sm:inline-block font-semibold">Nikhil</span><span class="material-symbols-outlined text-outline text-[18px]">expand_more</span></div></div></header><main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)]"><div class="flex flex-col w-full">
+<!-- Interactive & Decorative Ambient Glows -->
+<div class="relative w-full overflow-hidden px-space-xl py-space-xl max-w-7xl mx-auto flex flex-col gap-space-xl">
+<div class="absolute -top-32 right-12 w-96 h-96 bg-primary-container/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<div class="absolute top-1/2 -left-20 w-80 h-80 bg-secondary-container/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-2xs">
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-xl text-headline-xl text-on-surface font-extrabold tracking-tight">Notifications</h1>
+<span id="unread-count-badge" class="inline-flex items-center px-space-xs py-0.5 rounded-full bg-primary-container text-on-primary font-badge-cursor text-badge-cursor shadow-sm">
+            3 NEW
+          </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Stay updated with live collaborative room invites, compiler outputs, and version snapshots.</p>
+</div>
+<!-- Header Secondary Actions -->
+<div class="flex items-center gap-space-sm self-start md:self-auto">
+<button class="group flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm transition-all active:scale-[0.98]" id="markAllReadBtn" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary group-hover:rotate-12 transition-transform">done_all</span>
+<span>Mark all as read</span>
+</button>
+<button class="p-space-xs rounded-xl bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant hover:text-on-surface shadow-sm transition-all" title="Notification Settings" type="button">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Filter Segmented Tabs & Operational Metrics -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md pb-space-xs">
+<div class="flex items-center gap-1.5 p-1 bg-surface-container rounded-xl overflow-x-auto scrollbar-none">
+<button class="filter-tab active-tab flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm transition-all whitespace-nowrap" data-filter="all">
+<span>All</span>
+<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-surface-container text-on-surface-variant">8</span>
+</button>
+<button class="filter-tab flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="unread">
+<span>Unread</span>
+<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-primary-fixed text-on-primary-fixed">3</span>
+</button>
+<button class="filter-tab flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="collaborations">
+<span>Collaborations</span>
+<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-surface-container text-on-surface-variant">4</span>
+</button>
+<button class="filter-tab flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="builds">
+<span>Builds &amp; Jobs</span>
+<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-surface-container text-on-surface-variant">2</span>
+</button>
+<button class="filter-tab flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="system">
+<span>System</span>
+<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-surface-container text-on-surface-variant">1</span>
+</button>
+</div>
+<!-- Quick Status Ticker -->
+<div class="hidden sm:flex items-center gap-space-md text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1.5">
+<span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          WebSocket Stream: Active
+        </span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal text-outline">EventBus v2.4</span>
+</div>
+</div>
+<!-- Feed Container -->
+<div class="flex flex-col gap-space-md" id="notificationsList">
+<!-- 1. Collaborations - Unread -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06),0_2px_6px_-1px_rgba(23,21,45,0.03)] hover:shadow-[0_12px_32px_-4px_rgba(113,56,245,0.12)] transition-all duration-300" data-category="collaborations" data-unread="true">
+<!-- Visual Accent Indicator -->
+<div class="absolute left-0 top-4 bottom-4 w-1.5 bg-primary-container rounded-r-full"></div>
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Stacked Icon Avatar -->
+<div class="relative shrink-0 mt-0.5">
+<img alt="Rahul Patel" class="w-12 h-12 rounded-xl object-cover shadow-sm ring-2 ring-primary-fixed" data-alt="Close up portrait photograph of Rahul Patel, a sharp young Indian software developer in a studio with soft ambient purple rim light, wearing modern navy casual work attire." src="assets/default-avatar.svg"/>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[14px]">person_add</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">Rahul Patel joined Java Team Room</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-secondary-fixed text-on-secondary-fixed font-badge-cursor text-badge-cursor">
+                COLLAB
+              </span>
+<span class="unread-dot h-2 w-2 rounded-full bg-primary-container"></span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Connected to <code class="font-code-inline text-code-inline text-primary bg-surface-container px-1 py-0.5 rounded">StudentManagement</code> workspace. Active cursor currently in <span class="font-semibold text-on-surface">Main.java</span>.</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>5 minutes ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal">Room #892-JAVA</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">meeting_room</span>
+<span>Join Room</span>
+</button>
+<button class="dismiss-btn p-space-xs text-outline hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Mark as read" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+</div>
+</div>
+<!-- 2. Version History - Unread -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06),0_2px_6px_-1px_rgba(23,21,45,0.03)] hover:shadow-[0_12px_32px_-4px_rgba(113,56,245,0.12)] transition-all duration-300" data-category="collaborations" data-unread="true">
+<!-- Visual Accent Indicator -->
+<div class="absolute left-0 top-4 bottom-4 w-1.5 bg-emerald-500 rounded-r-full"></div>
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Stacked Icon Avatar -->
+<div class="relative shrink-0 mt-0.5">
+<img alt="Kiran Mehta" class="w-12 h-12 rounded-xl object-cover shadow-sm ring-2 ring-emerald-200" data-alt="Portrait photography of Kiran Mehta, an experienced tech lead with stylish modern glasses looking confident, subtle deep indigo studio backdrop with clean studio light." src="assets/default-avatar.svg"/>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-emerald-600 text-on-primary flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[14px]">commit</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">Version Snapshot v3.0 Restored</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-surface-container-high text-on-surface font-badge-cursor text-badge-cursor">
+                CHECKPOINT
+              </span>
+<span class="unread-dot h-2 w-2 rounded-full bg-emerald-500"></span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Kiran reverted <code class="font-code-inline text-code-inline text-on-surface bg-surface-container px-1 py-0.5 rounded">com.codesync.student.StudentService</code> to checkpoint <span class="font-code-terminal text-code-terminal font-semibold text-primary">#9f032aa2</span>.</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">history</span>
+<span>24 minutes ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal text-emerald-700">Rollback OK</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">difference</span>
+<span>View Diff</span>
+</button>
+<button class="dismiss-btn p-space-xs text-outline hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Mark as read" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+</div>
+</div>
+<!-- 3. Build & CI - Unread -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06),0_2px_6px_-1px_rgba(23,21,45,0.03)] hover:shadow-[0_12px_32px_-4px_rgba(113,56,245,0.12)] transition-all duration-300" data-category="builds" data-unread="true">
+<!-- Visual Accent Indicator -->
+<div class="absolute left-0 top-4 bottom-4 w-1.5 bg-tertiary-container rounded-r-full"></div>
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Terminal Icon -->
+<div class="relative shrink-0 mt-0.5">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/10 flex items-center justify-center text-tertiary-container ring-2 ring-tertiary-fixed">
+<span class="material-symbols-outlined text-[26px]">terminal</span>
+</div>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-emerald-500 text-on-primary flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">Maven Build Succeeded: StudentManagement</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-tertiary-fixed text-on-tertiary-fixed font-badge-cursor text-badge-cursor uppercase">
+                SUCCESS
+              </span>
+<span class="unread-dot h-2 w-2 rounded-full bg-tertiary-container"></span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">JDK 21.0.2 compiler finished with exit code <span class="font-code-terminal text-code-terminal font-semibold text-emerald-600">0</span> in 0.42s. All 14 unit tests passed without regression.</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>1 hour ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal">mvn clean compile test</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">receipt_long</span>
+<span>View Logs</span>
+</button>
+<button class="dismiss-btn p-space-xs text-outline hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" title="Mark as read" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+</div>
+</div>
+<!-- 4. Chat Activity - Read -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest/80 hover:bg-surface-container-lowest shadow-sm hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.08)] transition-all duration-300 opacity-90 hover:opacity-100" data-category="collaborations" data-unread="false">
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Stacked Icon Avatar -->
+<div class="relative shrink-0 mt-0.5">
+<img alt="Priya Sharma" class="w-12 h-12 rounded-xl object-cover shadow-sm ring-1 ring-surface-container-highest" data-alt="Portrait photography of Priya Sharma, a smiling female software engineer with headphones draped around her neck, high quality tech office background with warm bokeh." src="assets/default-avatar.svg"/>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-secondary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[14px]">chat</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-medium tracking-tight">New message in LibrarySystem Room</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-surface-container text-on-surface-variant font-badge-cursor text-badge-cursor">
+                CHAT
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant italic">“Priya: Check the new Hibernate cache config when you get a chance.”</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>2 hours ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal">#library-general</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">forum</span>
+<span>Reply in Chat</span>
+</button>
+</div>
+</div>
+<!-- 5. Project Invitation - Read -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest/80 hover:bg-surface-container-lowest shadow-sm hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.08)] transition-all duration-300 opacity-90 hover:opacity-100" data-category="collaborations" data-unread="false">
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Stacked Icon Avatar -->
+<div class="relative shrink-0 mt-0.5">
+<img alt="Alex Chen" class="w-12 h-12 rounded-xl object-cover shadow-sm ring-1 ring-surface-container-highest" data-alt="Portrait photography of Alex Chen, an East Asian systems architect dressed in a dark minimal crewneck sweater, soft neutral modern studio lighting." src="assets/default-avatar.svg"/>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[14px]">folder_shared</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-medium tracking-tight">Project Access Granted: AlgorithmicTrader</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-primary-fixed text-on-primary-fixed font-badge-cursor text-badge-cursor">
+                ADMIN ACCESS
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">You were granted Admin access to the <strong class="text-on-surface font-semibold">AlgorithmicTrader</strong> repository and deployment pipelines.</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">event</span>
+<span>Yesterday, 4:18 PM</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal">Invited by @alexc</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">launch</span>
+<span>Open Workspace</span>
+</button>
+</div>
+</div>
+<!-- 6. System Notification - Read -->
+<div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest/80 hover:bg-surface-container-lowest shadow-sm hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.08)] transition-all duration-300 opacity-90 hover:opacity-100" data-category="system" data-unread="false">
+<div class="flex items-start gap-space-md pl-space-xs">
+<!-- Server Pulse Icon -->
+<div class="relative shrink-0 mt-0.5">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed/40 flex items-center justify-center text-primary ring-1 ring-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">dns</span>
+</div>
+<div class="absolute -bottom-1 -right-1 h-6 w-6 rounded-lg bg-surface-variant text-on-surface flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+</div>
+<!-- Notification Details -->
+<div class="flex flex-col gap-space-2xs min-w-0">
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+<h2 class="font-headline-md text-headline-md text-on-surface font-medium tracking-tight">Cloud Runtime Corretto-21.0.2 Updated</h2>
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-surface-container-highest text-on-surface-variant font-badge-cursor text-badge-cursor">
+                RUNTIME
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Java 21 LTS runtime container updated with latest security patches and tuned ZGC garbage collector flags.</p>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>2 days ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-terminal text-code-terminal">Amazon Corretto-21.0.2.13.1</span>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+<button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline">description</span>
+<span>Changelog</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Notification Channel & Delivery Preferences Card -->
+<div class="mt-space-lg p-space-lg rounded-2xl bg-surface-container-low flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">mark_email_read</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-headline-md text-headline-md font-semibold text-on-surface">Manage notification channels and email summaries</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Control instant push pings, Slack webhooks, and daily digest schedules.</span>
+</div>
+</div>
+<a class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container-lowest hover:bg-surface-container-highest text-primary font-label-md text-label-md shadow-sm transition-all whitespace-nowrap" href="#">
+<span>Preferences</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</a>
+</div>
+</div>
+</div>
+<script>
+  (function initNotifications() {
+    const tabs = document.querySelectorAll('.filter-tab');
+    const cards = document.querySelectorAll('.notification-card');
+    const markAllBtn = document.getElementById('markAllReadBtn');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        tab.classList.remove('text-on-surface-variant');
+
+        const filter = tab.dataset.filter;
+
+        cards.forEach(card => {
+          if (filter === 'all') {
+            card.style.display = 'flex';
+          } else if (filter === 'unread') {
+            card.style.display = card.dataset.unread === 'true' ? 'flex' : 'none';
+          } else {
+            card.style.display = card.dataset.category === filter ? 'flex' : 'none';
+          }
+        });
+      });
+    });
+
+    document.querySelectorAll('.dismiss-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.notification-card');
+        if (card) {
+          card.dataset.unread = 'false';
+          const dot = card.querySelector('.unread-dot');
+          if (dot) dot.remove();
+          btn.remove();
+          card.classList.add('opacity-90');
+        }
+      });
+    });
+
+    if (markAllBtn) {
+      markAllBtn.addEventListener('click', () => {
+        cards.forEach(card => {
+          card.dataset.unread = 'false';
+          const dot = card.querySelector('.unread-dot');
+          if (dot) dot.remove();
+          const dismiss = card.querySelector('.dismiss-btn');
+          if (dismiss) dismiss.remove();
+          card.classList.add('opacity-90');
+        });
+        const unreadCountBadge = document.querySelector('[data-filter="unread"] span:last-child');
+        if (unreadCountBadge) unreadCountBadge.textContent = '0';
+      });
+    }
+  })();
+</script></main><footer class="h-12 w-full px-space-xl bg-surface-container-lowest flex items-center justify-between text-on-surface-variant shadow-[0_-1px_4px_rgba(0,0,0,0.02)]"><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span><span class="font-label-sm text-label-sm text-on-surface">Language Server: Connected</span></div><span class="text-outline-variant">•</span><span class="font-code-terminal text-code-terminal">Corretto-21.0.2</span></div><div class="flex items-center gap-space-lg"><span class="font-label-sm text-label-sm">Multiplayer Sync: 12ms</span><span class="font-label-sm text-label-sm">UTF-8</span></div></footer></div>
+<script src="js/api.js"></script>
+<script>
+  let notificationsData = [
+    {
+      id: 1,
+      title: "Rahul Patel joined Java Team Room",
+      message: "Connected to StudentManagement workspace. Active cursor in Main.java.",
+      category: "collaborations",
+      unread: true,
+      time: "5 minutes ago",
+      icon: "person_add",
+      actionText: "Join Room",
+      actionUrl: "editor.html?room=892-JAVA&project=1",
+      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuBsUJFJxRM-ePcM2iUeorJ_qbXhQN-Xx5YlLMDr1ItXDHe4bLIISETHp_PsqnFuViniy_BLQpUvdnj6az1Gc_qb36YR4rZjCgIVCVJx45Zal0TuvJZHF4iOUdLYH18HkJNQe4ZYCREH6rx2o07SFCwXIfCNUEvPTXOmlCpb82u7iKMmENxt6EuQjb3P6bf6aOPmDgEBNF_nskuIwl709vWL1Vx-RqnASDJPdGEeXm8"
+    },
+    {
+      id: 2,
+      title: "Compiler Build Succeeded: StudentManagement",
+      message: "Java 21 javac compilation completed cleanly in 142ms. 0 errors, 0 warnings.",
+      category: "builds",
+      unread: true,
+      time: "24 minutes ago",
+      icon: "check_circle",
+      actionText: "View Output",
+      actionUrl: "editor.html?project=1",
+      avatar: null
+    },
+    {
+      id: 3,
+      title: "New Snapshot: StudentService.java v1.2",
+      message: "CRDT checkpoint saved automatically before merge commit #fa21.",
+      category: "system",
+      unread: true,
+      time: "1 hour ago",
+      icon: "history",
+      actionText: "Version Diff",
+      actionUrl: "version-history.html?fileId=2",
+      avatar: null
+    },
+    {
+      id: 4,
+      title: "Kiran Patel updated pom.xml dependencies",
+      message: "Added spring-boot-starter-validation version 3.3.5 to project build file.",
+      category: "collaborations",
+      unread: false,
+      time: "3 hours ago",
+      icon: "code",
+      actionText: "Inspect File",
+      actionUrl: "editor.html?project=1",
+      avatar: "assets/default-avatar.svg"
+    }
+  ];
+
+  let activeFilter = 'all';
+
+  function renderNotificationsFeed() {
+    const list = document.getElementById('notificationsList');
+    if (!list) return;
+
+    const filtered = notificationsData.filter(n => {
+      if (activeFilter === 'all') return true;
+      if (activeFilter === 'unread') return n.unread;
+      return n.category === activeFilter;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `
+        <div class="py-16 flex flex-col items-center justify-center text-center p-8 bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/10">
+          <div class="w-14 h-14 rounded-2xl bg-surface-container flex items-center justify-center text-outline mb-3">
+            <span class="material-symbols-outlined text-[28px]">notifications_off</span>
+          </div>
+          <h3 class="font-headline-md text-headline-md font-bold text-on-surface">No Notifications</h3>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">You're all caught up with your rooms, builds, and peers.</p>
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = filtered.map(n => `
+      <div class="notification-card group relative flex flex-col md:flex-row md:items-center justify-between p-space-lg rounded-2xl bg-surface-container-lowest shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06),0_2px_6px_-1px_rgba(23,21,45,0.03)] hover:shadow-[0_12px_32px_-4px_rgba(113,56,245,0.12)] transition-all duration-300 border border-outline-variant/10 ${!n.unread ? 'opacity-85' : ''}" data-category="${n.category}" data-unread="${n.unread}">
+        ${n.unread ? '<div class="absolute left-0 top-4 bottom-4 w-1.5 bg-primary-container rounded-r-full"></div>' : ''}
+        <div class="flex items-start gap-space-md pl-space-xs">
+          <div class="relative shrink-0 mt-0.5">
+            ${n.avatar ? `
+              <img alt="User" class="w-11 h-11 rounded-xl object-cover shadow-sm ring-2 ring-primary-fixed" src="${n.avatar}"/>
+              <div class="absolute -bottom-1 -right-1 h-5 w-5 rounded-md bg-primary-container text-on-primary flex items-center justify-center shadow-md">
+                <span class="material-symbols-outlined text-[12px]">${n.icon}</span>
+              </div>
+            ` : `
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-primary-container to-secondary text-on-primary flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined text-[22px]">${n.icon}</span>
+              </div>
+            `}
+          </div>
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-x-space-sm gap-y-1">
+              <h2 class="font-headline-md text-headline-md text-on-surface font-semibold tracking-tight">${n.title}</h2>
+              <span class="inline-flex items-center px-space-xs py-0.5 rounded-md bg-secondary-fixed text-on-secondary-fixed font-badge-cursor text-badge-cursor uppercase font-bold">${n.category}</span>
+              ${n.unread ? '<span class="unread-dot h-2 w-2 rounded-full bg-primary-container"></span>' : ''}
+            </div>
+            <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">${n.message}</p>
+            <div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm mt-0.5">
+              <span class="material-symbols-outlined text-[14px]">schedule</span>
+              <span>${n.time}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-space-xs mt-space-md md:mt-0 pl-14 md:pl-0 shrink-0">
+          <a href="${n.actionUrl}" class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.25)] hover:brightness-105 active:scale-[0.98] transition-all">
+            <span>${n.actionText}</span>
+            <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+          </a>
+          <button onclick="dismissNotification(${n.id})" title="Dismiss notification" class="p-2 rounded-xl text-outline hover:text-on-surface hover:bg-surface-container transition-all">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+      </div>
+    `).join('');
+
+    updateUnreadCount();
+  }
+
+  function updateUnreadCount() {
+    const unreadCount = notificationsData.filter(n => n.unread).length;
+    const badge = document.getElementById('unread-count-badge');
+    if (badge) badge.innerText = `${unreadCount} NEW`;
+    const tabUnreadCount = document.querySelector('[data-filter="unread"] span:last-child');
+    if (tabUnreadCount) tabUnreadCount.innerText = unreadCount;
+  }
+
+  function dismissNotification(id) {
+    notificationsData = notificationsData.filter(n => n.id !== id);
+    renderNotificationsFeed();
+    if (typeof CodeSyncAPI !== 'undefined') {
+      CodeSyncAPI.markNotificationRead(id).catch(console.warn);
+    }
+  }
+
+  function markAllNotificationsRead() {
+    notificationsData.forEach(n => n.unread = false);
+    renderNotificationsFeed();
+    if (typeof CodeSyncAPI !== 'undefined') {
+      CodeSyncAPI.markAllNotificationsRead().catch(console.warn);
+    }
+  }
+
+  async function loadNotifications() {
+    try {
+      const user = AuthManager.getUser();
+      if (user) {
+        const uTag = document.getElementById('header-username');
+        if (uTag) uTag.innerText = user.fullName ? user.fullName.split(' ')[0] : user.username;
+        const avatar = document.getElementById('header-avatar');
+        if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
+      }
+
+      const res = await CodeSyncAPI.getNotifications();
+      if (res && res.success && res.data && res.data.length > 0) {
+        notificationsData = res.data.map(item => ({
+          id: item.id,
+          title: item.title,
+          message: item.message,
+          category: (item.type || 'system').toLowerCase(),
+          unread: !item.read,
+          time: new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+          icon: item.type === 'INVITATION' ? 'person_add' : (item.type === 'EXECUTION' ? 'terminal' : 'notifications'),
+          actionText: item.linkUrl ? 'View' : 'Open IDE',
+          actionUrl: item.linkUrl || 'editor.html',
+          avatar: null
+        }));
+      }
+    } catch (e) {
+      console.warn('Backend notifications fetch notice:', e);
+    }
+    renderNotificationsFeed();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadNotifications();
+
+    const tabs = document.querySelectorAll('.filter-tab');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm', 'font-semibold');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm', 'font-semibold');
+        tab.classList.remove('text-on-surface-variant');
+        activeFilter = tab.dataset.filter;
+        renderNotificationsFeed();
+      });
+    });
+
+    const markAllBtn = document.getElementById('markAllReadBtn');
+    if (markAllBtn) {
+      markAllBtn.addEventListener('click', markAllNotificationsRead);
+    }
+  });
+</script>
+
+</body></html>

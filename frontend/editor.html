@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>CodeSync - Collaborative Java IDE</title>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_dashboard" name="shell-type"/>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  
+  <style>
+    @layer base {
+      html, body { margin: 0; padding: 0; }
+      body { overscroll-behavior: none; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #13111C; }
+    ::-webkit-scrollbar-thumb { background: #28243D; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3C365C; }
+    .tab-close-btn:hover { background-color: rgba(255, 255, 255, 0.15); }
+    .folder-toggle-icon { transition: transform 0.2s ease; }
+    .folder-collapsed .folder-toggle-icon { transform: rotate(-90deg); }
+    .folder-collapsed + .folder-children { display: none; }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+    .pulse-glow { animation: pulseGlow 2s infinite ease-in-out; }
+  </style>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#7138F5",
+            "primary-container": "#7138F5",
+            "primary-fixed": "#E8DDFF",
+            "primary-fixed-dim": "#CEBDFF",
+            "on-primary": "#FFFFFF",
+            "on-primary-fixed": "#21005E",
+            secondary: "#9747FF",
+            "secondary-container": "#9544FD",
+            tertiary: "#4285F4",
+            surface: "#FCF8FF",
+            "surface-dim": "#DBD6F7",
+            "surface-bright": "#FCF8FF",
+            "surface-container-lowest": "#FFFFFF",
+            "surface-container-low": "#F6F1FF",
+            "surface-container": "#F0EBFF",
+            "surface-container-high": "#EAE5FF",
+            "surface-container-highest": "#E4DFFF",
+            "on-surface": "#17152D",
+            "on-surface-variant": "#77758D",
+            outline: "#7A7487",
+            "outline-variant": "#CBC3D9",
+            error: "#EF4444"
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            mono: ["'JetBrains Mono'", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <!-- RequireJS & Monaco Editor Loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+</head>
+
+<body class="bg-surface font-sans text-on-surface min-h-screen">
+  <!-- LEFT PLATFORM SIDEBAR (Standard SaaS Rail) -->
+  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="flex flex-col">
+      <div class="h-16 px-6 flex items-center gap-2">
+        <img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU-yFLZQ-e1jYBkWxL2a-0EP1v2KU55cins_0qSc0gXNoE3Bfraf0_ZDMPEFhnwubwfCRQP8i5jfXJ2B9RNKh8-3KkTZQ4s0nEbfaaf6xfE3y4bSza-90eJySvhluEp2eMfxzyMnJcOepBy6bQVXUDPsN2YTvCVay4Lh7ge4x34L0O5tgBHIF0ZzPwZ20ozJryNM_G5p0iVR7O8V5_W-RH5JBaPcV3yC09lpIItto"/>
+        <span class="text-[18px] font-bold tracking-tight text-on-surface">CodeSync</span>
+        <span class="px-1.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-bold uppercase tracking-wider">PRO</span>
+      </div>
+      <nav class="flex flex-col gap-1 px-3 mt-3">
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="dashboard.html">
+          <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          <span class="text-[13px] font-medium">Dashboard</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="projectmanagement.html">
+          <span class="material-symbols-outlined text-[20px]">folder_code</span>
+          <span class="text-[13px] font-medium">Projects</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="rooms.html">
+          <span class="material-symbols-outlined text-[20px]">group_work</span>
+          <span class="text-[13px] font-medium">Rooms</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="shared-projects.html">
+          <span class="material-symbols-outlined text-[20px]">share</span>
+          <span class="text-[13px] font-medium">Shared with Me</span>
+        </a>
+        <a aria-current="page" class="flex items-center gap-3 px-3 py-2 rounded-xl transition-all bg-primary-container text-on-primary font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)]" href="editor.html">
+          <span class="material-symbols-outlined text-[20px]">terminal</span>
+          <span class="text-[13px] font-medium">IDE</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="java-lab.html">
+          <span class="material-symbols-outlined text-[20px]">science</span>
+          <span class="text-[13px] font-medium">Java Lab</span>
+        </a>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="#">
+          <span class="material-symbols-outlined text-[20px]">delete</span>
+          <span class="text-[13px] font-medium">Trash</span>
+        </a>
+        <div class="my-2 mx-2 h-[1px] bg-surface-container-highest"></div>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="profile.html">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span class="text-[13px] font-medium">Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-3 m-3 rounded-xl bg-surface-container flex flex-col gap-1">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] text-on-surface-variant font-medium">Runtime</span>
+        <div class="flex items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 pulse-glow"></span>
+          <span class="text-[11px] text-on-surface font-semibold">Ready</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[16px]">terminal</span>
+        <span class="font-mono text-[12px]">Java 21 LTS OpenJDK</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOP HEADER -->
+  <div class="pl-64">
+    <header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-6 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div class="flex-1 max-w-xl">
+        <div class="relative flex items-center w-full">
+          <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none">search</span>
+          <input id="global-search-input" onkeydown="if(event.key==='Enter') window.location.href='projectmanagement.html?q='+encodeURIComponent(this.value)" class="w-full pl-10 pr-6 py-1.5 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline text-[13px] shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="window.location.href='projectmanagement.html?action=new'" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary text-[13px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span>New Project</span>
+        </button>
+        <div class="flex items-center gap-1">
+          <button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
+            <span class="material-symbols-outlined text-[22px]">notifications</span>
+            <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span>
+          </button>
+          <button aria-label="Messages" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">
+            <span class="material-symbols-outlined text-[22px]">chat_bubble</span>
+          </button>
+        </div>
+        <div onclick="window.location.href='profile.html'" class="flex items-center gap-2 pl-1 py-1 pr-2 rounded-full hover:bg-surface-container-high cursor-pointer transition-colors">
+          <img id="header-avatar" alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-primary/20" src="assets/default-avatar.svg"/>
+          <span id="header-username" class="text-[13px] text-on-surface hidden sm:inline-block font-semibold">Nikhil</span>
+          <span class="material-symbols-outlined text-outline text-[18px]">expand_more</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN IDE CONTENT AREA -->
+    <main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)]">
+      <div class="p-4 sm:p-5">
+        <!-- DARK ERGONOMIC WORKSPACE ENGINE (Stitch Design Reference) -->
+        <div class="w-full rounded-2xl overflow-hidden bg-[#13111C] shadow-[0_20px_50px_rgba(27,25,49,0.35)] flex flex-col min-h-[calc(100vh-120px)] select-none border border-[#28243D]/60">
+          
+          <!-- 1. TOP IDE WORKSPACE HEADER -->
+          <div class="h-14 px-4 bg-[#1A1726] flex items-center justify-between gap-4 border-b border-[#28243D]/60 shrink-0">
+            <!-- Left: Project Identity & Status -->
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2 text-[#E9E7F3]">
+                <span class="material-symbols-outlined text-[22px] text-primary">folder_open</span>
+                <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[15px] font-bold tracking-tight text-[#FFFFFF]">StudentManagement</a>
+              </div>
+              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13111C] text-[12px] text-[#A5A3B8] border border-[#28243D]/50">
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="header-online-badge" class="text-[11px] text-emerald-400 font-semibold tracking-wide">1 Online</span>
+              </div>
+              <div class="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#28243D]/70 text-[#C4C0DC] text-[12px] hover:bg-[#28243D] cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[16px] text-[#A5A3B8]">alt_route</span>
+                <span class="font-mono text-[12px]">main</span>
+                <span class="material-symbols-outlined text-[14px]">expand_more</span>
+              </div>
+            </div>
+
+            <!-- Center / Action Controls: Run, Stop, Settings, Share -->
+            <div class="flex items-center gap-2">
+              <button class="group relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0A2618] text-[13px] font-bold shadow-[0_0_18px_rgba(16,185,129,0.45)] transition-all cursor-pointer" id="runBtn" type="button" title="Run Main Class (Ctrl+Enter)">
+                <span class="material-symbols-outlined text-[18px] fill-current">play_arrow</span>
+                <span>Run</span>
+              </button>
+              <button class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#28243D]/80 hover:bg-[#342F4F] active:scale-95 text-[#EF4444] text-[13px] font-medium transition-all cursor-pointer" id="stopBtn" type="button" title="Stop Runner">
+                <span class="material-symbols-outlined text-[16px] fill-current">stop</span>
+                <span class="text-[#D1CADF]">Stop</span>
+              </button>
+              <div class="h-5 w-[1px] bg-[#28243D] mx-1"></div>
+              <button id="openSettingsBtn" class="p-1.5 rounded-lg text-[#9590B2] hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer" title="Editor Settings" type="button">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+              </button>
+              <button id="shareBtn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary hover:brightness-110 active:scale-95 text-white text-[12px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.4)] transition-all cursor-pointer" type="button">
+                <span class="material-symbols-outlined text-[16px]">share</span>
+                <span>Share</span>
+              </button>
+            </div>
+
+            <!-- Right: Collaborator Avatars & Controls -->
+            <div class="flex items-center gap-3">
+              <div id="header-avatar-stack" class="flex items-center -space-x-2 overflow-hidden pl-1">
+                <img id="header-user-avatar" alt="You" class="inline-block h-7 w-7 rounded-full ring-2 ring-[#1A1726] object-cover" src="assets/default-avatar.svg"/>
+              </div>
+              <div class="hidden sm:flex items-center gap-1 text-[#9590B2]">
+                <button onclick="toggleIdeFullscreen()" class="p-1.5 rounded-lg hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer" title="Toggle Fullscreen" type="button">
+                  <span class="material-symbols-outlined text-[18px]">fullscreen</span>
+                </button>
+                <button onclick="window.location.href='notifications.html'" class="p-1.5 rounded-lg hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors relative cursor-pointer" title="Notifications" type="button">
+                  <span class="material-symbols-outlined text-[18px]">notifications</span>
+                  <span class="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-secondary"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. CORE WORKSPACE GRID: Activity Dock + File Tree + Editor + Collab Sidecar -->
+          <div class="flex-1 flex overflow-hidden min-h-[560px]">
+            <!-- Activity Bar Rail (Leftmost mini strip) -->
+            <div class="w-12 bg-[#171424] flex flex-col items-center justify-between py-3 border-r border-[#28243D]/50 z-10 shrink-0">
+              <div class="flex flex-col items-center gap-1 w-full">
+                <button class="relative w-full h-10 flex items-center justify-center text-[#FFFFFF] group cursor-pointer" title="Explorer" type="button">
+                  <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-md bg-primary shadow-[0_0_8px_#7138F5]"></span>
+                  <span class="material-symbols-outlined text-[20px]">folder_copy</span>
+                </button>
+                <button class="w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Search Files" type="button" onclick="document.getElementById('global-search-input').focus()">
+                  <span class="material-symbols-outlined text-[20px]">search</span>
+                </button>
+                <button class="relative w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Version History" type="button" onclick="openVersionHistory()">
+                  <span class="material-symbols-outlined text-[20px]">fork_left</span>
+                  <span class="absolute top-2 right-2 px-1 rounded-full bg-primary text-[9px] font-bold text-white">2</span>
+                </button>
+                <button class="w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Java Lab" type="button" onclick="window.location.href='java-lab.html'">
+                  <span class="material-symbols-outlined text-[20px]">science</span>
+                </button>
+              </div>
+              <div class="flex flex-col items-center gap-1 w-full">
+                <button onclick="openSettingsModal()" class="w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Settings" type="button">
+                  <span class="material-symbols-outlined text-[20px]">tune</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- File Explorer Drawer -->
+            <div class="w-64 bg-[#161322] border-r border-[#28243D]/50 flex flex-col shrink-0 hidden lg:flex">
+              <div class="px-3 py-2.5 flex items-center justify-between text-[#8E89AD] uppercase tracking-wider text-[11px] font-bold border-b border-[#28243D]/30">
+                <span class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[15px] text-primary">source</span>
+                  <span>Explorer</span>
+                </span>
+                <div class="flex items-center gap-1">
+                  <button onclick="openNewFileModal()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="New Java File (+File)">
+                    <span class="material-symbols-outlined text-[16px]">post_add</span>
+                  </button>
+                  <button onclick="openNewFolderModal()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="New Folder (+Folder)">
+                    <span class="material-symbols-outlined text-[16px]">create_new_folder</span>
+                  </button>
+                  <button onclick="fetchProjectFiles()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="Refresh File Tree">
+                    <span class="material-symbols-outlined text-[16px]">refresh</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- File Tree Hierarchy -->
+              <div id="file-tree-container" class="flex-1 overflow-y-auto px-2 py-2 font-mono text-[13px] text-[#A6A2C2] space-y-0.5">
+                <div class="folder-node">
+                  <div class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group" style="padding-left: 8px;">
+                    <div class="flex items-center gap-1.5 truncate">
+                      <span class="material-symbols-outlined text-[16px] text-[#7B7699] folder-toggle-icon">expand_more</span>
+                      <span class="material-symbols-outlined text-[16px] text-[#F59E0B]">folder</span>
+                      <span class="truncate font-semibold text-[13px]">StudentManagement</span>
+                    </div>
+                  </div>
+                  <div class="folder-children space-y-0.5 pl-4">
+                    <div class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold cursor-pointer">
+                      <div class="flex items-center gap-1.5 truncate">
+                        <span class="material-symbols-outlined text-[16px] text-[#F97316]">coffee</span>
+                        <span class="truncate">Main.java</span>
+                      </div>
+                    </div>
+                    <div class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF] cursor-pointer">
+                      <div class="flex items-center gap-1.5 truncate">
+                        <span class="material-symbols-outlined text-[16px] text-[#F97316]">coffee</span>
+                        <span class="truncate">Student.java</span>
+                      </div>
+                    </div>
+                    <div class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF] cursor-pointer">
+                      <div class="flex items-center gap-1.5 truncate">
+                        <span class="material-symbols-outlined text-[16px] text-[#F97316]">coffee</span>
+                        <span class="truncate">StudentService.java</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- File Outline View -->
+              <div class="border-t border-[#28243D]/60 p-2 shrink-0">
+                <div class="px-2 py-1 text-[11px] font-bold text-[#8E89AD] tracking-wider uppercase flex items-center justify-between cursor-pointer" onclick="toggleOutlinePanel()">
+                  <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px] text-secondary">schema</span>
+                    <span>Outline</span>
+                  </span>
+                  <span id="outline-toggle-icon" class="material-symbols-outlined text-[14px]">expand_less</span>
+                </div>
+                <div id="outline-content" class="pl-2 space-y-1 font-mono text-[11px] text-[#C4C0DC] max-h-36 overflow-y-auto">
+                  <div class="flex items-center gap-1.5 text-[#E0DCF7]">
+                    <span class="material-symbols-outlined text-[14px] text-secondary">class</span>
+                    <span>Main</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white" onclick="jumpToOutline('main')">
+                    <span class="material-symbols-outlined text-[14px] text-tertiary">data_object</span>
+                    <span>main(String[] args)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center IDE Editor Canvas -->
+            <div class="flex-1 flex flex-col bg-[#13111C] min-w-0 relative">
+              <!-- Tab Strip -->
+              <div id="editor-tab-strip" class="h-10 bg-[#171423] flex items-center border-b border-[#28243D]/70 overflow-x-auto select-none shrink-0">
+                <!-- Dynamically injected tabs -->
+              </div>
+
+              <!-- Breadcrumbs Bar & Auto-save Status -->
+              <div class="h-7 px-4 bg-[#14121E] flex items-center justify-between text-[11px] font-mono text-[#7B7699] border-b border-[#28243D]/40 shrink-0">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span id="breadcrumb-project" class="text-[#A6A2C2]">StudentManagement</span>
+                  <span class="material-symbols-outlined text-[12px]">chevron_right</span>
+                  <span id="breadcrumb-file" class="text-[#E0DCF7] font-semibold truncate">src/main/java/com/codesync/student/Main.java</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="autosave-status" class="flex items-center gap-1 text-[11px] text-[#8E89AD]">
+                    <span class="material-symbols-outlined text-[13px] text-emerald-400">cloud_done</span>
+                    <span>Saved</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Editor Body with Monaco Canvas Mount -->
+              <div class="flex-1 flex overflow-hidden relative bg-[#13111C]" id="editor-wrapper" style="min-height: 320px;">
+                <!-- Monaco Editor Canvas Mount -->
+                <div id="monaco-editor-container" class="w-full h-full" style="min-height: 320px;"></div>
+                
+                <!-- Fallback Editable Area if Monaco is offline -->
+                <div id="fallback-editor-container" class="hidden absolute inset-0 flex flex-col bg-[#13111C] p-3">
+                  <textarea id="fallback-code-editor" spellcheck="false"
+                    class="w-full h-full bg-[#13111C] text-[#E2DEFA] font-mono text-[13px] leading-[22px] p-2 resize-none focus:outline-none border-none"></textarea>
+                </div>
+              </div>
+
+              <!-- Bottom Console / Terminal Pane (Height tuned) -->
+              <div id="terminal-pane" class="h-48 bg-[#110F19] border-t border-[#28243D] flex flex-col shrink-0 transition-all duration-200">
+                <!-- Terminal Tab Navigation -->
+                <div class="h-9 px-4 bg-[#161322] flex items-center justify-between border-b border-[#28243D]/50 select-none shrink-0">
+                  <div class="flex items-center gap-4 text-[12px] font-mono">
+                    <button id="tab-terminal-btn" onclick="switchTerminalTab('terminal')" class="flex items-center gap-1.5 text-white border-b-2 border-primary h-9 px-1 font-semibold cursor-pointer" type="button">
+                      <span class="material-symbols-outlined text-[15px] text-emerald-400">terminal</span>
+                      <span>Terminal</span>
+                    </button>
+                    <button id="tab-output-btn" onclick="switchTerminalTab('output')" class="flex items-center gap-1.5 text-[#7B7699] hover:text-[#C4C0DC] h-9 px-1 transition-colors cursor-pointer" type="button">
+                      <span>Output</span>
+                    </button>
+                    <button id="tab-problems-btn" onclick="switchTerminalTab('problems')" class="flex items-center gap-1.5 text-[#7B7699] hover:text-[#C4C0DC] h-9 px-1 transition-colors cursor-pointer" type="button">
+                      <span>Problems</span>
+                      <span id="problems-count-badge" class="px-1.5 py-0.2 rounded-full bg-[#28243D] text-[10px] text-[#A6A2C2]">0</span>
+                    </button>
+                    <button id="tab-execution-btn" onclick="switchTerminalTab('execution')" class="flex items-center gap-1.5 text-[#7B7699] hover:text-[#C4C0DC] h-9 px-1 transition-colors cursor-pointer" type="button">
+                      <span>Execution</span>
+                    </button>
+                  </div>
+                  <!-- Terminal Tool Actions -->
+                  <div class="flex items-center gap-1 text-[#7B7699]">
+                    <button onclick="toggleStdinInput()" class="p-1 rounded hover:text-white hover:bg-[#28243D] transition-colors cursor-pointer" id="toggleStdinBtn" title="Standard Input (stdin)" type="button">
+                      <span class="material-symbols-outlined text-[15px]">input</span>
+                    </button>
+                    <button class="p-1 rounded hover:text-white hover:bg-[#28243D] transition-colors cursor-pointer" id="clearConsoleBtn" title="Clear Console" type="button">
+                      <span class="material-symbols-outlined text-[15px]">block</span>
+                    </button>
+                    <button onclick="toggleTerminalMaximize()" class="p-1 rounded hover:text-white hover:bg-[#28243D] transition-colors cursor-pointer" id="toggleTerminalBtn" title="Maximize/Restore Panel" type="button">
+                      <span id="terminal-toggle-icon" class="material-symbols-outlined text-[15px]">expand_less</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Interactive Stdin Strip -->
+                <div id="stdin-strip" class="hidden px-4 py-1.5 bg-[#14121E] border-b border-[#28243D]/60 flex items-center gap-2 shrink-0">
+                  <span class="text-[11px] font-mono text-[#8E89AD] flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[13px] text-amber-400">input</span>
+                    <span>stdin:</span>
+                  </span>
+                  <input id="stdin-input" type="text" placeholder="Pass input to System.in before running (e.g. 42)..." class="flex-1 px-2.5 py-0.5 rounded bg-[#201C31] border border-[#28243D] text-[11px] font-mono text-white focus:outline-none focus:border-primary"/>
+                  <button onclick="document.getElementById('stdin-input').value=''" class="text-[10px] text-[#7B7699] hover:text-white cursor-pointer">Clear</button>
+                </div>
+
+                <!-- Terminal Output Stream -->
+                <div class="flex-1 p-4 font-mono text-[12px] overflow-y-auto space-y-1 text-[#CFCCE6] leading-relaxed" id="terminalStream">
+                  <div class="text-[#8E89AD] flex items-center gap-1.5">
+                    <span class="text-primary font-bold">&gt;</span>
+                    <span>Ready. Click "Run" or press Ctrl+Enter to compile &amp; run project in Java 21 OpenJDK sandbox...</span>
+                  </div>
+                  <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
+                    <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+                    <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. RIGHT PANEL: Dual Stack Collaborators & Room Chat (Stitch Reference) -->
+            <div class="w-80 bg-[#161324] border-l border-[#28243D]/60 flex flex-col shrink-0 hidden md:flex">
+              <!-- Top Half: Live Collaborators Presence -->
+              <div class="p-4 border-b border-[#28243D]/60">
+                <div class="flex items-center justify-between mb-3 text-[12px] font-bold text-[#FFFFFF] tracking-wide">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px] text-primary">groups</span>
+                    <span>Collaborators (<span id="collab-count-text">1</span>)</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[16px] text-[#7B7699] cursor-pointer hover:text-white" title="Collaborator Options" onclick="openShareModal()">person_add</span>
+                </div>
+                <!-- Collaborators Roster -->
+                <div id="collaborators-roster" class="space-y-2">
+                  <!-- Dynamically rendered collaborator cards -->
+                  <div class="p-2 text-center text-[#7B7699] text-[12px] italic">Connecting peers...</div>
+                </div>
+              </div>
+
+              <!-- Bottom Half: Real-time Room Chat -->
+              <div class="flex-1 flex flex-col min-h-0 bg-[#141120]">
+                <div class="px-4 py-2.5 flex items-center justify-between border-b border-[#28243D]/50 text-[12px] font-bold text-[#FFFFFF]">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px] text-secondary">forum</span>
+                    <span>Room Chat</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[#7B7699]">
+                    <button onclick="clearChatLog()" class="hover:text-white p-1" title="Clear Chat Log" type="button">
+                      <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
+                    </button>
+                  </div>
+                </div>
+                <!-- Messages Log -->
+                <div class="flex-1 p-4 overflow-y-auto space-y-3 text-[13px]" id="chatMessages">
+                  <div class="text-center text-[#7B7699] text-[12px] italic py-6">
+                    No chat messages in this room yet. Send a message to start collaborating!
+                  </div>
+                </div>
+                <!-- Chat Input Box -->
+                <div class="p-3 border-t border-[#28243D]/60 bg-[#161322]">
+                  <form class="flex items-center gap-2" id="chatForm">
+                    <div class="relative flex-1">
+                      <input class="w-full px-3 py-2 rounded-xl bg-[#201C31] text-white placeholder:text-[#676380] text-[12px] focus:outline-none focus:ring-1 focus:ring-primary transition-all" id="chatInput" placeholder="Type a message..." type="text"/>
+                    </div>
+                    <button class="h-8 w-8 rounded-xl bg-gradient-to-tr from-primary to-secondary text-white flex items-center justify-center shadow-[0_2px_8px_rgba(113,56,245,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer" type="submit">
+                      <span class="material-symbols-outlined text-[16px]">send</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. IDE STATUS BAR (High-Density Bottom Strip) -->
+          <div class="h-7 px-4 bg-[#0F0D16] flex items-center justify-between text-[#8E89AD] text-[11px] font-mono select-none border-t border-[#28243D]/50 z-20 shrink-0">
+            <!-- Left details -->
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Java 21 LTS Corretto">
+                <span class="material-symbols-outlined text-[14px] text-[#F97316]">coffee</span>
+                <span>Java 21 LTS</span>
+              </div>
+              <span class="text-[#36324D]">•</span>
+              <div class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Maven Build Tool Status">
+                <span class="material-symbols-outlined text-[14px] text-emerald-400">check_circle</span>
+                <span>Maven: OK</span>
+              </div>
+              <span class="text-[#36324D] hidden sm:inline">•</span>
+              <div class="hidden sm:flex items-center gap-1.5" title="Git Branch">
+                <span class="material-symbols-outlined text-[14px]">alt_route</span>
+                <span>main</span>
+              </div>
+            </div>
+            <!-- Right details: Metrics & Telemetry -->
+            <div class="flex items-center gap-4">
+              <div class="hidden md:flex items-center gap-3">
+                <span id="status-line-col">Ln 1, Col 1</span>
+                <span>Spaces: 4</span>
+                <span>UTF-8</span>
+              </div>
+              <span class="text-[#36324D] hidden md:inline">•</span>
+              <div id="connection-status-badge" class="flex items-center gap-1.5 text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-semibold">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Live Connected</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- FOOTER STATUS -->
+    <footer class="h-12 w-full px-6 bg-surface-container-lowest flex items-center justify-between text-on-surface-variant shadow-[0_-1px_4px_rgba(0,0,0,0.02)]">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span class="text-[11px] text-on-surface font-medium">Language Server: Connected</span>
+        </div>
+        <span class="text-outline-variant">•</span>
+        <span class="font-mono text-[11px]">Corretto-21.0.2</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <span class="text-[11px]">Multiplayer Sync: 12ms</span>
+        <span class="text-[11px]">UTF-8</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. SHARE / COLLABORATOR MODAL -->
+  <div id="share-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white animate-scale-in">
+      <div class="flex items-center justify-between pb-4 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">group_add</span>
+          <h3 class="text-[16px] font-bold">Invite Collaborators</h3>
+        </div>
+        <button onclick="closeShareModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Room Code</label>
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D]">
+            <span id="modal-room-code" class="font-mono font-bold text-white text-[15px] tracking-widest">JAVA-4821</span>
+            <button onclick="copyRoomCode()" class="text-[12px] text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">content_copy</span>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Direct Invitation Link</label>
+          <div class="flex items-center gap-2">
+            <input id="share-url-input" readonly class="flex-1 px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[12px] font-mono text-[#D1CADF] focus:outline-none" value=""/>
+            <button id="copy-share-btn" onclick="copyShareLink()" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white font-semibold text-[12px] flex items-center gap-1.5 shadow-md transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">content_copy</span>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#13111C] border border-[#28243D]/60 text-[11px] text-[#A6A2C2] flex items-center gap-2">
+          <span class="material-symbols-outlined text-emerald-400 text-[18px]">security</span>
+          <span>Anyone with this link can join this room in real time and edit code collaboratively.</span>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button onclick="closeShareModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. EDITOR SETTINGS MODAL -->
+  <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between pb-4 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">tune</span>
+          <h3 class="text-[16px] font-bold">Editor Settings</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="space-y-4 text-[13px]">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-white">Font Size</div>
+            <div class="text-[11px] text-[#8E89AD]">Adjust the editor typography scale</div>
+          </div>
+          <select id="setting-font-size" onchange="applyEditorSettings()" class="bg-[#201C31] border border-[#28243D] text-white rounded-lg px-2.5 py-1 text-[12px] focus:outline-none">
+            <option value="12">12px</option>
+            <option value="13" selected>13px (Default)</option>
+            <option value="14">14px</option>
+            <option value="16">16px</option>
+            <option value="18">18px</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-white">Tab Indentation</div>
+            <div class="text-[11px] text-[#8E89AD]">Number of spaces per indentation</div>
+          </div>
+          <select id="setting-tab-size" onchange="applyEditorSettings()" class="bg-[#201C31] border border-[#28243D] text-white rounded-lg px-2.5 py-1 text-[12px] focus:outline-none">
+            <option value="2">2 spaces</option>
+            <option value="4" selected>4 spaces (Java standard)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-white">Code Minimap</div>
+            <div class="text-[11px] text-[#8E89AD]">Show right-hand navigation overview</div>
+          </div>
+          <input type="checkbox" id="setting-minimap" checked onchange="applyEditorSettings()" class="accent-primary h-4 w-4 rounded cursor-pointer"/>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-white">Word Wrap</div>
+            <div class="text-[11px] text-[#8E89AD]">Wrap long code lines without horizontal scrolling</div>
+          </div>
+          <input type="checkbox" id="setting-word-wrap" onchange="applyEditorSettings()" class="accent-primary h-4 w-4 rounded cursor-pointer"/>
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-white">Line Numbers</div>
+            <div class="text-[11px] text-[#8E89AD]">Show editor gutter line numbers</div>
+          </div>
+          <input type="checkbox" id="setting-line-numbers" checked onchange="applyEditorSettings()" class="accent-primary h-4 w-4 rounded cursor-pointer"/>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white text-[13px] font-semibold transition-all cursor-pointer">
+          Save Preferences
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. NEW FILE MODAL -->
+  <div id="new-file-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">post_add</span>
+          <h3 class="text-[16px] font-bold">Create New File</h3>
+        </div>
+        <button onclick="closeNewFileModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="newFileForm" class="space-y-4">
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">File Path or Name</label>
+          <input id="new-file-path-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="e.g. src/main/java/com/codesync/student/Grade.java" value="src/main/java/com/codesync/student/Grade.java"/>
+          <p class="text-[11px] text-[#7B7699] mt-1">Files ending with .java will be compiled with OpenJDK 21.</p>
+        </div>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Starter Template</label>
+          <select id="new-file-template-select" class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] text-white focus:outline-none">
+            <option value="class">Java Class Template</option>
+            <option value="record">Java Record Template</option>
+            <option value="interface">Java Interface Template</option>
+            <option value="empty">Empty File</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewFileModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white text-[13px] font-semibold transition-all cursor-pointer">
+            Create File
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. NEW FOLDER MODAL -->
+  <div id="new-folder-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-amber-400 text-[22px]">create_new_folder</span>
+          <h3 class="text-[16px] font-bold">Create New Directory</h3>
+        </div>
+        <button onclick="closeNewFolderModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="newFolderForm" class="space-y-4">
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Directory Path</label>
+          <input id="new-folder-path-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="e.g. src/main/resources/config" value="src/main/resources"/>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewFolderModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-[13px] font-semibold transition-all cursor-pointer">
+            Create Folder
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. RENAME FILE MODAL -->
+  <div id="rename-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">edit</span>
+          <h3 class="text-[16px] font-bold">Rename File or Folder</h3>
+        </div>
+        <button onclick="closeRenameModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="renameFileForm" class="space-y-4">
+        <input type="hidden" id="rename-old-path"/>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Current Path</label>
+          <input id="rename-old-display" readonly class="w-full px-3 py-2 rounded-xl bg-[#14121E] border border-[#28243D] text-[12px] font-mono text-[#8E89AD]"/>
+        </div>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">New Path</label>
+          <input id="rename-new-path" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary"/>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRenameModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white text-[13px] font-semibold transition-all cursor-pointer">
+            Apply Rename
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. DELETE CONFIRMATION MODAL -->
+  <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-sm bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="h-10 w-10 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[24px]">delete</span>
+        </div>
+        <div>
+          <h3 class="text-[15px] font-bold">Delete Item?</h3>
+          <p class="text-[12px] text-[#A6A2C2]">This action cannot be undone.</p>
+        </div>
+      </div>
+      <p id="delete-target-path" class="font-mono text-[12px] text-white p-2.5 rounded-lg bg-[#14121E] border border-[#28243D] truncate mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-[13px] font-semibold transition-all cursor-pointer">
+          Delete Permanently
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CodeSync Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/collab.js"></script>
+
+  <script>
+    (function initFullStackIDE() {
+      // 1. URL Parameters & State
+      const urlParams = new URLSearchParams(window.location.search);
+      const projectId = parseInt(urlParams.get('project')) || 1;
+      const roomCode = urlParams.get('room') || 'JAVA-4821';
+      
+      let activeFilePath = 'src/main/java/com/codesync/student/Main.java';
+      let openTabs = [
+        'src/main/java/com/codesync/student/Main.java',
+        'src/main/java/com/codesync/student/Student.java',
+        'src/main/java/com/codesync/student/StudentService.java'
+      ];
+      let dirtyFiles = new Set();
+      let projectFiles = {};
+      let fileTreeData = [];
+      let monacoEditor = null;
+      let collabEngine = null;
+      let isExecuting = false;
+      let currentJobId = null;
+      let autoSaveTimer = null;
+      let terminalTab = 'terminal';
+
+      // Default Seed Code Files
+      projectFiles['src/main/java/com/codesync/student/Main.java'] = `package com.codesync.student;
+
+public class Main {
+    public static void main(String[] args) {
+        // Welcome to CodeSync Real-time Studio!
+        System.out.println("Hello, CodeSync!");
+        Student student = new Student("John", 21);
+        System.out.println("Student: " + student.getName());
+    }
+}`;
+
+      projectFiles['src/main/java/com/codesync/student/Student.java'] = `package com.codesync.student;
+
+public class Student {
+    private String name;
+    private int age;
+
+    public Student(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getAge() {
+        return age;
+    }
+}`;
+
+      projectFiles['src/main/java/com/codesync/student/StudentService.java'] = `package com.codesync.student;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class StudentService {
+    private List<Student> students = new ArrayList<>();
+
+    public void addStudent(Student student) {
+        students.add(student);
+    }
+
+    public List<Student> getAllStudents() {
+        return students;
+    }
+}`;
+
+      projectFiles['pom.xml'] = `<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.codesync</groupId>
+    <artifactId>student-management</artifactId>
+    <version>1.0.0</version>
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+    </properties>
+</project>`;
+
+      projectFiles['README.md'] = `# StudentManagement
+
+A real-time collaborative Java 21 project built on CodeSync IDE.
+
+## Features
+- Real-time multiplayer editing
+- Live cursor tracking
+- In-browser javac compilation & execution
+`;
+
+      // Restore any local edits
+      function restoreLocalFiles() {
+        try {
+          const saved = localStorage.getItem('codesync_files_' + projectId);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            Object.assign(projectFiles, parsed);
+          }
+        } catch (e) {}
+      }
+      restoreLocalFiles();
+
+      function persistFilesLocally() {
+        try {
+          localStorage.setItem('codesync_files_' + projectId, JSON.stringify(projectFiles));
+        } catch (e) {}
+      }
+
+      // DOM Elements
+      const runBtn = document.getElementById('runBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const shareBtn = document.getElementById('shareBtn');
+      const terminalStream = document.getElementById('terminalStream');
+      const clearConsoleBtn = document.getElementById('clearConsoleBtn');
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
+      const chatMessages = document.getElementById('chatMessages');
+      const statusLineCol = document.getElementById('status-line-col');
+      const breadcrumbFile = document.getElementById('breadcrumb-file');
+      const headerOnlineBadge = document.getElementById('header-online-badge');
+      const collabRoster = document.getElementById('collaborators-roster');
+      const autosaveStatus = document.getElementById('autosave-status');
+      const fallbackEditor = document.getElementById('fallback-code-editor');
+      const fallbackContainer = document.getElementById('fallback-editor-container');
+
+      // Sync user profile info
+      const currentUser = AuthManager.getUser();
+      if (currentUser) {
+        const uTag = document.getElementById('header-username');
+        if (uTag) uTag.innerText = currentUser.fullName ? currentUser.fullName.split(' ')[0] : currentUser.username;
+        const hAvatar = document.getElementById('header-avatar');
+        if (hAvatar) hAvatar.src = 'assets/default-avatar.svg';
+      }
+
+      // 2. Initialize Fallback Editor Immediately
+      if (fallbackEditor) {
+        fallbackEditor.value = projectFiles[activeFilePath] || '';
+        fallbackEditor.addEventListener('input', () => {
+          projectFiles[activeFilePath] = fallbackEditor.value;
+          dirtyFiles.add(activeFilePath);
+          renderTabs();
+          persistFilesLocally();
+          triggerAutoSave();
+          if (collabEngine) {
+            collabEngine.sendCodeUpdate(activeFilePath, fallbackEditor.value);
+          }
+        });
+      }
+
+      // 3. Load Monaco Editor with Automatic Fallback
+      function initMonaco() {
+        const fallbackTimer = setTimeout(() => {
+          if (!monacoEditor && fallbackContainer) {
+            fallbackContainer.classList.remove('hidden');
+          }
+        }, 1500);
+
+        if (typeof require !== 'undefined') {
+          require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+          require(['vs/editor/editor.main'], function() {
+            clearTimeout(fallbackTimer);
+            if (fallbackContainer) fallbackContainer.classList.add('hidden');
+            const container = document.getElementById('monaco-editor-container');
+            if (!container) return;
+
+            // Define CodeSync Dark Theme matching Stitch reference
+            monaco.editor.defineTheme('codesync-dark', {
+              base: 'vs-dark',
+              inherit: true,
+              rules: [
+                { token: 'keyword', foreground: 'C084FC', fontStyle: 'bold' },
+                { token: 'string', foreground: '86EFAC' },
+                { token: 'comment', foreground: '64748B', fontStyle: 'italic' },
+                { token: 'type', foreground: 'FDE047', fontStyle: 'bold' },
+                { token: 'identifier', foreground: 'E2DEFA' },
+                { token: 'number', foreground: 'FCA5A5' }
+              ],
+              colors: {
+                'editor.background': '#13111C',
+                'editor.foreground': '#E2DEFA',
+                'editorLineNumber.foreground': '#575373',
+                'editorLineNumber.activeForeground': '#E0DCF7',
+                'editor.lineHighlightBackground': '#1F1B30',
+                'editorCursor.foreground': '#7138F5',
+                'editor.selectionBackground': '#7138F544',
+                'editorSuggestWidget.background': '#1A1726',
+                'editorSuggestWidget.border': '#28243D'
+              }
+            });
+
+            const savedSettings = loadEditorSettings();
+
+            if (monacoEditor) {
+              monacoEditor.setValue(projectFiles[activeFilePath] || '');
+              return;
+            }
+
+            monacoEditor = monaco.editor.create(container, {
+              value: projectFiles[activeFilePath] || '',
+              language: getLanguageForFile(activeFilePath),
+              theme: 'codesync-dark',
+              fontFamily: "'JetBrains Mono', Consolas, monospace",
+              fontSize: savedSettings.fontSize || 13,
+              lineHeight: 22,
+              automaticLayout: true,
+              minimap: { enabled: savedSettings.minimap !== false },
+              wordWrap: savedSettings.wordWrap ? 'on' : 'off',
+              lineNumbers: savedSettings.lineNumbers !== false ? 'on' : 'off',
+              roundedSelection: true,
+              scrollBeyondLastLine: false,
+              renderLineHighlight: 'all',
+              tabSize: savedSettings.tabSize || 4
+            });
+
+            // Track Cursor Position
+            monacoEditor.onDidChangeCursorPosition((e) => {
+              if (statusLineCol) {
+                statusLineCol.innerText = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+              }
+              if (collabEngine) {
+                const sel = monacoEditor.getSelection();
+                const selObj = sel && !sel.isEmpty() ? {
+                  startLine: sel.startLineNumber,
+                  startCol: sel.startColumn,
+                  endLine: sel.endLineNumber,
+                  endCol: sel.endColumn
+                } : null;
+                collabEngine.sendCursor(e.position.lineNumber, e.position.column, selObj);
+              }
+            });
+
+            // Track Code Changes
+            monacoEditor.onDidChangeModelContent(() => {
+              const currentCode = monacoEditor.getValue();
+              projectFiles[activeFilePath] = currentCode;
+              dirtyFiles.add(activeFilePath);
+              renderTabs();
+              persistFilesLocally();
+              triggerAutoSave();
+              updateOutline(currentCode);
+
+              if (collabEngine) {
+                collabEngine.sendCodeUpdate(activeFilePath, currentCode);
+              }
+            });
+
+            // Keyboard Shortcuts
+            monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+              manualSave();
+            });
+
+            monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+              if (runBtn) runBtn.click();
+            });
+
+            // Initialize collaboration engine
+            connectCollab();
+            updateOutline(projectFiles[activeFilePath] || '');
+          }, function(err) {
+            clearTimeout(fallbackTimer);
+            console.warn('Monaco failed to load, activating fallback editor:', err);
+            if (fallbackContainer) fallbackContainer.classList.remove('hidden');
+            connectCollab();
+          });
+        } else {
+          clearTimeout(fallbackTimer);
+          if (fallbackContainer) fallbackContainer.classList.remove('hidden');
+          connectCollab();
+        }
+      }
+
+      // 4. Auto-Save & Manual Save
+      function triggerAutoSave() {
+        if (autosaveStatus) {
+          autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-amber-400 animate-spin">sync</span><span class="text-amber-400">Saving...</span>';
+        }
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(async () => {
+          await persistActiveFileToBackend();
+        }, 1200);
+      }
+
+      async function persistActiveFileToBackend() {
+        const content = projectFiles[activeFilePath];
+        try {
+          await CodeSyncAPI.saveFileByPath(projectId, activeFilePath, content);
+          dirtyFiles.delete(activeFilePath);
+          renderTabs();
+          if (autosaveStatus) {
+            autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">cloud_done</span><span>Saved</span>';
+          }
+        } catch (e) {
+          if (autosaveStatus) {
+            autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-amber-400">cloud_off</span><span>Local Only</span>';
+          }
+        }
+      }
+
+      async function manualSave() {
+        if (autosaveStatus) {
+          autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-amber-400 animate-spin">sync</span><span>Saving snapshot...</span>';
+        }
+        await persistActiveFileToBackend();
+        // Create version history snapshot
+        try {
+          const files = await CodeSyncAPI.getFiles(projectId);
+          if (files && files.data) {
+            const curFile = files.data.find(f => f.path === activeFilePath);
+            if (curFile) {
+              await CodeSyncAPI.createSnapshot(curFile.id, `Manual snapshot of ${curFile.name}`, projectFiles[activeFilePath]);
+            }
+          }
+        } catch (e) {}
+
+        if (autosaveStatus) {
+          autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">check_circle</span><span>Snapshot Saved</span>';
+          setTimeout(() => {
+            autosaveStatus.innerHTML = '<span class="material-symbols-outlined text-[13px] text-emerald-400">cloud_done</span><span>Saved</span>';
+          }, 2000);
+        }
+      }
+
+      // 5. Connect Real-time Collaboration Engine (Yjs + WebSocket)
+      function connectCollab() {
+        if (collabEngine) return;
+        collabEngine = new CodeSyncCollaboration(roomCode, monacoEditor, {
+          activeFilePath: activeFilePath,
+          onRemoteUpdate: (filePath, content, sender) => {
+            projectFiles[filePath] = content;
+            persistFilesLocally();
+            if (filePath === activeFilePath) {
+              if (monacoEditor && monacoEditor.getValue() !== content) {
+                const pos = monacoEditor.getPosition();
+                monacoEditor.setValue(content);
+                if (pos) monacoEditor.setPosition(pos);
+              }
+              if (fallbackEditor && fallbackEditor.value !== content) {
+                fallbackEditor.value = content;
+              }
+              updateOutline(content);
+            }
+          },
+          onChatMessage: (msg) => {
+            renderChatMessage(msg.senderUsername || 'Collaborator', msg.payload, msg.senderColor || '#7138F5', false);
+          },
+          onPresenceChange: (info, action) => {
+            renderCollaboratorsRoster();
+          }
+        });
+
+        collabEngine.connect();
+      }
+
+      // 6. Dynamic Tabs Management
+      window.renderTabs = function() {
+        const tabStrip = document.getElementById('editor-tab-strip');
+        if (!tabStrip) return;
+
+        tabStrip.innerHTML = openTabs.map(filePath => {
+          const isActive = filePath === activeFilePath;
+          const fileName = filePath.split('/').pop();
+          const icon = getFileIcon(fileName);
+          const isDirty = dirtyFiles.has(filePath);
+
+          return `
+            <div class="editor-tab flex items-center gap-2 px-3.5 h-full ${isActive ? 'active-tab bg-[#13111C] border-t-2 border-primary text-white font-medium' : 'hover:bg-[#1D192C] text-[#8E89AD] hover:text-[#D1CADF]'} font-mono text-[13px] border-r border-[#28243D]/50 group cursor-pointer transition-colors" onclick="openFileByPath('${filePath}')">
+              <span class="material-symbols-outlined text-[16px] ${icon.color}">${icon.name}</span>
+              <span class="truncate max-w-[120px]">${fileName}</span>
+              ${isDirty ? '<span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Unsaved changes"></span>' : ''}
+              <button onclick="closeTab('${filePath}', event)" class="tab-close-btn p-0.5 rounded text-[#7B7699] hover:text-white transition-colors ml-1" title="Close Tab">
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+      };
+
+      window.openFileByPath = function(path) {
+        if (!path) return;
+
+        // Save current code
+        const currentCode = monacoEditor ? monacoEditor.getValue() : (fallbackEditor ? fallbackEditor.value : null);
+        if (currentCode !== null) {
+          projectFiles[activeFilePath] = currentCode;
+          persistFilesLocally();
+        }
+
+        activeFilePath = path;
+        if (!openTabs.includes(path)) {
+          openTabs.push(path);
+        }
+
+        renderTabs();
+
+        if (breadcrumbFile) breadcrumbFile.innerText = path;
+
+        const content = projectFiles[path] !== undefined ? projectFiles[path] : '';
+        if (monacoEditor) {
+          monacoEditor.setValue(content);
+          monaco.editor.setModelLanguage(monacoEditor.getModel(), getLanguageForFile(path));
+          updateOutline(content);
+        }
+        if (fallbackEditor) {
+          fallbackEditor.value = content;
+        }
+
+        // Highlight in tree
+        document.querySelectorAll('.file-tree-item').forEach(el => {
+          el.classList.remove('bg-primary/25', 'text-[#FFFFFF]', 'border-l-2', 'border-primary');
+          el.classList.add('text-[#A6A2C2]');
+        });
+        const activeTreeEl = document.querySelector(`.file-tree-item[data-path="${path}"]`);
+        if (activeTreeEl) {
+          activeTreeEl.classList.add('bg-primary/25', 'text-[#FFFFFF]', 'border-l-2', 'border-primary');
+          activeTreeEl.classList.remove('text-[#A6A2C2]');
+        }
+
+        if (collabEngine) {
+          collabEngine.sendActiveFile(path);
+        }
+      };
+
+      window.closeTab = function(path, event) {
+        if (event) event.stopPropagation();
+        openTabs = openTabs.filter(p => p !== path);
+        if (openTabs.length === 0) {
+          openTabs = ['src/main/java/com/codesync/student/Main.java'];
+        }
+        if (activeFilePath === path) {
+          openFileByPath(openTabs[openTabs.length - 1]);
+        } else {
+          renderTabs();
+        }
+      };
+
+      // 7. Dynamic File Tree Renderer
+      window.renderFileTree = function() {
+        const container = document.getElementById('file-tree-container');
+        if (!container) return;
+
+        const paths = Object.keys(projectFiles).sort();
+        if (paths.length === 0) {
+          container.innerHTML = '<div class="p-3 text-center text-[#7B7699] text-[12px] italic">No files in project</div>';
+          return;
+        }
+
+        // Build hierarchical folder tree
+        const root = { name: 'StudentManagement', path: '', isDir: true, children: {} };
+
+        paths.forEach(p => {
+          const parts = p.split('/');
+          let cur = root;
+          parts.forEach((part, i) => {
+            const isLast = i === parts.length - 1;
+            if (isLast) {
+              cur.children[part] = { name: part, path: p, isDir: false };
+            } else {
+              if (!cur.children[part]) {
+                const subPath = parts.slice(0, i + 1).join('/');
+                cur.children[part] = { name: part, path: subPath, isDir: true, children: {} };
+              }
+              cur = cur.children[part];
+            }
+          });
+        });
+
+        function renderNode(node, depth = 0) {
+          const indent = depth * 12;
+          if (node.isDir) {
+            const childHtml = Object.values(node.children).map(c => renderNode(c, depth + 1)).join('');
+            return `
+              <div class="folder-node">
+                <div class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group" style="padding-left: ${indent + 8}px;" onclick="toggleFolder(this)">
+                  <div class="flex items-center gap-1.5 truncate">
+                    <span class="material-symbols-outlined text-[16px] text-[#7B7699] folder-toggle-icon">expand_more</span>
+                    <span class="material-symbols-outlined text-[16px] text-[#F59E0B]">folder</span>
+                    <span class="truncate font-semibold text-[13px]">${node.name}</span>
+                  </div>
+                  <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onclick="promptNewFileInFolder('${node.path}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New file here">
+                      <span class="material-symbols-outlined text-[13px]">add</span>
+                    </button>
+                    ${node.path ? `<button onclick="openDeleteModal('${node.path}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete folder"><span class="material-symbols-outlined text-[13px]">delete</span></button>` : ''}
+                  </div>
+                </div>
+                <div class="folder-children space-y-0.5">
+                  ${childHtml}
+                </div>
+              </div>
+            `;
+          } else {
+            const icon = getFileIcon(node.name);
+            const isActive = node.path === activeFilePath;
+            return `
+              <div data-path="${node.path}" onclick="openFileByPath('${node.path}')" class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md ${isActive ? 'bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold' : 'text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF]'} cursor-pointer group transition-colors" style="padding-left: ${indent + 16}px;">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span class="material-symbols-outlined text-[16px] ${icon.color}">${icon.name}</span>
+                  <span class="truncate">${node.name}</span>
+                </div>
+                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button onclick="openRenameModal('${node.path}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="Rename">
+                    <span class="material-symbols-outlined text-[13px]">edit</span>
+                  </button>
+                  <button onclick="openDeleteModal('${node.path}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete">
+                    <span class="material-symbols-outlined text-[13px]">delete</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        container.innerHTML = Object.values(root.children).map(c => renderNode(c, 0)).join('');
+      };
+
+      window.toggleFolder = function(headerEl) {
+        headerEl.classList.toggle('folder-collapsed');
+      };
+
+      function getFileIcon(fileName) {
+        if (fileName.endsWith('.java')) return { name: 'coffee', color: 'text-[#F97316]' };
+        if (fileName.endsWith('.xml')) return { name: 'code', color: 'text-[#EC4899]' };
+        if (fileName.endsWith('.md')) return { name: 'description', color: 'text-[#38BDF8]' };
+        if (fileName.endsWith('.json')) return { name: 'data_object', color: 'text-[#FBBF24]' };
+        return { name: 'draft', color: 'text-[#A6A2C2]' };
+      }
+
+      function getLanguageForFile(path) {
+        if (path.endsWith('.java')) return 'java';
+        if (path.endsWith('.xml')) return 'xml';
+        if (path.endsWith('.md')) return 'markdown';
+        if (path.endsWith('.json')) return 'json';
+        if (path.endsWith('.html')) return 'html';
+        if (path.endsWith('.css')) return 'css';
+        if (path.endsWith('.js')) return 'javascript';
+        return 'plaintext';
+      }
+
+      // 8. Outline Extractor for Java
+      function updateOutline(code) {
+        const outlineBox = document.getElementById('outline-content');
+        if (!outlineBox) return;
+
+        if (!activeFilePath.endsWith('.java')) {
+          outlineBox.innerHTML = '<div class="text-[#6B668B] text-[11px] italic">Outline available for Java files</div>';
+          return;
+        }
+
+        const classMatches = [...code.matchAll(/(?:public|protected|private)?\s*(?:static)?\s*class\s+([A-Za-z0-9_]+)/g)];
+        const methodMatches = [...code.matchAll(/(?:public|protected|private|static|\s)+[\w<>\[\]]+\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?:throws\s+[\w,\s]+)?\s*\{/g)];
+
+        let html = '';
+        if (classMatches.length > 0) {
+          classMatches.forEach(m => {
+            html += `
+              <div class="flex items-center gap-1.5 text-[#E0DCF7] cursor-pointer hover:underline" onclick="jumpToOutline('${m[1]}')">
+                <span class="material-symbols-outlined text-[14px] text-secondary">class</span>
+                <span class="font-bold">${m[1]}</span>
+              </div>
+            `;
+          });
+        }
+
+        if (methodMatches.length > 0) {
+          methodMatches.forEach(m => {
+            const mName = m[1];
+            const mParams = m[2];
+            html += `
+              <div class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white" onclick="jumpToOutline('${mName}')">
+                <span class="material-symbols-outlined text-[14px] text-tertiary">data_object</span>
+                <span class="truncate">${mName}(${mParams ? mParams.trim() : ''})</span>
+              </div>
+            `;
+          });
+        }
+
+        if (!html) {
+          html = '<div class="text-[#6B668B] text-[11px] italic">No symbols found</div>';
+        }
+
+        outlineBox.innerHTML = html;
+      }
+
+      window.jumpToOutline = function(symbol) {
+        if (!monacoEditor) return;
+        const matches = monacoEditor.getModel().findMatches(symbol, false, false, true, null, true);
+        if (matches && matches.length > 0) {
+          const match = matches[0];
+          monacoEditor.revealLineInCenter(match.range.startLineNumber);
+          monacoEditor.setPosition({ lineNumber: match.range.startLineNumber, column: match.range.startColumn });
+          monacoEditor.focus();
+        }
+      };
+
+      window.toggleOutlinePanel = function() {
+        const content = document.getElementById('outline-content');
+        const icon = document.getElementById('outline-toggle-icon');
+        if (content && icon) {
+          content.classList.toggle('hidden');
+          icon.innerText = content.classList.contains('hidden') ? 'expand_more' : 'expand_less';
+        }
+      };
+
+      // 9. Real Compilation & Execution Engine
+      window.toggleStdinInput = function() {
+        const strip = document.getElementById('stdin-strip');
+        if (strip) {
+          strip.classList.toggle('hidden');
+          if (!strip.classList.contains('hidden')) {
+            const input = document.getElementById('stdin-input');
+            if (input) input.focus();
+          }
+        }
+      };
+
+      if (runBtn) {
+        runBtn.addEventListener('click', async () => {
+          if (isExecuting) return;
+          isExecuting = true;
+
+          // Save current buffer
+          const currentCode = monacoEditor ? monacoEditor.getValue() : (fallbackEditor ? fallbackEditor.value : '');
+          projectFiles[activeFilePath] = currentCode;
+          persistFilesLocally();
+          await persistActiveFileToBackend();
+
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const stdinVal = document.getElementById('stdin-input')?.value || null;
+          
+          // Switch to Terminal tab
+          switchTerminalTab('terminal');
+
+          // Visual button state
+          const origBtnHtml = runBtn.innerHTML;
+          runBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Running...</span>';
+          runBtn.classList.add('opacity-80');
+
+          const startLog = document.createElement('div');
+          startLog.className = 'pt-2 border-t border-[#28243D]/40 space-y-1';
+          startLog.innerHTML = `
+            <div class="text-[#8E89AD] flex items-center gap-1.5">
+              <span class="text-primary font-bold">&gt;</span>
+              <span>[${now}] Compiling & executing project (OpenJDK 21, Sandboxed)...</span>
+            </div>
+          `;
+          terminalStream.appendChild(startLog);
+          terminalStream.scrollTop = terminalStream.scrollHeight;
+
+          try {
+            const res = await CodeSyncAPI.runCode(projectId, activeFilePath, currentCode, projectFiles, stdinVal);
+            if (res && res.data) {
+              const d = res.data;
+              currentJobId = d.jobId;
+              const resNode = document.createElement('div');
+              resNode.className = 'space-y-1 pt-1';
+
+              if (d.stdout && d.stdout.trim().length > 0) {
+                const outLines = d.stdout.trim().split('\n');
+                resNode.innerHTML += outLines.map(line => `
+                  <div class="text-emerald-300 font-semibold pl-3 tracking-wide">${escapeHtml(line)}</div>
+                `).join('');
+              }
+
+              if (d.stderr && d.stderr.trim().length > 0) {
+                const errLines = d.stderr.trim().split('\n');
+                resNode.innerHTML += errLines.map(line => `
+                  <div class="text-red-400 font-mono text-[11px] pl-3">${escapeHtml(line)}</div>
+                `).join('');
+                const probBadge = document.getElementById('problems-count-badge');
+                if (probBadge) probBadge.innerText = '1';
+              } else {
+                const probBadge = document.getElementById('problems-count-badge');
+                if (probBadge) probBadge.innerText = '0';
+              }
+
+              if (d.exitCode === 0) {
+                resNode.innerHTML += `
+                  <div class="flex items-center gap-2 text-emerald-400 font-semibold pl-1 pt-1">
+                    <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                    <span>Process finished with exit code 0 (${d.executionDurationMs || 120}ms) [${d.runnerType || 'SANDBOX'}]</span>
+                  </div>
+                `;
+              } else if (d.status === 'CANCELLED') {
+                resNode.innerHTML += `
+                  <div class="flex items-center gap-2 text-amber-400 font-semibold pl-1 pt-1">
+                    <span class="material-symbols-outlined text-[16px]">cancel</span>
+                    <span>Process terminated: CANCELLED by user (exit code ${d.exitCode})</span>
+                  </div>
+                `;
+              } else if (d.status === 'TIMED_OUT') {
+                resNode.innerHTML += `
+                  <div class="flex items-center gap-2 text-orange-400 font-semibold pl-1 pt-1">
+                    <span class="material-symbols-outlined text-[16px]">alarm</span>
+                    <span>Execution timed out (timeout ceiling exceeded)</span>
+                  </div>
+                `;
+              } else {
+                resNode.innerHTML += `
+                  <div class="flex items-center gap-2 text-red-400 font-semibold pl-1 pt-1">
+                    <span class="material-symbols-outlined text-[16px]">error</span>
+                    <span>Process terminated with error code ${d.exitCode} (${d.executionDurationMs || 0}ms)</span>
+                  </div>
+                `;
+              }
+
+              resNode.innerHTML += `
+                <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
+                  <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+                  <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
+                </div>
+              `;
+
+              terminalStream.appendChild(resNode);
+            } else {
+              const errNode = document.createElement('div');
+              errNode.className = 'text-red-400 pl-3 pt-1';
+              errNode.innerText = 'Execution error: ' + ((res && res.message) || 'Backend unreachable');
+              terminalStream.appendChild(errNode);
+            }
+          } catch (err) {
+            const errNode = document.createElement('div');
+            errNode.className = 'text-red-400 pl-3 pt-1';
+            errNode.innerText = 'Connection error: ' + err.message;
+            terminalStream.appendChild(errNode);
+          } finally {
+            isExecuting = false;
+            runBtn.innerHTML = origBtnHtml;
+            runBtn.classList.remove('opacity-80');
+            terminalStream.scrollTop = terminalStream.scrollHeight;
+          }
+        });
+      }
+
+      if (stopBtn) {
+        stopBtn.addEventListener('click', async () => {
+          if (currentJobId && isExecuting) {
+            try {
+              await CodeSyncAPI.cancelExecution(currentJobId);
+            } catch (ignored) {}
+          }
+          const stopRow = document.createElement('div');
+          stopRow.className = 'text-amber-400 pl-3 pt-1 flex items-center gap-1.5 font-bold';
+          stopRow.innerHTML = '<span class="material-symbols-outlined text-[15px]">stop_circle</span><span>Execution signal SIGKILL issued: cancellation requested.</span>';
+          terminalStream.appendChild(stopRow);
+          terminalStream.scrollTop = terminalStream.scrollHeight;
+        });
+      }
+
+      if (clearConsoleBtn && terminalStream) {
+        clearConsoleBtn.addEventListener('click', () => {
+          terminalStream.innerHTML = `
+            <div class="text-[#7B7699] italic">Console cleared. Ready for next execution.</div>
+            <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
+              <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+              <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
+            </div>
+          `;
+        });
+      }
+
+      // 10. Terminal Tabs, Execution History & Maximize
+      window.switchTerminalTab = async function(tab) {
+        terminalTab = tab;
+        ['terminal', 'output', 'problems', 'execution'].forEach(t => {
+          const btn = document.getElementById(`tab-${t}-btn`);
+          if (btn) {
+            if (t === tab) {
+              btn.className = 'flex items-center gap-1.5 text-white border-b-2 border-primary h-9 px-1 font-semibold cursor-pointer';
+            } else {
+              btn.className = 'flex items-center gap-1.5 text-[#7B7699] hover:text-[#C4C0DC] h-9 px-1 transition-colors cursor-pointer';
+            }
+          }
+        });
+
+        if (tab === 'execution') {
+          terminalStream.innerHTML = '<div class="p-3 text-center text-[#7B7699] text-[12px] italic">Loading execution history...</div>';
+          try {
+            const histRes = await CodeSyncAPI.getExecutionHistory(projectId);
+            const jobs = (histRes && histRes.data) ? histRes.data : [];
+
+            let html = `
+              <div class="p-2 space-y-3 text-[12px]">
+                <div class="flex items-center justify-between border-b border-[#28243D]/60 pb-2">
+                  <div class="text-white font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-[18px]">memory</span>
+                    <span>Sandbox Resource Limits & Configuration</span>
+                  </div>
+                  <div class="flex items-center gap-3 text-[11px] text-[#A6A2C2]">
+                    <span>RAM: <b class="text-white">256 MB</b></span>
+                    <span>CPU: <b class="text-white">1.0 Core</b></span>
+                    <span>Timeout: <b class="text-white">15s</b></span>
+                    <span>Network: <b class="text-emerald-400">Isolated</b></span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-[12px] font-bold text-white mb-2 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px] text-secondary">history</span>
+                    <span>Execution History (${jobs.length} runs)</span>
+                  </div>
+            `;
+
+            if (jobs.length === 0) {
+              html += '<div class="text-[#7B7699] text-[11px] italic">No previous executions recorded for this project.</div>';
+            } else {
+              html += '<div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">';
+              jobs.slice(0, 15).forEach(j => {
+                const statusBadge = j.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-400' :
+                  (j.status === 'CANCELLED' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400');
+                const time = j.createdAt ? new Date(j.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+                html += `
+                  <div class="flex items-center justify-between p-2 rounded-lg bg-[#191627] hover:bg-[#201C31] border border-[#28243D]/50 transition-colors">
+                    <div class="flex items-center gap-2.5 truncate">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusBadge}">${j.status}</span>
+                      <span class="font-mono text-[#D1CADF] text-[11px] truncate">${j.entryFile}</span>
+                      <span class="text-[#6B668B] text-[10px]">[${j.runnerType || 'SANDBOX'}]</span>
+                      <span class="text-[#6B668B] text-[10px]">${j.executionDurationMs || 0}ms</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[#6B668B] text-[10px]">${time}</span>
+                      <button onclick="loadHistoricalJob(${j.id})" class="px-2 py-0.5 rounded bg-primary/20 hover:bg-primary/40 text-primary-fixed text-[11px] font-semibold transition-colors cursor-pointer">
+                        View Log
+                      </button>
+                    </div>
+                  </div>
+                `;
+              });
+              html += '</div>';
+            }
+
+            html += '</div></div>';
+            terminalStream.innerHTML = html;
+          } catch (e) {
+            terminalStream.innerHTML = '<div class="p-3 text-red-400 text-[12px]">Failed to load execution history: ' + e.message + '</div>';
+          }
+        } else if (tab === 'problems') {
+          const badge = document.getElementById('problems-count-badge');
+          const count = badge ? badge.innerText : '0';
+          terminalStream.innerHTML = `
+            <div class="p-2 text-[12px]">
+              ${count === '0' ? '<div class="text-emerald-400 flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>No compilation problems detected in project.</span></div>' : '<div class="text-red-400">Errors encountered during javac execution. Check terminal log for stack trace.</div>'}
+            </div>
+          `;
+        } else if (tab === 'output') {
+          terminalStream.innerHTML = `
+            <div class="p-2 text-[12px] text-[#A6A2C2] font-mono">
+              [OpenJDK 21 Compiler Runtime]<br/>
+              Process isolation: Active (Out-of-process execution strictly enforced)<br/>
+              Target bytecode: 21<br/>
+              Sandbox status: Ready.
+            </div>
+          `;
+        }
+      };
+
+      window.loadHistoricalJob = async function(jobId) {
+        try {
+          switchTerminalTab('terminal');
+          terminalStream.innerHTML = `<div class="p-2 text-[#8E89AD] italic">Loading historical execution log #${jobId}...</div>`;
+          const res = await CodeSyncAPI.getJob(jobId);
+          if (res && res.data) {
+            const j = res.data;
+            let logHtml = `
+              <div class="p-2 border-b border-[#28243D]/50 mb-2 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-white font-bold">Execution Job #${j.id} - ${j.entryFile}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${j.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}">${j.status}</span>
+                </div>
+                <div class="text-[11px] text-[#8E89AD]">Executed by ${j.user ? j.user.username : 'User'} on ${new Date(j.createdAt).toLocaleString()} (${j.executionDurationMs || 0}ms, Exit: ${j.exitCode})</div>
+              </div>
+            `;
+            if (j.stdout) {
+              logHtml += j.stdout.split('\n').map(l => `<div class="text-emerald-300 font-mono pl-2">${escapeHtml(l)}</div>`).join('');
+            }
+            if (j.stderr) {
+              logHtml += j.stderr.split('\n').map(l => `<div class="text-red-400 font-mono pl-2">${escapeHtml(l)}</div>`).join('');
+            }
+            logHtml += `
+              <div class="pt-2 text-[#8E89AD] flex items-center gap-2">
+                <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+                <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
+              </div>
+            `;
+            terminalStream.innerHTML = logHtml;
+          }
+        } catch (e) {
+          terminalStream.innerHTML = `<div class="p-2 text-red-400">Failed to load job: ${e.message}</div>`;
+        }
+      };
+
+      window.toggleTerminalMaximize = function() {
+        const pane = document.getElementById('terminal-pane');
+        const icon = document.getElementById('terminal-toggle-icon');
+        if (!pane || !icon) return;
+        if (pane.classList.contains('h-48')) {
+          pane.classList.remove('h-48');
+          pane.classList.add('h-80');
+          icon.innerText = 'expand_more';
+        } else {
+          pane.classList.remove('h-80');
+          pane.classList.add('h-48');
+          icon.innerText = 'expand_less';
+        }
+      };
+
+      // 11. Collaborators Presence Roster Rendering
+      function renderCollaboratorsRoster() {
+        if (!collabRoster) return;
+
+        const myUser = AuthManager.getUser() || { username: 'Nikhil', id: 1 };
+        const peers = collabEngine ? Array.from(collabEngine.remotePresence.values()) : [];
+
+        // Count total
+        const total = 1 + peers.length;
+        const countTxt = document.getElementById('collab-count-text');
+        if (countTxt) countTxt.innerText = total.toString();
+        if (headerOnlineBadge) headerOnlineBadge.innerText = `${total} Online`;
+
+        let html = `
+          <!-- Self (YOU) -->
+          <div class="flex items-center justify-between p-2 rounded-xl bg-[#201C31] transition-all hover:bg-[#26213B]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative">
+                <img alt="${escapeHtml(myUser.username)}" class="h-8 w-8 rounded-full object-cover ring-1 ring-primary" src="assets/default-avatar.svg"/>
+                <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#201C31]"></span>
+              </div>
+              <div class="truncate">
+                <div class="text-[13px] font-semibold text-white flex items-center gap-1.5">
+                  <span>${escapeHtml(myUser.fullName ? myUser.fullName.split(' ')[0] : myUser.username)}</span>
+                  <span class="px-1.5 py-0.2 rounded bg-primary/30 text-primary-fixed text-[10px] font-bold">YOU</span>
+                </div>
+                <div class="text-[11px] text-[#A6A2C2] truncate font-mono">Editing ${activeFilePath.split('/').pop()}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-primary/20 text-primary-fixed-dim text-[11px] font-medium">Active</span>
+          </div>
+        `;
+
+        if (peers.length === 0) {
+          html += `
+            <div class="p-3 text-center text-[#7B7699] text-[12px] italic rounded-xl border border-dashed border-[#28243D]/60 mt-2">
+              No other collaborators in this room.<br/>
+              <button onclick="openShareModal()" class="text-primary font-semibold hover:underline cursor-pointer mt-1" type="button">Invite peers</button> to code together.
+            </div>
+          `;
+        } else {
+          peers.forEach(peer => {
+            const fileName = (peer.activeFile || 'Main.java').split('/').pop();
+            html += `
+              <div class="flex items-center justify-between p-2 rounded-xl hover:bg-[#201C31] transition-all">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="relative">
+                    <div class="h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style="background-color: ${peer.color}">
+                      ${peer.username.charAt(0).toUpperCase()}
+                    </div>
+                    <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#161324]"></span>
+                  </div>
+                  <div class="truncate">
+                    <div class="text-[13px] font-semibold text-[#E2DEFA]">${escapeHtml(peer.username)}</div>
+                    <div class="text-[11px] text-[#8E89AD] truncate font-mono">Editing ${fileName}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-medium">Active</span>
+              </div>
+            `;
+          });
+        }
+
+        collabRoster.innerHTML = html;
+      }
+
+      // 12. Room Chat Handlers
+      function renderChatMessage(author, text, color, isSelf) {
+        if (!chatMessages) return;
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const msgNode = document.createElement('div');
+
+        if (isSelf) {
+          msgNode.className = 'flex items-start gap-2.5 flex-row-reverse';
+          msgNode.innerHTML = `
+            <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+              ${author[0].toUpperCase()}
+            </div>
+            <div class="flex-1 min-w-0 text-right">
+              <div class="flex items-baseline justify-end gap-1.5 mb-0.5">
+                <span class="text-[10px] text-[#7B7699]">${time}</span>
+                <span class="font-bold text-[12px] text-primary-fixed">${escapeHtml(author)}</span>
+              </div>
+              <div class="inline-block p-2.5 rounded-xl rounded-tr-sm bg-gradient-to-r from-primary to-secondary text-white text-[12px] leading-relaxed text-left shadow-sm">
+                ${escapeHtml(text)}
+              </div>
+            </div>
+          `;
+        } else {
+          msgNode.className = 'flex items-start gap-2.5';
+          msgNode.innerHTML = `
+            <div class="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 mt-0.5" style="background-color: ${color || '#7138F5'}">
+              ${author[0].toUpperCase()}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-1 mb-0.5">
+                <span class="font-bold text-[12px]" style="color: ${color || '#38BDF8'}">${escapeHtml(author)}</span>
+                <span class="text-[10px] text-[#7B7699]">${time}</span>
+              </div>
+              <div class="p-2.5 rounded-xl rounded-tl-sm bg-[#1F1B30] text-[#D8D4EE] text-[12px] leading-relaxed shadow-sm">
+                ${escapeHtml(text)}
+              </div>
+            </div>
+          `;
+        }
+
+        chatMessages.appendChild(msgNode);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      if (chatForm && chatInput) {
+        chatForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = chatInput.value.trim();
+          if (!text) return;
+
+          const curUser = AuthManager.getUser();
+          const username = curUser ? curUser.username : 'Nikhil';
+
+          renderChatMessage(username, text, '#7138F5', true);
+          if (collabEngine) {
+            collabEngine.sendChat(text);
+          }
+          CodeSyncAPI.sendChatMessage(roomCode, text);
+
+          chatInput.value = '';
+        });
+      }
+
+      window.clearChatLog = function() {
+        if (chatMessages) {
+          chatMessages.innerHTML = '<div class="text-center text-[#7B7699] text-[11px] italic py-2">Chat history cleared</div>';
+        }
+      };
+
+      // 13. Modals & Settings Management
+      window.openShareModal = function() {
+        const modal = document.getElementById('share-modal');
+        const shareUrlInput = document.getElementById('share-url-input');
+        const modalRoomCode = document.getElementById('modal-room-code');
+        if (modal && shareUrlInput) {
+          shareUrlInput.value = `${window.location.origin}${window.location.pathname}?room=${roomCode}&project=${projectId}`;
+          if (modalRoomCode) modalRoomCode.innerText = roomCode;
+          modal.classList.remove('hidden');
+        }
+      };
+
+      window.closeShareModal = function() {
+        const modal = document.getElementById('share-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.copyShareLink = function() {
+        const input = document.getElementById('share-url-input');
+        if (input) {
+          input.select();
+          navigator.clipboard.writeText(input.value);
+          const btn = document.getElementById('copy-share-btn');
+          if (btn) {
+            btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>Copied!</span>';
+            setTimeout(() => {
+              btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">content_copy</span><span>Copy</span>';
+            }, 2000);
+          }
+        }
+      };
+
+      window.copyRoomCode = function() {
+        navigator.clipboard.writeText(roomCode);
+        alert(`Room Code ${roomCode} copied to clipboard!`);
+      };
+
+      if (shareBtn) shareBtn.addEventListener('click', openShareModal);
+
+      // Settings Modal
+      window.openSettingsModal = function() {
+        const modal = document.getElementById('settings-modal');
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeSettingsModal = function() {
+        const modal = document.getElementById('settings-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      if (openSettingsBtn) openSettingsBtn.addEventListener('click', openSettingsModal);
+
+      function loadEditorSettings() {
+        try {
+          const s = localStorage.getItem('codesync_editor_settings');
+          return s ? JSON.parse(s) : { fontSize: 13, tabSize: 4, minimap: true, wordWrap: false, lineNumbers: true };
+        } catch (e) {
+          return { fontSize: 13, tabSize: 4, minimap: true, wordWrap: false, lineNumbers: true };
+        }
+      }
+
+      window.applyEditorSettings = function() {
+        const fontSize = parseInt(document.getElementById('setting-font-size').value) || 13;
+        const tabSize = parseInt(document.getElementById('setting-tab-size').value) || 4;
+        const minimap = document.getElementById('setting-minimap').checked;
+        const wordWrap = document.getElementById('setting-word-wrap').checked;
+        const lineNumbers = document.getElementById('setting-line-numbers').checked;
+
+        const settings = { fontSize, tabSize, minimap, wordWrap, lineNumbers };
+        localStorage.setItem('codesync_editor_settings', JSON.stringify(settings));
+
+        if (monacoEditor) {
+          monacoEditor.updateOptions({
+            fontSize: fontSize,
+            tabSize: tabSize,
+            minimap: { enabled: minimap },
+            wordWrap: wordWrap ? 'on' : 'off',
+            lineNumbers: lineNumbers ? 'on' : 'off'
+          });
+        }
+      };
+
+      // 14. File CRUD Modals Handlers
+      window.openNewFileModal = function(defaultPath = '') {
+        const modal = document.getElementById('new-file-modal');
+        const input = document.getElementById('new-file-path-input');
+        if (input) {
+          if (defaultPath) {
+            input.value = defaultPath.endsWith('/') ? `${defaultPath}NewClass.java` : `${defaultPath}/NewClass.java`;
+          } else {
+            input.value = 'src/main/java/com/codesync/student/NewClass.java';
+          }
+        }
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeNewFileModal = function() {
+        const modal = document.getElementById('new-file-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.promptNewFileInFolder = function(folderPath, event) {
+        if (event) event.stopPropagation();
+        openNewFileModal(folderPath);
+      };
+
+      const newFileForm = document.getElementById('newFileForm');
+      if (newFileForm) {
+        newFileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          let path = document.getElementById('new-file-path-input').value.trim();
+          const template = document.getElementById('new-file-template-select').value;
+          if (!path) return;
+
+          if (!path.includes('/')) {
+            path = 'src/main/java/com/codesync/student/' + path;
+          }
+          if (!path.includes('.')) {
+            path += '.java';
+          }
+
+          const fileName = path.split('/').pop();
+          const className = fileName.replace(/\.[^/.]+$/, "");
+          let starterCode = '';
+
+          if (template === 'class') {
+            starterCode = `package com.codesync.student;\n\npublic class ${className} {\n    public ${className}() {\n        // Constructor\n    }\n}\n`;
+          } else if (template === 'record') {
+            starterCode = `package com.codesync.student;\n\npublic record ${className}(int id, String name) {\n}\n`;
+          } else if (template === 'interface') {
+            starterCode = `package com.codesync.student;\n\npublic interface ${className} {\n    void execute();\n}\n`;
+          }
+
+          projectFiles[path] = starterCode;
+          if (!openTabs.includes(path)) openTabs.push(path);
+          persistFilesLocally();
+          try {
+            await CodeSyncAPI.saveFileByPath(projectId, path, starterCode);
+          } catch (err) {
+            console.warn('Backend saveFileByPath note:', err);
+          }
+
+          closeNewFileModal();
+          renderTabs();
+          renderFileTree();
+          openFileByPath(path);
+        });
+      }
+
+      // New Folder Modal
+      window.openNewFolderModal = function() {
+        const modal = document.getElementById('new-folder-modal');
+        const input = document.getElementById('new-folder-path-input');
+        if (input) input.value = 'src/main/java/com/codesync/student/utils';
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeNewFolderModal = function() {
+        const modal = document.getElementById('new-folder-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      const newFolderForm = document.getElementById('newFolderForm');
+      if (newFolderForm) {
+        newFolderForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          let folderPath = document.getElementById('new-folder-path-input').value.trim();
+          if (!folderPath) return;
+
+          if (!folderPath.includes('/')) {
+            folderPath = 'src/main/java/com/codesync/student/' + folderPath;
+          }
+          const keepFilePath = folderPath.endsWith('/') ? `${folderPath}.gitkeep` : `${folderPath}/.gitkeep`;
+          projectFiles[keepFilePath] = '';
+          persistFilesLocally();
+          try {
+            await CodeSyncAPI.createFile(projectId, folderPath, folderPath.split('/').pop(), true);
+          } catch (err) {
+            console.warn('Backend createFile note:', err);
+          }
+
+          closeNewFolderModal();
+          renderFileTree();
+        });
+      }
+
+      // Rename Modal
+      window.openRenameModal = function(path, event) {
+        if (event) event.stopPropagation();
+        const modal = document.getElementById('rename-modal');
+        const oldInput = document.getElementById('rename-old-path');
+        const display = document.getElementById('rename-old-display');
+        const newInput = document.getElementById('rename-new-path');
+        if (oldInput) oldInput.value = path;
+        if (display) display.value = path;
+        if (newInput) newInput.value = path;
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeRenameModal = function() {
+        const modal = document.getElementById('rename-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      const renameFileForm = document.getElementById('renameFileForm');
+      if (renameFileForm) {
+        renameFileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const oldPath = document.getElementById('rename-old-path').value;
+          const newPath = document.getElementById('rename-new-path').value.trim();
+          if (!oldPath || !newPath || oldPath === newPath) {
+            closeRenameModal();
+            return;
+          }
+
+          try {
+            await CodeSyncAPI.renameFile(projectId, oldPath, newPath);
+          } catch (err) {
+            console.warn('Backend rename note:', err);
+          }
+
+          projectFiles[newPath] = projectFiles[oldPath];
+          delete projectFiles[oldPath];
+
+          const idx = openTabs.indexOf(oldPath);
+          if (idx !== -1) openTabs[idx] = newPath;
+
+          persistFilesLocally();
+          closeRenameModal();
+          renderTabs();
+          renderFileTree();
+          openFileByPath(newPath);
+        });
+      }
+
+      // Delete Modal
+      let pendingDeletePath = null;
+      window.openDeleteModal = function(path, event) {
+        if (event) event.stopPropagation();
+        pendingDeletePath = path;
+        const modal = document.getElementById('delete-modal');
+        const display = document.getElementById('delete-target-path');
+        if (display) display.innerText = path;
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeDeleteModal = function() {
+        const modal = document.getElementById('delete-modal');
+        pendingDeletePath = null;
+        if (modal) modal.classList.add('hidden');
+      };
+
+      const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+      if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', async () => {
+          if (!pendingDeletePath) return;
+          const path = pendingDeletePath;
+          try {
+            await CodeSyncAPI.deleteFile(projectId, path);
+          } catch (err) {
+            console.warn('Backend delete note:', err);
+          }
+          delete projectFiles[path];
+          openTabs = openTabs.filter(p => p !== path);
+          if (openTabs.length === 0) openTabs = ['src/main/java/com/codesync/student/Main.java'];
+          persistFilesLocally();
+          closeDeleteModal();
+          renderTabs();
+          renderFileTree();
+          openFileByPath(openTabs[0]);
+        });
+      }
+
+      window.toggleIdeFullscreen = function() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+
+      function escapeHtml(str) {
+        return (str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      // 15. Fetch Backend Project Files & Background Synchronization
+      window.fetchProjectFiles = async function() {
+        try {
+          const res = await CodeSyncAPI.getFiles(projectId);
+          if (res && res.data && res.data.length > 0) {
+            let filesChanged = false;
+            res.data.forEach(f => {
+              if (!f.isDirectory) {
+                // If not locally dirty, accept server version
+                if (!dirtyFiles.has(f.path)) {
+                  projectFiles[f.path] = f.content || '';
+                  filesChanged = true;
+                }
+              }
+            });
+
+            if (filesChanged) {
+              renderTabs();
+              renderFileTree();
+              if (monacoEditor && !dirtyFiles.has(activeFilePath)) {
+                monacoEditor.setValue(projectFiles[activeFilePath] || '');
+              }
+              if (fallbackEditor && !dirtyFiles.has(activeFilePath)) {
+                fallbackEditor.value = projectFiles[activeFilePath] || '';
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('Files fetch note: using cached/seeded project files.', e);
+        }
+
+        // Fetch Room Info
+        try {
+          if (roomCode) {
+            const roomRes = await CodeSyncAPI.getRoom(roomCode);
+            if (roomRes && roomRes.data) {
+              const rData = roomRes.data;
+              if (rData.projectName) {
+                const pTag = document.getElementById('header-project-name');
+                const bTag = document.getElementById('breadcrumb-project');
+                if (pTag) pTag.innerText = rData.projectName;
+                if (bTag) bTag.innerText = rData.projectName;
+              }
+              const shareUrlInput = document.getElementById('share-url-input');
+              if (shareUrlInput && rData.inviteToken) {
+                shareUrlInput.value = `${window.location.origin}/editor.html?room=${roomCode}&invite=${rData.inviteToken}`;
+              }
+              const curUser = AuthManager.getUser();
+              if (curUser && rData.members) {
+                const myMember = rData.members.find(m => m.userId === curUser.id);
+                if (myMember && myMember.role === 'VIEWER') {
+                  setTimeout(() => {
+                    if (monacoEditor) monacoEditor.updateOptions({ readOnly: true });
+                    if (runBtn) {
+                      runBtn.disabled = true;
+                      runBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                      runBtn.title = "View-only permission (read-only mode active)";
+                    }
+                  }, 500);
+                }
+              }
+            }
+          }
+        } catch (err) {}
+
+        // Open Version History for active file
+        window.openVersionHistory = async function() {
+          let targetFileId = 1;
+          try {
+            const files = await CodeSyncAPI.getFiles(projectId);
+            if (files && files.data) {
+              const curFile = files.data.find(f => f.path === activeFilePath);
+              if (curFile) targetFileId = curFile.id;
+            }
+          } catch (e) {}
+          window.location.href = `version-history.html?project=${projectId}&fileId=${targetFileId}`;
+        };
+
+        // Load chat history
+        try {
+          const chatRes = await CodeSyncAPI.getChatMessages(roomCode);
+          if (chatRes && chatRes.data && chatRes.data.length > 0) {
+            chatMessages.innerHTML = '';
+            chatRes.data.forEach(m => {
+              const curU = AuthManager.getUser();
+              const msgUser = m.user || m.sender;
+              const isSelf = curU && msgUser && (msgUser.id === curU.id || msgUser.username === curU.username);
+              const authorName = msgUser ? (msgUser.fullName || msgUser.username) : 'Collaborator';
+              renderChatMessage(authorName, m.message, '#7138F5', isSelf);
+            });
+          }
+        } catch (e) {}
+      };
+
+      // Immediate synchronous render of UI so no waiting or frozen loading screens
+      renderTabs();
+      renderFileTree();
+      renderCollaboratorsRoster();
+      initMonaco();
+
+      // Background asynchronous sync with backend + auto-auth
+      (async function boot() {
+        if (!AuthManager.isAuthenticated()) {
+          try {
+            const lr = await CodeSyncAPI.login('nikhil', 'password123');
+            if (lr && lr.data && lr.data.token) {
+              AuthManager.setToken(lr.data.token);
+              AuthManager.setUser(lr.data.user);
+              const curU = AuthManager.getUser();
+              const uTag = document.getElementById('header-username');
+              if (uTag && curU) uTag.innerText = curU.fullName ? curU.fullName.split(' ')[0] : curU.username;
+              renderCollaboratorsRoster();
+            }
+          } catch (e) {
+            console.warn('Auto-login note:', e);
+          }
+        }
+        await fetchProjectFiles();
+      })();
+    })();
+  </script>
+</body>
+</html>

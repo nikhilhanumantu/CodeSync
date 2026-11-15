@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary-fixed-variant":"#004494","surface-container-highest":"#e4dfff","on-primary":"#ffffff","secondary-fixed":"#eddcff","inverse-primary":"#cebdff","on-primary-container":"#e8deff","on-primary-fixed-variant":"#5100ce","on-secondary-fixed":"#290055","on-tertiary":"#ffffff","tertiary-container":"#0061ce","inverse-surface":"#302e47","on-error-container":"#93000a","surface-container-lowest":"#ffffff","primary":"#5803dd","surface-dim":"#dbd6f7","surface-bright":"#fcf8ff","on-primary-fixed":"#21005e","tertiary":"#004aa0","on-tertiary-container":"#d9e3ff","tertiary-fixed":"#d8e2ff","secondary":"#7b1fe2","on-tertiary-fixed":"#001a41","surface-container-high":"#eae5ff","inverse-on-surface":"#f3eeff","primary-fixed-dim":"#cebdff","on-background":"#1b1931","outline-variant":"#cbc3d9","surface":"#fcf8ff","on-secondary-fixed-variant":"#6100bd","secondary-fixed-dim":"#d7baff","on-surface":"#1b1931","surface-tint":"#6a2eee","on-secondary":"#ffffff","surface-container":"#f0ebff","on-error":"#ffffff","tertiary-fixed-dim":"#adc6ff","primary-fixed":"#e8ddff","error-container":"#ffdad6","on-secondary-container":"#fffbff","primary-container":"#7138f5","outline":"#7a7487","background":"#fcf8ff","secondary-container":"#9544fd","on-surface-variant":"#494456","surface-variant":"#e4dfff","error":"#ba1a1a","surface-container-low":"#f6f1ff"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"space-lg":"1rem","space-2xl":"2rem","margin-mobile":"1rem","space-sm":"0.5rem",gutter:"1rem","space-md":"0.75rem","space-2xs":"0.25rem","space-3xl":"3rem","space-xs":"0.375rem",margin:"1.5rem","gutter-lg":"1.5rem","space-xl":"1.5rem"},fontFamily:{"display-hero":["Inter"],"code-terminal":["JetBrains Mono"],"headline-xl":["Inter"],"body-sm":["Inter"],"label-sm":["Inter"],"badge-cursor":["Inter"],"headline-lg":["Inter"],"display-hero-mobile":["Inter"],"body-md":["Inter"],"code-inline":["JetBrains Mono"],"body-lg":["Inter"],"headline-md":["Inter"],"code-editor":["JetBrains Mono"],"label-md":["Inter"]},fontSize:{"display-hero":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"800"}],"code-terminal":["12px",{lineHeight:"18px",letterSpacing:"0.02em",fontWeight:"400"}],"headline-xl":["28px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-sm":["12px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.03em",fontWeight:"600"}],"badge-cursor":["10px",{lineHeight:"12px",letterSpacing:"0.02em",fontWeight:"700"}],"headline-lg":["22px",{lineHeight:"28px",letterSpacing:"-0.015em",fontWeight:"700"}],"display-hero-mobile":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"800"}],"body-md":["14px",{lineHeight:"20px",letterSpacing:"0em",fontWeight:"400"}],"code-inline":["13px",{lineHeight:"18px",letterSpacing:"-0.01em",fontWeight:"600"}],"body-lg":["16px",{lineHeight:"24px",letterSpacing:"0em",fontWeight:"400"}],"headline-md":["18px",{lineHeight:"24px",letterSpacing:"-0.01em",fontWeight:"600"}],"code-editor":["14px",{lineHeight:"22px",letterSpacing:"0em",fontWeight:"500"}],"label-md":["13px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"600"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><a href="dashboard.html" class="h-16 px-space-xl flex items-center gap-space-sm hover:opacity-90 transition-opacity cursor-pointer"><img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU-yFLZQ-e1jYBkWxL2a-0EP1v2KU55cins_0qSc0gXNoE3Bfraf0_ZDMPEFhnwubwfCRQP8i5jfXJ2B9RNKh8-3KkTZQ4s0nEbfaaf6xfE3y4bSza-90eJySvhluEp2eMfxzyMnJcOepBy6bQVXUDPsN2YTvCVay4Lh7ge4x34L0O5tgBHIF0ZzPwZ20ozJryNM_G5p0iVR7O8V5_W-RH5JBaPcV3yC09lpIItto"/><span class="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">CodeSync</span><span class="px-space-xs py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-badge-cursor text-badge-cursor uppercase tracking-wider">PRO</span></a><nav class="flex flex-col gap-space-2xs px-space-md mt-space-md" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)]">
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="dashboard.html"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-md text-label-md">Dashboard</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="projects" href="projectmanagement.html"><span class="material-symbols-outlined text-[20px]">folder_code</span><span class="font-label-md text-label-md">Projects</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="rooms" href="rooms.html"><span class="material-symbols-outlined text-[20px]">group_work</span><span class="font-label-md text-label-md">Rooms</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="shared-with-me" href="shared-projects.html"><span class="material-symbols-outlined text-[20px]">share</span><span class="font-label-md text-label-md">Shared with Me</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="ide" href="editor.html"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-label-md text-label-md">IDE</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="java-lab" href="java-lab.html"><span class="material-symbols-outlined text-[20px]">science</span><span class="font-label-md text-label-md">Java Lab</span></a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="trash" href="#"><span class="material-symbols-outlined text-[20px]">delete</span><span class="font-label-md text-label-md">Trash</span></a>
+<div class="my-space-sm mx-space-sm h-[1px] bg-surface-container-highest"></div>
+<a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)]" data-path="settings" href="profile.html"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-label-md text-label-md">Settings</span></a>
+</nav></div><div class="p-space-md m-space-md rounded-xl bg-surface-container flex flex-col gap-space-2xs"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Runtime</span><div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Ready</span></div></div><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">terminal</span><span class="font-code-terminal text-code-terminal">Java 21 LTS OpenJDK</span></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-xl flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex-1 max-w-xl"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">search</span><input class="w-full pl-10 pr-space-xl py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/></div></div><div class="flex items-center gap-space-md"><button onclick="window.location.href='projectmanagement.html'" class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New Project</span></button><div class="flex items-center gap-space-xs"><button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span></button><button aria-label="Messages" onclick="window.location.href='editor.html'" class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button"><span class="material-symbols-outlined text-[22px]">chat_bubble</span></button></div><div id="top-user-pill" onclick="window.location.href='profile.html'" class="flex items-center gap-space-xs pl-space-xs py-space-2xs pr-space-xs rounded-full hover:bg-surface-container-high cursor-pointer transition-colors"><img id="header-avatar" alt="Profile" class="w-8 h-8 rounded-full object-cover" src="assets/default-avatar.svg"/><span id="header-username" class="font-label-md text-label-md text-on-surface hidden sm:inline-block font-semibold">Nikhil</span><span class="material-symbols-outlined text-outline text-[18px]">expand_more</span></div></div></header><main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)]"><div class="flex flex-col w-full">
+<div class="px-space-xl py-space-xl max-w-7xl mx-auto w-full">
+<!-- Breadcrumb & Status Bar -->
+<div class="flex items-center justify-between mb-space-lg">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+<span class="hover:text-primary cursor-pointer transition-colors">Workspace</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="text-on-surface font-semibold">Settings</span>
+<span class="text-outline-variant font-normal">/</span>
+<span class="text-primary font-semibold">Profile &amp; Account</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container px-space-md py-1 rounded-full">
+<span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-code-terminal text-code-terminal text-on-surface-variant">Cloud Sync Active • 14ms ping</span>
+</div>
+</div>
+<!-- Layout Grid: Sub-Navigation Rail + Settings Viewport -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+<!-- Sub-Nav Vertical Rail (Desktop 3 cols) -->
+<aside class="lg:col-span-3 bg-surface-container-lowest p-space-md rounded-2xl shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06)] flex flex-col gap-space-xs">
+<div class="px-space-sm py-space-xs mb-space-2xs">
+<span class="font-badge-cursor text-badge-cursor uppercase tracking-widest text-outline">User Preferences</span>
+</div>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.25)] transition-all" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+<span class="font-semibold">Profile</span>
+</div>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all group" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-outline group-hover:text-primary transition-colors">tune</span>
+<span>Preferences</span>
+</div>
+</button>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all group" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-outline group-hover:text-primary transition-colors">code</span>
+<span>Editor</span>
+</div>
+<span class="px-space-xs py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-code-terminal text-[10px]">Java 21</span>
+</button>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all group" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-outline group-hover:text-primary transition-colors">notifications</span>
+<span>Notifications</span>
+</div>
+<span class="h-2 w-2 rounded-full bg-secondary"></span>
+</button>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all group" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-outline group-hover:text-primary transition-colors">shield</span>
+<span>Security</span>
+</div>
+</button>
+<button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all group" type="button">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-outline group-hover:text-primary transition-colors">palette</span>
+<span>Appearance</span>
+</div>
+</button>
+
+            <div class="my-space-sm mx-space-xs h-[1px] bg-surface-container-highest"></div>
+            <button onclick="handleLogout()" class="w-full flex items-center justify-between px-space-md py-space-sm rounded-xl text-error hover:bg-error-container/30 font-label-md text-label-md transition-all group cursor-pointer" type="button">
+              <div class="flex items-center gap-space-sm">
+                <span class="material-symbols-outlined text-[20px] text-error group-hover:scale-110 transition-transform">logout</span>
+                <span class="font-semibold">Sign Out</span>
+              </div>
+              <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+            </button>
+
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Session Token</span>
+<span class="font-badge-cursor text-badge-cursor bg-emerald-100 text-emerald-800 px-space-xs py-0.5 rounded">Active</span>
+</div>
+<div id="profile-token-preview" class="font-code-terminal text-code-terminal text-outline truncate">cs_live_9942a184efbc</div>
+</div>
+</aside>
+<!-- Main Content Cards (Desktop 9 cols) -->
+<div class="lg:col-span-9 flex flex-col gap-space-xl">
+<!-- Header Banner Card -->
+<section class="bg-surface-container-lowest p-space-xl rounded-2xl shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06)] relative overflow-hidden">
+<div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed opacity-40 blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Profile Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 max-w-xl">
+                Manage your personal developer profile, public information, and IDE environment defaults.
+              </p>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<span class="px-space-md py-space-xs rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-semibold flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary">verified</span>
+                Pro Plan
+              </span>
+</div>
+</div>
+</section>
+<!-- Avatar & Visual Developer Identity Section -->
+<section class="bg-surface-container-lowest p-space-xl rounded-2xl shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06)] flex flex-col md:flex-row items-start md:items-center justify-between gap-space-xl">
+<div class="flex items-center gap-space-lg">
+<div class="relative group">
+<div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-primary-container via-secondary to-primary-fixed shadow-md">
+<img id="profile-display-avatar" class="w-full h-full rounded-full object-cover bg-surface-container" data-alt="Close-up professional portrait photo of Nikhil Sharma, a young Indian software engineer with friendly smile, wearing minimal tech apparel against a soft purple ambient tech studio background with soft studio rim lighting." src="assets/default-avatar.svg"/>
+</div>
+<span class="absolute bottom-0 right-0 h-6 w-6 rounded-full bg-emerald-500 border-2 border-surface-container-lowest flex items-center justify-center text-white" title="Active in StudentManagement room">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-xs">
+<span id="profile-display-name" class="font-headline-md text-headline-md text-on-surface">Nikhil Sharma</span>
+<span id="profile-display-handle" class="font-code-terminal text-code-terminal px-space-xs py-0.5 rounded bg-surface-container text-primary font-semibold">@nikhil</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Recommended 400×400px. JPG, PNG or WebP.</p>
+<div class="flex items-center gap-space-sm mt-space-xs">
+<button class="px-space-md py-space-xs rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-all active:scale-95" type="button">
+                  Upload New Photo
+                </button>
+<button class="px-space-sm py-space-xs text-error hover:bg-error-container/40 rounded-lg font-label-md text-label-md transition-all" type="button">
+                  Remove
+                </button>
+</div>
+</div>
+</div>
+<!-- Presence Pill Preview -->
+<div class="w-full md:w-auto p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-2xs min-w-[220px]">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Collaborator Badge Preview</span>
+<div class="flex items-center gap-space-sm mt-1">
+<div class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-md bg-[#7138F5] text-white shadow-sm">
+<span class="h-2 w-2 rounded-full bg-white animate-pulse"></span>
+<span id="profile-badge-preview" class="font-badge-cursor text-badge-cursor uppercase tracking-wider font-bold">Nikhil (You)</span>
+</div>
+<span class="font-code-terminal text-code-terminal text-outline text-[11px]">#Ln 8, Col 41</span>
+</div>
+</div>
+</section>
+<!-- Personal Details Form Section -->
+<section class="bg-surface-container-lowest p-space-xl rounded-2xl shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06)] flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">badge</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Personal Information</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Full Name -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between">
+<span>Full Name</span>
+<span class="text-outline text-label-sm">Public</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">person</span>
+<input id="profile-input-fullname" class="w-full pl-10 pr-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm transition-all" type="text" value="Nikhil Sharma"/>
+</div>
+</div>
+<!-- Email Address -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between">
+<span>Email Address</span>
+<span class="text-emerald-600 font-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                  Verified
+                </span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">mail</span>
+<input id="profile-input-email" class="w-full pl-10 pr-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm transition-all" type="email" value="nikhil@codesync.dev"/>
+</div>
+</div>
+<!-- Developer Role -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Developer Role</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">terminal</span>
+<select class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm appearance-none transition-all cursor-pointer">
+<option selected="">Senior Full-Stack Engineer</option>
+<option>Backend Java Specialist</option>
+<option>Systems Architect</option>
+<option>CS Educator / Mentor</option>
+<option>Student Collaborator</option>
+</select>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">unfold_more</span>
+</div>
+</div>
+<!-- Timezone -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Primary Timezone</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">schedule</span>
+<select class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm appearance-none transition-all cursor-pointer">
+<option selected="">UTC-05:00 (Eastern Time - US &amp; Canada)</option>
+<option>UTC+00:00 (London, Dublin, Lisbon)</option>
+<option>UTC+05:30 (India Standard Time - IST)</option>
+<option>UTC+08:00 (Singapore, Beijing, Perth)</option>
+</select>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">unfold_more</span>
+</div>
+</div>
+<!-- Bio -->
+<div class="md:col-span-2 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between">
+<span>Developer Bio</span>
+<span class="text-outline text-label-sm">Markdown supported</span>
+</label>
+<textarea class="w-full p-space-md rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm transition-all resize-none" rows="3">Java &amp; Distributed Systems enthusiast. Building collaborative developer tooling with real-time CRDT sync.</textarea>
+</div>
+</div>
+</section>
+<!-- IDE & Editor Preferences Section -->
+<section class="bg-surface-container-lowest p-space-xl rounded-2xl shadow-[0_4px_20px_-2px_rgba(113,56,245,0.06)] flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">laptop_mac</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">IDE Environment Defaults</h2>
+</div>
+<span class="font-code-terminal text-code-terminal text-primary-container bg-primary-fixed px-space-xs py-0.5 rounded font-medium">Synced Across 3 Machines</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Theme Selection Card 1: Dark (Active) -->
+<div class="p-space-md rounded-xl bg-[#13111C] text-white flex flex-col justify-between shadow-[0_4px_14px_rgba(19,17,28,0.25)] relative ring-2 ring-primary">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="h-3 w-3 rounded-full bg-[#EF4444]"></span>
+<span class="h-3 w-3 rounded-full bg-[#F59E0B]"></span>
+<span class="h-3 w-3 rounded-full bg-[#10B981]"></span>
+</div>
+<span class="material-symbols-outlined text-primary-fixed text-[18px]">check_circle</span>
+</div>
+<div class="font-code-editor text-code-terminal text-[#A5A3B8] my-space-xs space-y-1">
+<div><span class="text-[#9544FD]">public class</span> <span class="text-[#7EE787]">Main</span> {</div>
+<div class="pl-3 text-[#38BDF8]">System.out.println()</div>
+<div>}</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-white">CodeSync Dark</span>
+<span class="font-badge-cursor text-badge-cursor bg-primary px-space-xs py-0.5 rounded text-white">Active</span>
+</div>
+</div>
+<!-- Theme Selection Card 2: Light Canvas -->
+<div class="p-space-md rounded-xl bg-surface-container-low text-on-surface flex flex-col justify-between hover:bg-surface-container transition-all cursor-pointer">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="h-3 w-3 rounded-full bg-outline-variant"></span>
+<span class="h-3 w-3 rounded-full bg-outline-variant"></span>
+<span class="h-3 w-3 rounded-full bg-outline-variant"></span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">radio_button_unchecked</span>
+</div>
+<div class="font-code-editor text-code-terminal text-on-surface-variant my-space-xs space-y-1 opacity-70">
+<div><span class="text-primary font-semibold">public class</span> Main {</div>
+<div class="pl-3 text-secondary font-semibold">System.out.println()</div>
+<div>}</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Lavender Light</span>
+<span class="font-badge-cursor text-badge-cursor text-outline">Default</span>
+</div>
+</div>
+<!-- Theme Selection Card 3: Cyber High-Contrast -->
+<div class="p-space-md rounded-xl bg-[#090810] text-[#E0E7FF] flex flex-col justify-between hover:brightness-110 transition-all cursor-pointer">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="h-3 w-3 rounded-full bg-cyan-400"></span>
+<span class="h-3 w-3 rounded-full bg-pink-500"></span>
+<span class="h-3 w-3 rounded-full bg-purple-400"></span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">radio_button_unchecked</span>
+</div>
+<div class="font-code-editor text-code-terminal text-cyan-300 my-space-xs space-y-1 opacity-70">
+<div><span class="text-pink-400">public class</span> Main {</div>
+<div class="pl-3 text-purple-300">System.out.println()</div>
+<div>}</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-white">Midnight Neon</span>
+<span class="font-badge-cursor text-badge-cursor text-outline">Theme</span>
+</div>
+</div>
+</div>
+<!-- Configuration Fields -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg pt-space-xs">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Default JDK Runtime</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">memory</span>
+<select class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm appearance-none transition-all cursor-pointer">
+<option selected="">Java 21 (Corretto LTS)</option>
+<option>Java 17 (OpenJDK LTS)</option>
+<option>Java 22 (Standard Feature Release)</option>
+<option>GraalVM 21 (Native Image Compatible)</option>
+</select>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">unfold_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Editor Font Family</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">font_download</span>
+<select class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm appearance-none transition-all cursor-pointer">
+<option selected="">JetBrains Mono (Ligatures Enabled)</option>
+<option>Fira Code</option>
+<option>Source Code Pro</option>
+<option>Cascadia Code</option>
+</select>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">unfold_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Tab Indentation Spacing</label>
+<div class="flex items-center gap-space-sm">
+<button class="flex-1 py-space-xs rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-code-terminal text-code-terminal font-semibold transition-all" type="button">2 Spaces</button>
+<button class="flex-1 py-space-xs rounded-xl bg-primary-container text-on-primary font-code-terminal text-code-terminal font-semibold shadow-sm transition-all" type="button">4 Spaces</button>
+<button class="flex-1 py-space-xs rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-code-terminal text-code-terminal font-semibold transition-all" type="button">Tab (4)</button>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Real-time CRDT Sync Latency</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">sync</span>
+<select class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm appearance-none transition-all cursor-pointer">
+<option selected="">Instant (Optimistic Multi-peer)</option>
+<option>Debounced 250ms (Bandwidth Saver)</option>
+<option>Manual on Save (⌘S)</option>
+</select>
+<span class="material-symbols-outlined absolute right-space-md text-outline pointer-events-none text-[20px]">unfold_more</span>
+</div>
+</div>
+</div>
+<!-- Feature Toggles Matrix -->
+<div class="mt-space-sm pt-space-md flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Editor Code Minimap</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Show structural overview scrollbar on the right side of the active canvas</span>
+</div>
+<!-- Active Toggle Switch -->
+<button class="w-12 h-6 bg-primary-container rounded-full p-0.5 flex items-center justify-end transition-colors cursor-pointer shadow-inner" type="button">
+<div class="w-5 h-5 bg-white rounded-full shadow-md"></div>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Collaborator Live Caret Labels</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Render collaborator names above their respective typing cursors in real-time</span>
+</div>
+<button class="w-12 h-6 bg-primary-container rounded-full p-0.5 flex items-center justify-end transition-colors cursor-pointer shadow-inner" type="button">
+<div class="w-5 h-5 bg-white rounded-full shadow-md"></div>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Format on Save &amp; Auto-Import</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Automatically optimize imports and apply standard Google Java Style formatting</span>
+</div>
+<button class="w-12 h-6 bg-primary-container rounded-full p-0.5 flex items-center justify-end transition-colors cursor-pointer shadow-inner" type="button">
+<div class="w-5 h-5 bg-white rounded-full shadow-md"></div>
+</button>
+</div>
+</div>
+</section>
+<!-- Save Actions & Status Toast -->
+<section class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-space-xs pb-space-2xl">
+<!-- Notification Toast Message -->
+<div class="flex items-center gap-space-sm px-space-md py-space-xs rounded-xl bg-emerald-50 text-emerald-900 shadow-sm transition-opacity duration-300" id="save-toast">
+<span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+<span class="font-label-md text-label-md font-medium">Profile updated successfully across workspace clusters</span>
+</div>
+<!-- Buttons Group -->
+<div class="flex items-center gap-space-sm ml-auto">
+<button onclick="populateUserData()" class="px-space-lg py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all active:scale-95 cursor-pointer" type="button">
+              Discard Changes
+            </button>
+<button class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.35)] hover:brightness-105 active:scale-95 transition-all" id="save-button" type="button">
+<span class="material-symbols-outlined text-[18px]">save</span>
+<span>Save Changes</span>
+</button>
+</div>
+</section>
+</div>
+</div>
+</div>
+<script>
+    (function() {
+      const saveBtn = document.getElementById('save-button');
+      const toast = document.getElementById('save-toast');
+
+      if (saveBtn && toast) {
+        saveBtn.addEventListener('click', function() {
+          toast.classList.remove('opacity-0');
+          toast.classList.add('opacity-100');
+          saveBtn.classList.add('brightness-110');
+          
+          setTimeout(() => {
+            saveBtn.classList.remove('brightness-110');
+          }, 300);
+
+          setTimeout(() => {
+            toast.classList.add('opacity-0');
+          }, 4000);
+        });
+      }
+    })();
+  </script>
+</div></main><footer class="h-12 w-full px-space-xl bg-surface-container-lowest flex items-center justify-between text-on-surface-variant shadow-[0_-1px_4px_rgba(0,0,0,0.02)]"><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span><span class="font-label-sm text-label-sm text-on-surface">Language Server: Connected</span></div><span class="text-outline-variant">•</span><span class="font-code-terminal text-code-terminal">Corretto-21.0.2</span></div><div class="flex items-center gap-space-lg"><span class="font-label-sm text-label-sm">Multiplayer Sync: 12ms</span><span class="font-label-sm text-label-sm">UTF-8</span></div></footer></div>
+<script src="js/api.js"></script>
+<script>
+  function handleLogout() {
+    if (confirm('Are you sure you want to sign out from CodeSync?')) {
+      AuthManager.logout();
+    }
+  }
+
+  function populateUserData() {
+    const user = AuthManager.getUser();
+    if (!user) return;
+
+    const fullName = user.fullName || user.username || 'Developer';
+    const email = user.email || 'developer@codesync.dev';
+    const username = user.username || 'dev';
+    const role = user.role || 'OWNER';
+
+    const headerName = document.getElementById('header-username');
+    if (headerName) headerName.innerText = fullName.split(' ')[0];
+
+    const dName = document.getElementById('profile-display-name');
+    if (dName) dName.innerText = fullName;
+
+    const dHandle = document.getElementById('profile-display-handle');
+    if (dHandle) dHandle.innerText = '@' + username;
+
+    const bPreview = document.getElementById('profile-badge-preview');
+    if (bPreview) bPreview.innerText = fullName.split(' ')[0] + ' (You)';
+
+    const fInput = document.getElementById('profile-input-fullname');
+    if (fInput) fInput.value = fullName;
+
+    const eInput = document.getElementById('profile-input-email');
+    if (eInput) eInput.value = email;
+
+    const token = AuthManager.getToken();
+    const tokenPreview = document.getElementById('profile-token-preview');
+    if (tokenPreview && token) {
+      tokenPreview.innerText = token.slice(0, 16) + '...';
+    }
+
+    if (user.avatarUrl) {
+      const hAvatar = document.getElementById('header-avatar');
+      if (hAvatar) hAvatar.src = user.avatarUrl;
+      const pAvatar = document.getElementById('profile-display-avatar');
+      if (pAvatar) pAvatar.src = user.avatarUrl;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    populateUserData();
+
+    // Check backend /api/auth/me if online
+    if (typeof CodeSyncAPI !== 'undefined' && AuthManager.isAuthenticated()) {
+      CodeSyncAPI.getMe().then(res => {
+        if (res && res.success && res.data) {
+          AuthManager.setUser(res.data);
+          populateUserData();
+        }
+      }).catch(console.warn);
+    }
+
+    const saveBtn = document.getElementById('save-button');
+    const toast = document.getElementById('save-toast');
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const fInput = document.getElementById('profile-input-fullname');
+        const eInput = document.getElementById('profile-input-email');
+        const user = AuthManager.getUser() || {};
+
+        if (fInput) user.fullName = fInput.value.trim();
+        if (eInput) user.email = eInput.value.trim();
+
+        AuthManager.setUser(user);
+        populateUserData();
+
+        if (toast) {
+          toast.classList.remove('opacity-0');
+          toast.classList.add('opacity-100');
+          setTimeout(() => {
+            toast.classList.add('opacity-0');
+          }, 3500);
+        }
+      });
+    }
+  });
+</script>
+
+</body></html>
