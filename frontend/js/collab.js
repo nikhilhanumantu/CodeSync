@@ -29,6 +29,11 @@ class CodeSyncCollaboration {
         this.yTexts = new Map(); // filePath -> Y.Text
         this.isApplyingRemote = false;
 
+        // Message throttling to prevent UI freezes & echo loops
+        this.lastCursorSend = 0;
+        this.cursorThrottleTimer = null;
+        this.codeThrottleTimer = null;
+
         // Reconnection backoff
         this.reconnectAttempts = 0;
         this.maxReconnectInterval = 10000;
@@ -126,6 +131,15 @@ class CodeSyncCollaboration {
     }
 
     sendCursor(line, col, selection = null) {
+        const now = Date.now();
+        if (this.lastCursorSend && (now - this.lastCursorSend < 50)) {
+            clearTimeout(this.cursorThrottleTimer);
+            this.cursorThrottleTimer = setTimeout(() => {
+                this.sendCursor(line, col, selection);
+            }, 50);
+            return;
+        }
+        this.lastCursorSend = now;
         this.send({
             type: 'CURSOR_UPDATE',
             roomCode: this.roomCode,
@@ -148,6 +162,19 @@ class CodeSyncCollaboration {
     }
 
     sendCodeUpdate(filePath, content) {
+        if (this.isApplyingRemote) {
+            return;
+        }
+        clearTimeout(this.codeThrottleTimer);
+        this.codeThrottleTimer = setTimeout(() => {
+            this._executeSendCodeUpdate(filePath, content);
+        }, 60);
+    }
+
+    _executeSendCodeUpdate(filePath, content) {
+        if (this.isApplyingRemote) {
+            return;
+        }
         let yjsPayload = null;
         let isYjs = false;
 
@@ -199,7 +226,7 @@ class CodeSyncCollaboration {
         switch (msg.type) {
             case 'USER_JOINED':
                 console.log(`[CodeSync Collab] User joined: ${msg.senderUsername}`);
-                this.updatePresence(msg, 'ACTIVE');
+                this.updatePresence(msg, 'ACTIVE', true);
                 if (this.onPresenceChange) this.onPresenceChange(msg, 'JOINED');
                 break;
 
@@ -213,7 +240,7 @@ class CodeSyncCollaboration {
                 break;
 
             case 'CURSOR_UPDATE':
-                this.updatePresence(msg, 'ACTIVE');
+                this.updatePresence(msg, 'ACTIVE', false);
                 if (msg.filePath === this.activeFilePath) {
                     this.renderRemoteCursor(msg);
                 } else {
@@ -222,7 +249,7 @@ class CodeSyncCollaboration {
                 break;
 
             case 'ACTIVE_FILE_CHANGE':
-                this.updatePresence(msg, 'ACTIVE');
+                this.updatePresence(msg, 'ACTIVE', true);
                 if (msg.filePath !== this.activeFilePath) {
                     this.removeCursor(msg.senderUserId);
                 }
@@ -244,23 +271,29 @@ class CodeSyncCollaboration {
         }
     }
 
-    updatePresence(msg, status = 'ACTIVE') {
+    updatePresence(msg, status = 'ACTIVE', notify = false) {
         const userId = msg.senderUserId;
         if (!userId || (this.user && (userId == this.user.id || (msg.senderUsername && msg.senderUsername === this.user.username)))) return;
 
+        const prev = this.remotePresence.get(userId);
         const info = {
             userId: userId,
-            username: msg.senderUsername || 'Collaborator',
-            avatar: msg.senderAvatar || 'assets/default-avatar.svg',
-            color: msg.senderColor || this.getUserColor(userId),
-            activeFile: msg.filePath || 'src/main/java/com/codesync/student/Main.java',
+            username: msg.senderUsername || (prev ? prev.username : 'Collaborator'),
+            avatar: msg.senderAvatar || (prev ? prev.avatar : 'assets/default-avatar.svg'),
+            color: msg.senderColor || (prev ? prev.color : this.getUserColor(userId)),
+            activeFile: msg.filePath || (prev ? prev.activeFile : 'src/main/java/com/codesync/student/Main.java'),
             status: status,
             lastSeen: Date.now()
         };
 
+        const fileChanged = prev && prev.activeFile !== info.activeFile;
         this.remotePresence.set(userId, info);
-        if (this.onPresenceChange) {
-            this.onPresenceChange(info, 'UPDATE');
+
+        // Only trigger UI re-renders on join, leave, or actual file change, NEVER on rapid cursor moves!
+        if (notify || !prev || fileChanged) {
+            if (this.onPresenceChange) {
+                this.onPresenceChange(info, fileChanged ? 'FILE_CHANGED' : 'UPDATE');
+            }
         }
     }
 
@@ -268,22 +301,29 @@ class CodeSyncCollaboration {
         const filePath = msg.filePath;
         const rawContent = msg.payload;
 
-        if (this.yjsLoaded && window.Y && msg.yjsUpdate) {
-            try {
-                let doc = this.yDocs.get(filePath);
-                if (!doc) {
-                    doc = new window.Y.Doc();
-                    this.yDocs.set(filePath, doc);
+        this.isApplyingRemote = true;
+        try {
+            if (this.yjsLoaded && window.Y && msg.yjsUpdate) {
+                try {
+                    let doc = this.yDocs.get(filePath);
+                    if (!doc) {
+                        doc = new window.Y.Doc();
+                        this.yDocs.set(filePath, doc);
+                    }
+                    const update = this.base64ToUint8(msg.yjsUpdate);
+                    window.Y.applyUpdate(doc, update, 'remote');
+                } catch (e) {
+                    console.warn('[CodeSync Collab] Yjs remote update application error:', e);
                 }
-                const update = this.base64ToUint8(msg.yjsUpdate);
-                window.Y.applyUpdate(doc, update, 'remote');
-            } catch (e) {
-                console.warn('[CodeSync Collab] Yjs remote update application error:', e);
             }
-        }
 
-        if (this.onRemoteUpdate) {
-            this.onRemoteUpdate(filePath, rawContent, msg.senderUsername);
+            if (this.onRemoteUpdate) {
+                this.onRemoteUpdate(filePath, rawContent, msg.senderUsername);
+            }
+        } finally {
+            setTimeout(() => {
+                this.isApplyingRemote = false;
+            }, 60);
         }
     }
 

@@ -9,7 +9,7 @@ CodeSync is a production-oriented, full-stack real-time collaborative Java IDE e
 ## 🚀 Key System Capabilities
 
 - **Real-Time Collaborative Editing**: Monaco Editor integration with live multi-user colored cursor tracking, presence detection, and concurrent synchronization over authenticated Spring WebSockets (`/ws/collaboration`).
-- **Isolated Java 21 Sandbox Execution**: Out-of-process compilation and execution via Docker container or hardened OS child process runner. Untrusted code *never* executes inside the Spring Boot JVM. Enforces 256MB RAM ceiling (`-Xmx256m`), 15s timeouts, SIGKILL process cancellation, standard input (`stdin`) piping, and execution history.
+- **Isolated Java 21 Sandbox Execution (Wandbox Cloud & Local Sandboxes)**: Out-of-process compilation and execution powered by the **Wandbox Cloud Sandbox API** (OpenJDK 21 LTS Linux container isolated runners) with fallback to Docker and local hardened child process runners. Untrusted code *never* executes inside the Spring Boot JVM. Enforces 256MB RAM ceiling (`-Xmx256m`), 15s timeouts, SIGKILL process cancellation, standard input (`stdin`) piping, and execution history.
 - **University Java Concepts Lab**: Comprehensive interactive curriculum covering **Units 1 to 5** of university Java syllabus with live sandbox execution, sub-topic selectors, and exam notes:
   - *Unit 1: Fundamentals & OOP* (Inheritance, Constructor Chaining, Interfaces)
   - *Unit 2: Polymorphism & Exceptions* (Dynamic Method Dispatch, Custom Checked/Unchecked Exceptions, Try-With-Resources)
@@ -44,8 +44,9 @@ CodeSync is a production-oriented, full-stack real-time collaborative Java IDE e
 - **H2 File Database**: Zero-config local embedded fallback (`./data/codesync_db`) active by default for instant onboarding
 
 ### Execution Sandbox Architecture
-- **Docker Engine**: Containerized container sandboxing with `--memory 256m`, `--cpus 1.0`, `--pids-limit 64`, and `--network none`
-- **Safe Local Sandbox**: Out-of-process isolation using `java.lang.ProcessBuilder`, `-Xmx256m` memory ceiling, 15-second execution timeout, separate temp workspaces (`./temp_execution`), sanitized environment variables, and `process.destroyForcibly()` (SIGKILL) cancellation
+- **Wandbox Cloud Sandbox (Primary)**: High-performance cloud container sandbox via Wandbox OpenJDK 21 LTS (`openjdk-jdk-21+35`), ensuring zero local host environment issues, flawless compilation of single & multi-file packages, and full standard input (`stdin`) support
+- **Docker Engine (Fallback)**: Containerized container sandboxing with `--memory 256m`, `--cpus 1.0`, `--pids-limit 64`, and `--network none`
+- **Safe Local Sandbox (Fallback)**: Out-of-process isolation using `java.lang.ProcessBuilder`, `-Xmx256m` memory ceiling, 15-second execution timeout, separate temp workspaces (`./temp_execution`), sanitized environment variables, and `process.destroyForcibly()` (SIGKILL) cancellation
 
 ---
 
@@ -82,7 +83,7 @@ CodeSync/
 │       ├── config/               # Security, Web, and WebSocket configurations
 │       ├── controller/           # REST Controllers (Auth, Project, File, Room, Exec, Version, Chat)
 │       ├── dto/                  # Data transfer objects & API validation schemas
-│       ├── execution/            # DockerExecutionEngine & SafeLocalExecutionEngine
+│       ├── execution/            # WandboxExecutionEngine, DockerExecutionEngine & SafeLocalExecutionEngine
 │       ├── model/                # JPA Entities (User, Project, ProjectFile, CodingRoom, etc.)
 │       ├── repository/           # Spring Data JPA repositories
 │       ├── security/             # JWT token provider & authentication filter

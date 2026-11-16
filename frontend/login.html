@@ -95,15 +95,19 @@
 
     /* 3D Demo Chips */
     .chip-3d {
+      position: relative;
+      z-index: 50;
+      transform: translateZ(40px);
       transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
       box-shadow: 0 3px 10px -2px rgba(113, 56, 245, 0.10), 0 2px 0 #E2D7FC;
+      pointer-events: auto;
     }
     .chip-3d:hover {
-      transform: translateY(-2px) scale(1.03);
+      transform: translateZ(50px) translateY(-2px) scale(1.03);
       box-shadow: 0 6px 14px -2px rgba(113, 56, 245, 0.20), 0 3px 0 #D0BFFE;
     }
     .chip-3d:active {
-      transform: translateY(1px) scale(0.98);
+      transform: translateZ(35px) translateY(1px) scale(0.98);
       box-shadow: 0 2px 6px -1px rgba(113, 56, 245, 0.15), 0 1px 0 #D0BFFE;
     }
 
@@ -204,11 +208,11 @@
       <!-- Interactive Glare Layer -->
       <div id="card-glare" class="glare-overlay"></div>
 
-      <!-- BEGIN: Left Column Form (Interactive 3D Layer) -->
-      <div class="lg:col-span-7 p-8 sm:p-10 md:p-12 flex flex-col justify-between preserve-3d" data-purpose="auth-form-column">
+      <!-- BEGIN: Left Column Form -->
+      <div class="lg:col-span-7 p-8 sm:p-10 md:p-12 flex flex-col justify-between" data-purpose="auth-form-column">
         
         <!-- Top Section: Brand Header -->
-        <div class="preserve-3d depth-20">
+        <div>
           <header class="flex items-center justify-between mb-8">
             <!-- Logo & Brand identity -->
             <a href="landing.html" class="flex items-center space-x-2.5 group cursor-pointer">
@@ -250,34 +254,34 @@
           </div>
 
           <!-- 3D Interactive Instant Demo Sign-In Selector -->
-          <div class="mb-5 p-3.5 bg-gradient-to-r from-brand-50/90 to-indigo-50/70 rounded-2xl border border-brand-100/90 flex flex-col gap-2 preserve-3d depth-20">
+          <div class="mb-5 p-3.5 bg-gradient-to-r from-brand-50/90 to-indigo-50/70 rounded-2xl border border-brand-100/90 flex flex-col gap-2 relative z-30" style="transform: translateZ(30px);">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold text-brand-800 uppercase tracking-wider flex items-center gap-1.5">
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 <span>⚡ 1-Click Instant Demo Login:</span>
               </span>
-              <span class="text-[10px] text-brand-600 font-medium">Click to test</span>
+              <span class="text-[10px] text-brand-600 font-medium select-none">Click profile to sign in</span>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" onclick="fillAndLogin('nikhil@codesync.dev', 'password123')" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer">
-                <span class="flex items-center gap-1">👤 Nikhil</span>
-                <span class="text-[9px] px-1.5 py-0.2 bg-brand-100 text-brand-800 font-bold rounded-full">Owner</span>
+            <div class="grid grid-cols-3 gap-2 relative z-40">
+              <button id="demo-chip-nikhil" data-email="nikhil@codesync.dev" data-pass="password123" type="button" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer transition-all">
+                <span class="flex items-center gap-1 pointer-events-none">👤 Nikhil</span>
+                <span class="text-[9px] px-1.5 py-0.2 bg-brand-100 text-brand-800 font-bold rounded-full pointer-events-none">Owner</span>
               </button>
-              <button type="button" onclick="fillAndLogin('rahul@codesync.dev', 'password123')" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer">
-                <span class="flex items-center gap-1">💻 Rahul</span>
-                <span class="text-[9px] px-1.5 py-0.2 bg-indigo-100 text-indigo-800 font-bold rounded-full">Editor</span>
+              <button id="demo-chip-rahul" data-email="rahul@codesync.dev" data-pass="password123" type="button" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer transition-all">
+                <span class="flex items-center gap-1 pointer-events-none">💻 Rahul</span>
+                <span class="text-[9px] px-1.5 py-0.2 bg-indigo-100 text-indigo-800 font-bold rounded-full pointer-events-none">Editor</span>
               </button>
-              <button type="button" onclick="fillAndLogin('kiran@codesync.dev', 'password123')" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer">
-                <span class="flex items-center gap-1">⚡ Kiran</span>
-                <span class="text-[9px] px-1.5 py-0.2 bg-purple-100 text-purple-800 font-bold rounded-full">Editor</span>
+              <button id="demo-chip-kiran" data-email="kiran@codesync.dev" data-pass="password123" type="button" class="chip-3d py-2 px-2.5 bg-white hover:bg-brand-600 hover:text-white text-slate-800 rounded-xl border border-brand-200/80 text-xs font-semibold flex flex-col items-center gap-0.5 cursor-pointer transition-all">
+                <span class="flex items-center gap-1 pointer-events-none">⚡ Kiran</span>
+                <span class="text-[9px] px-1.5 py-0.2 bg-purple-100 text-purple-800 font-bold rounded-full pointer-events-none">Editor</span>
               </button>
             </div>
           </div>
 
           <!-- Authentication Form -->
-          <form id="login-form" class="space-y-4 preserve-3d" method="POST">
+          <form id="login-form" class="space-y-4" method="POST">
             <!-- Email Input Field -->
-            <div class="preserve-3d depth-10">
+            <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5" for="email">
                 Email Address
               </label>
@@ -292,7 +296,7 @@
             </div>
 
             <!-- Password Input Field -->
-            <div class="preserve-3d depth-10">
+            <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600" for="password">
                   Password
@@ -326,7 +330,7 @@
             </div>
 
             <!-- 3D Primary Submit Button -->
-            <div class="pt-2 preserve-3d depth-30">
+            <div class="pt-2">
               <button id="login-submit-btn" class="btn-3d-action w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer" type="submit">
                 <span id="login-btn-text">Sign In</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -347,23 +351,23 @@
           </div>
 
           <!-- Social OAuth Sign-in Buttons -->
-          <div class="grid grid-cols-2 gap-3 preserve-3d depth-10">
+          <div class="grid grid-cols-2 gap-3 relative z-30" style="transform: translateZ(20px);">
             <!-- GitHub Option -->
-            <button onclick="fillAndLogin('rahul@codesync.dev', 'password123')" title="Sign in with GitHub demo account" class="flex items-center justify-center gap-2 py-2.5 px-3 border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 bg-white text-slate-700 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95" type="button">
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <button id="oauth-github-btn" data-email="rahul@codesync.dev" data-pass="password123" title="Sign in with GitHub demo account" class="chip-3d flex items-center justify-center gap-2 py-2.5 px-3 border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 bg-white text-slate-700 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95" type="button">
+              <svg class="w-4 h-4 fill-current pointer-events-none" viewBox="0 0 24 24">
                 <path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"></path>
               </svg>
-              <span>GitHub</span>
+              <span class="pointer-events-none">GitHub</span>
             </button>
             <!-- Google Option -->
-            <button onclick="fillAndLogin('kiran@codesync.dev', 'password123')" title="Sign in with Google demo account" class="flex items-center justify-center gap-2 py-2.5 px-3 border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 bg-white text-slate-700 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95" type="button">
-              <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <button id="oauth-google-btn" data-email="kiran@codesync.dev" data-pass="password123" title="Sign in with Google demo account" class="chip-3d flex items-center justify-center gap-2 py-2.5 px-3 border border-slate-200 hover:border-brand-300 hover:bg-brand-50/50 bg-white text-slate-700 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95" type="button">
+              <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24">
                 <path d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z" fill="#EA4335"></path>
                 <path d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z" fill="#4285F4"></path>
                 <path d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 12s.7 2.3 1.9 4.7l3.7-1.9z" fill="#FBBC05"></path>
                 <path d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16c1.8 3.7 5.6 7 10.1 7z" fill="#34A853"></path>
               </svg>
-              <span>Google</span>
+              <span class="pointer-events-none">Google</span>
             </button>
           </div>
         </div>
@@ -512,6 +516,7 @@
     (function init3DCardParallax() {
       const card = document.getElementById('auth-3d-card');
       const glare = document.getElementById('card-glare');
+      const formColumn = document.querySelector('[data-purpose="auth-form-column"]');
       if (!card) return;
 
       let bounds;
@@ -526,6 +531,13 @@
       document.addEventListener('mousemove', (e) => {
         if (!bounds) updateBounds();
 
+        // If hovering over the interactive form column or buttons, stabilize the card so clicks are 100% reliable
+        if (formColumn && formColumn.contains(e.target)) {
+          card.style.transform = 'perspective(1400px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+          if (glare) glare.style.opacity = '0';
+          return;
+        }
+
         // Calculate normalized coordinates (-1 to 1) relative to card center
         const cardCenterX = bounds.left + bounds.width / 2;
         const cardCenterY = bounds.top + bounds.height / 2;
@@ -533,19 +545,19 @@
         const deltaX = (e.clientX - cardCenterX) / (window.innerWidth / 2);
         const deltaY = (e.clientY - cardCenterY) / (window.innerHeight / 2);
 
-        // Limit tilt angle to max 8 degrees for a smooth, natural 3D feel
-        const tiltX = deltaY * -7;
-        const tiltY = deltaX * 7;
+        // Limit tilt angle to max 6 degrees for a smooth, natural 3D feel
+        const tiltX = deltaY * -6;
+        const tiltY = deltaX * 6;
 
-        card.style.transform = `perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateZ(10px)`;
+        card.style.transform = `perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateZ(5px)`;
 
         // Specular glare position
         if (glare) {
           const glareX = ((e.clientX - bounds.left) / bounds.width) * 100;
           const glareY = ((e.clientY - bounds.top) / bounds.height) * 100;
           if (glareX >= 0 && glareX <= 100 && glareY >= 0 && glareY <= 100) {
-            glare.style.opacity = '0.35';
-            glare.style.background = `radial-gradient(circle 380px at ${glareX}% ${glareY}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 80%)`;
+            glare.style.opacity = '0.25';
+            glare.style.background = `radial-gradient(circle 380px at ${glareX}% ${glareY}%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 80%)`;
           } else {
             glare.style.opacity = '0';
           }
@@ -554,26 +566,52 @@
 
       // Reset smoothly on mouse leave window
       document.addEventListener('mouseleave', () => {
-        card.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+        card.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
         card.style.transform = 'perspective(1400px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
         if (glare) glare.style.opacity = '0';
       });
 
       card.addEventListener('mouseenter', () => {
-        card.style.transition = 'transform 0.12s cubic-bezier(0.2, 0, 0.38, 0.9)';
+        card.style.transition = 'transform 0.15s cubic-bezier(0.2, 0, 0.38, 0.9)';
       });
     })();
 
     // 3. Quick Demo Login Fill & Execute
-    function fillAndLogin(email, pass) {
-      document.getElementById('email').value = email;
-      document.getElementById('password').value = pass;
-      handleLogin(new Event('submit'));
+    window.fillAndLogin = function(email, pass) {
+      const emailInput = document.getElementById('email');
+      const passInput = document.getElementById('password');
+      if (emailInput) emailInput.value = email;
+      if (passInput) passInput.value = pass;
+      handleLogin();
+    };
+
+    // Attach direct click event listeners to demo chips
+    function bindDemoChips() {
+      document.querySelectorAll('.chip-3d').forEach(chip => {
+        chip.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const em = this.getAttribute('data-email');
+          const pw = this.getAttribute('data-pass');
+          if (em && pw) {
+            window.fillAndLogin(em, pw);
+          }
+        });
+      });
     }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindDemoChips);
+    } else {
+      bindDemoChips();
+    }
+
+    let isAuthenticating = false;
 
     // 4. Handle Form Authentication
     async function handleLogin(e) {
-      if (e) e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
+      if (isAuthenticating) return;
+
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const errorAlert = document.getElementById('login-error-alert');
@@ -591,7 +629,7 @@
         return;
       }
 
-      // Show animated loading state
+      isAuthenticating = true;
       submitBtn.disabled = true;
       btnText.innerHTML = `
         <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -606,7 +644,7 @@
         if (res && res.success && res.data) {
           AuthManager.setToken(res.data.token);
           if (res.data.refreshToken) {
-            localStorage.setItem('codesync_refresh_token', res.data.refreshToken);
+            AuthManager.setRefreshToken(res.data.refreshToken);
           }
           AuthManager.setUser(res.data.user);
 
@@ -621,6 +659,7 @@
             window.location.href = redirect;
           }, 350);
         } else {
+          isAuthenticating = false;
           submitBtn.disabled = false;
           btnText.textContent = 'Sign In';
           errorMsg.textContent = (res && res.message) ? res.message : 'Invalid credentials. Please try again.';
@@ -628,6 +667,7 @@
           errorAlert.classList.add('animate-shake');
         }
       } catch (err) {
+        isAuthenticating = false;
         submitBtn.disabled = false;
         btnText.textContent = 'Sign In';
         errorMsg.textContent = 'Connection error. Check your server connection.';

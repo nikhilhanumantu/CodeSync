@@ -1337,7 +1337,7 @@ class HBoxMock {
       const durationTag = document.getElementById('exec-duration');
       const runBtn = document.getElementById('run-lab-btn');
 
-      term.innerText = '> javac -d bin Main.java (Corretto-21.0.2 OpenJDK)...\n> java -cp bin -Xmx256m Main\n\nCompiling and executing in isolated sandbox...\n';
+      term.innerText = '> wandbox openjdk-jdk-21+35 (Java 21 LTS Cloud Sandbox)\n> Compiling and executing via Wandbox...\n\n';
       statusTag.className = 'font-code-terminal text-[11px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30';
       statusTag.innerText = 'Running...';
       runBtn.disabled = true;

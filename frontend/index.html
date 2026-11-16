@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>CodeSync - Cloud Java IDE</title>
   <script>
-    if (!localStorage.getItem('codesync_token')) {
+    if (!sessionStorage.getItem('codesync_token')) {
       window.location.replace('landing.html');
     } else {
       window.location.replace('dashboard.html');

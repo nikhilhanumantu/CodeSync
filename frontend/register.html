@@ -637,7 +637,7 @@
             if (loginRes && loginRes.success && loginRes.data) {
               AuthManager.setToken(loginRes.data.token);
               if (loginRes.data.refreshToken) {
-                localStorage.setItem('codesync_refresh_token', loginRes.data.refreshToken);
+                AuthManager.setRefreshToken(loginRes.data.refreshToken);
               }
               AuthManager.setUser(loginRes.data.user);
               setTimeout(() => {

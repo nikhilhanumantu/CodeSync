@@ -211,7 +211,7 @@
 </div>
 <div>
 <h3 class="font-headline-md text-headline-md font-bold text-on-surface group-hover:text-primary transition-colors">OnlineExam</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Real-time code test sandbox with Dockerized container isolated runners.</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Real-time code test sandbox with Wandbox cloud container isolated runners.</p>
 </div>
 </div>
 <div class="mt-space-lg pt-space-md bg-surface-container-low/60 -mx-space-lg -mb-space-lg p-space-lg rounded-b-2xl flex items-center justify-between">
@@ -394,7 +394,12 @@
       `).join('');
     }
 
-    // If not authenticated, try login with demo or load gracefully
+    // Enforce authentication per tab
+    if (!AuthManager.isAuthenticated()) {
+      window.location.href = 'login.html?redirect=dashboard.html';
+      return;
+    }
+
     const user = AuthManager.getUser();
     if (user) {
       const welcomeH = document.getElementById('welcome-header');

@@ -24,10 +24,13 @@ codesync:
     expiration-ms: 86400000 # 24 hours
     refresh-expiration-ms: 604800000 # 7 days
   execution:
-    timeout-seconds: 15
+    timeout-seconds: 45
     memory-limit-mb: 256
-    runner: ${EXECUTION_RUNNER:auto} # auto, docker, or local
+    runner: ${EXECUTION_RUNNER:wandbox} # wandbox, docker, local, or auto
     work-dir: ${EXECUTION_WORK_DIR:./temp_execution}
+    wandbox:
+      compiler: ${WANDBOX_COMPILER:openjdk-jdk-21+35}
+      api-url: ${WANDBOX_API_URL:https://wandbox.org/api/compile.json}
   cors:
     allowed-origins:
       - "http://localhost:3000"

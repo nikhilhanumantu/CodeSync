@@ -68,12 +68,19 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
             compileCmd.add("javac");
             compileCmd.add("-d");
             compileCmd.add(binDir.toString());
+            compileCmd.add("-sourcepath");
+            compileCmd.add(rootPath.toString() + File.pathSeparator + rootPath.resolve("src/main/java").toString());
             compileCmd.add("-encoding");
             compileCmd.add("UTF-8");
             compileCmd.addAll(javaFiles);
 
             ProcessBuilder compilePb = new ProcessBuilder(compileCmd);
             compilePb.directory(rootPath.toFile());
+            for (String varName : new String[]{"TEMP", "TMP", "USERPROFILE", "SystemDrive", "LOCALAPPDATA", "APPDATA"}) {
+                if (System.getenv(varName) != null) {
+                    compilePb.environment().put(varName, System.getenv(varName));
+                }
+            }
             Process compileProcess = compilePb.start();
 
             if (onProcessStart != null) {
@@ -101,7 +108,7 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
             List<String> runCmd = new ArrayList<>();
             runCmd.add("java");
             runCmd.add("-cp");
-            runCmd.add(binDir.toString());
+            runCmd.add(binDir.toString() + File.pathSeparator + ".");
             runCmd.add("-Xmx256m"); // Enforce 256MB memory ceiling
             runCmd.add(mainClassName);
 
@@ -119,6 +126,11 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
             }
             if (System.getenv("WINDIR") != null) {
                 runPb.environment().put("WINDIR", System.getenv("WINDIR"));
+            }
+            for (String varName : new String[]{"TEMP", "TMP", "USERPROFILE", "SystemDrive", "LOCALAPPDATA", "APPDATA"}) {
+                if (System.getenv(varName) != null) {
+                    runPb.environment().put(varName, System.getenv(varName));
+                }
             }
 
             Process runProcess = runPb.start();

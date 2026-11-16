@@ -83,7 +83,7 @@ public class CodeSyncApplication {
 
                 ProjectDto.CreateProjectRequest p2Req = new ProjectDto.CreateProjectRequest();
                 p2Req.setName("OnlineExam");
-                p2Req.setDescription("Real-time code test sandbox with Dockerized container isolated runners.");
+                p2Req.setDescription("Real-time code test sandbox with Wandbox container isolated cloud runners.");
                 p2Req.setVisibility("PRIVATE");
                 projectService.createProject(p2Req, nikhil);
 

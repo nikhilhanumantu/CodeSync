@@ -16,17 +16,31 @@ const WS_BASE_URL = isLocalEnv
     : ((window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/collaboration');
 
 const AuthManager = {
+    // Isolated per-tab session storage: ensures each tab runs independently without sharing or overriding other tabs
+    storage: window.sessionStorage,
+
     getToken() {
-        return localStorage.getItem('codesync_token');
+        return this.storage.getItem('codesync_token');
     },
     setToken(token) {
-        localStorage.setItem('codesync_token', token);
+        if (!token) {
+            this.storage.removeItem('codesync_token');
+        } else {
+            this.storage.setItem('codesync_token', token);
+        }
     },
     getRefreshToken() {
-        return localStorage.getItem('codesync_refresh_token');
+        return this.storage.getItem('codesync_refresh_token');
+    },
+    setRefreshToken(token) {
+        if (!token) {
+            this.storage.removeItem('codesync_refresh_token');
+        } else {
+            this.storage.setItem('codesync_refresh_token', token);
+        }
     },
     getUser() {
-        const u = localStorage.getItem('codesync_user');
+        const u = this.storage.getItem('codesync_user');
         if (!u) return null;
         try {
             const user = JSON.parse(u);
@@ -39,12 +53,16 @@ const AuthManager = {
         }
     },
     setUser(user) {
-        localStorage.setItem('codesync_user', JSON.stringify(user));
+        if (!user) {
+            this.storage.removeItem('codesync_user');
+        } else {
+            this.storage.setItem('codesync_user', JSON.stringify(user));
+        }
     },
     logout() {
-        localStorage.removeItem('codesync_token');
-        localStorage.removeItem('codesync_refresh_token');
-        localStorage.removeItem('codesync_user');
+        this.storage.removeItem('codesync_token');
+        this.storage.removeItem('codesync_refresh_token');
+        this.storage.removeItem('codesync_user');
         window.location.href = 'login.html';
     },
     isAuthenticated() {
@@ -56,6 +74,23 @@ const AuthManager = {
         }
     }
 };
+
+// Migrate active session to sessionStorage for the current tab, then purge legacy shared localStorage
+try {
+    if (!sessionStorage.getItem('codesync_token') && localStorage.getItem('codesync_token')) {
+        sessionStorage.setItem('codesync_token', localStorage.getItem('codesync_token'));
+        if (localStorage.getItem('codesync_user')) {
+            sessionStorage.setItem('codesync_user', localStorage.getItem('codesync_user'));
+        }
+        if (localStorage.getItem('codesync_refresh_token')) {
+            sessionStorage.setItem('codesync_refresh_token', localStorage.getItem('codesync_refresh_token'));
+        }
+    }
+    // Clean up shared localStorage so newly opened tabs always start fresh and independent
+    localStorage.removeItem('codesync_token');
+    localStorage.removeItem('codesync_refresh_token');
+    localStorage.removeItem('codesync_user');
+} catch (e) {}
 
 async function apiRequest(endpoint, options = {}) {
     const token = AuthManager.getToken();
@@ -74,8 +109,8 @@ async function apiRequest(endpoint, options = {}) {
             headers
         });
 
-        if (response.status === 401) {
-            // Unauthorized - clear token and send to login
+        if (response.status === 401 && !endpoint.includes('/api/auth/')) {
+            // Unauthorized - clear token and send to login (except on authentication attempts)
             AuthManager.logout();
             return null;
         }
@@ -235,10 +270,146 @@ const CodeSyncAPI = {
 
     // Execution
     async runCode(projectId, entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null) {
-        return apiRequest('/api/execution/run', {
-            method: 'POST',
-            body: JSON.stringify({ projectId, entryFile, sourceCode, projectFiles, standardInput })
-        });
+        try {
+            const res = await apiRequest('/api/execution/run', {
+                method: 'POST',
+                body: JSON.stringify({ projectId, entryFile, sourceCode, projectFiles, standardInput })
+            });
+            if (res && res.success && res.data) {
+                return res;
+            }
+            console.warn('Backend execution returned non-success or unavailable. Falling back to direct Wandbox execution...', res);
+            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput);
+        } catch (err) {
+            console.warn('Backend execution error, falling back to direct Wandbox execution:', err);
+            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput);
+        }
+    },
+
+    async runCodeWandbox(entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null) {
+        const startTime = Date.now();
+        try {
+            const files = {};
+            if (projectFiles && typeof projectFiles === 'object') {
+                Object.assign(files, projectFiles);
+            }
+            if (entryFile && sourceCode) {
+                files[entryFile] = sourceCode;
+            } else if (!sourceCode && !Object.keys(files).length) {
+                files['src/main/java/com/codesync/student/Main.java'] = 'public class Main { public static void main(String[] args) { System.out.println("Hello CodeSync"); } }';
+            }
+
+            const codes = [];
+            let targetMainClass = 'Main';
+            let foundMain = false;
+
+            for (const [filePath, content] of Object.entries(files)) {
+                if (!filePath.endsWith('.java') || typeof content !== 'string') continue;
+                
+                // Extract package if present
+                let pkg = '';
+                const lines = content.split('\n');
+                for (let line of lines) {
+                    line = line.trim();
+                    if (line.startsWith('package ') && line.endsWith(';')) {
+                        pkg = line.substring(8, line.length - 1).trim();
+                        break;
+                    }
+                }
+                const parts = filePath.replace(/\\/g, '/').split('/');
+                const fileName = parts[parts.length - 1];
+                const simpleClass = fileName.replace('.java', '');
+                const fullClass = pkg ? `${pkg}.${simpleClass}` : simpleClass;
+
+                let relWandboxPath = pkg ? `${pkg.replace(/\./g, '/')}/${fileName}` : fileName;
+
+                if (content.includes('public static void main')) {
+                    if (filePath === entryFile || !foundMain) {
+                        targetMainClass = fullClass;
+                        foundMain = true;
+                    }
+                }
+
+                // If in a package and declared non-public, ensure public so Wandbox runner proxy can access it
+                let adjustedCode = content;
+                if (pkg && !content.includes('public class ' + simpleClass)) {
+                    adjustedCode = content.replace(new RegExp('\\bclass\\s+' + simpleClass + '\\b'), 'public class ' + simpleClass);
+                }
+
+                codes.push({
+                    file: relWandboxPath,
+                    code: adjustedCode
+                });
+            }
+
+            const runnerCode = `class prog {\n    public static void main(String[] args) throws Throwable {\n        ${targetMainClass}.main(args);\n    }\n}`;
+
+            const payload = {
+                compiler: 'openjdk-jdk-21+35',
+                code: runnerCode,
+                codes: codes,
+                save: false
+            };
+            if (standardInput) {
+                payload.stdin = standardInput;
+            }
+
+            const response = await fetch('https://wandbox.org/api/compile.json', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            const durationMs = Date.now() - startTime;
+
+            const exitCode = data.status !== undefined && data.status !== null && data.status !== ''
+                ? parseInt(data.status, 10)
+                : (data.signal ? 137 : 0);
+
+            const stdout = data.program_output || (data.status === '0' ? data.program_message : '') || '';
+            let stderr = '';
+            if (data.compiler_error) {
+                stderr += data.compiler_error;
+            } else if (data.compiler_message && exitCode !== 0 && !stdout) {
+                stderr += data.compiler_message;
+            }
+            if (data.program_error) {
+                stderr += (stderr ? '\n' : '') + data.program_error;
+            }
+
+            const cleanStderr = stderr.replace(/^\s+at prog\.main\(prog\.java:\d+\)\r?\n?/gm, '').trim();
+            const status = exitCode === 0 && !data.signal ? 'COMPLETED' : (data.signal ? 'TIMED_OUT' : 'FAILED');
+
+            return {
+                success: true,
+                data: {
+                    jobId: Date.now(),
+                    status: status,
+                    exitCode: exitCode,
+                    stdout: stdout,
+                    stderr: cleanStderr,
+                    executionDurationMs: durationMs,
+                    runnerType: 'WANDBOX',
+                    securityNotice: 'Executed via Wandbox Isolated Cloud Sandbox (OpenJDK 21 LTS, Linux Container)'
+                }
+            };
+        } catch (err) {
+            return {
+                success: false,
+                data: {
+                    jobId: Date.now(),
+                    status: 'FAILED',
+                    exitCode: 1,
+                    stdout: '',
+                    stderr: 'Wandbox execution error: ' + err.message,
+                    executionDurationMs: Date.now() - startTime,
+                    runnerType: 'WANDBOX',
+                    securityNotice: 'Wandbox Connection Exception'
+                },
+                message: err.message
+            };
+        }
     },
     async cancelExecution(jobId) {
         return apiRequest(`/api/execution/${jobId}/cancel`, {

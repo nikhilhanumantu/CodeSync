@@ -157,6 +157,34 @@
             <span class="material-symbols-outlined text-[22px]">chat_bubble</span>
           </button>
         </div>
+        <!-- Tab User / Profile Quick Switcher -->
+        <div class="relative">
+          <button id="tabUserSwitcherBtn" onclick="toggleTabUserMenu()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 text-xs font-semibold text-on-surface transition-all cursor-pointer shadow-xs" title="Switch this tab's active user">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"></span>
+            <span class="text-[11px] text-primary font-bold">Tab User:</span>
+            <span id="tab-active-username" class="font-medium text-on-surface">Nikhil</span>
+            <span class="material-symbols-outlined text-[16px] text-outline">expand_more</span>
+          </button>
+          <div id="tabUserMenu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl py-1.5 z-50 text-xs">
+            <div class="px-3 py-1.5 text-[10px] font-bold text-outline uppercase tracking-wider border-b border-surface-container flex items-center justify-between">
+              <span>Switch Tab User</span>
+              <span class="text-[9px] text-emerald-600 bg-emerald-50 px-1 rounded">Independent Tab</span>
+            </div>
+            <button onclick="switchTabUser('nikhil')" class="w-full text-left px-3 py-2 hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-colors">
+              <span class="flex items-center gap-2">👤 Nikhil</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-800">Owner</span>
+            </button>
+            <button onclick="switchTabUser('rahul')" class="w-full text-left px-3 py-2 hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-colors">
+              <span class="flex items-center gap-2">💻 Rahul</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Editor</span>
+            </button>
+            <button onclick="switchTabUser('kiran')" class="w-full text-left px-3 py-2 hover:bg-surface-container text-on-surface flex items-center justify-between cursor-pointer transition-colors">
+              <span class="flex items-center gap-2">⚡ Kiran</span>
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-800">Editor</span>
+            </button>
+          </div>
+        </div>
+
         <div onclick="window.location.href='profile.html'" class="flex items-center gap-2 pl-1 py-1 pr-2 rounded-full hover:bg-surface-container-high cursor-pointer transition-colors">
           <img id="header-avatar" alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-primary/20" src="assets/default-avatar.svg"/>
           <span id="header-username" class="text-[13px] text-on-surface hidden sm:inline-block font-semibold">Nikhil</span>
@@ -180,7 +208,7 @@
                 <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[15px] font-bold tracking-tight text-[#FFFFFF]">StudentManagement</a>
               </div>
               <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13111C] text-[12px] text-[#A5A3B8] border border-[#28243D]/50">
-                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"></span>
                 <span id="header-online-badge" class="text-[11px] text-emerald-400 font-semibold tracking-wide">1 Online</span>
               </div>
               <div class="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#28243D]/70 text-[#C4C0DC] text-[12px] hover:bg-[#28243D] cursor-pointer transition-colors">
@@ -501,7 +529,7 @@
               </div>
               <span class="text-[#36324D] hidden md:inline">•</span>
               <div id="connection-status-badge" class="flex items-center gap-1.5 text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-semibold">
-                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.5)]"></span>
                 <span>Live Connected</span>
               </div>
             </div>
@@ -791,6 +819,7 @@
       let monacoEditor = null;
       let collabEngine = null;
       let isExecuting = false;
+      let isApplyingRemoteUpdate = false;
       let currentJobId = null;
       let autoSaveTimer = null;
       let terminalTab = 'terminal';
@@ -868,10 +897,10 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 - In-browser javac compilation & execution
 `;
 
-      // Restore any local edits
+      // Restore any local edits (scoped to current tab session)
       function restoreLocalFiles() {
         try {
-          const saved = localStorage.getItem('codesync_files_' + projectId);
+          const saved = sessionStorage.getItem('codesync_files_' + projectId);
           if (saved) {
             const parsed = JSON.parse(saved);
             Object.assign(projectFiles, parsed);
@@ -882,7 +911,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
       function persistFilesLocally() {
         try {
-          localStorage.setItem('codesync_files_' + projectId, JSON.stringify(projectFiles));
+          sessionStorage.setItem('codesync_files_' + projectId, JSON.stringify(projectFiles));
         } catch (e) {}
       }
 
@@ -916,6 +945,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       if (fallbackEditor) {
         fallbackEditor.value = projectFiles[activeFilePath] || '';
         fallbackEditor.addEventListener('input', () => {
+          if (isApplyingRemoteUpdate) return;
           projectFiles[activeFilePath] = fallbackEditor.value;
           dirtyFiles.add(activeFilePath);
           renderTabs();
@@ -991,13 +1021,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               renderLineHighlight: 'all',
               tabSize: savedSettings.tabSize || 4
             });
+            window.monacoEditor = monacoEditor;
 
             // Track Cursor Position
             monacoEditor.onDidChangeCursorPosition((e) => {
               if (statusLineCol) {
                 statusLineCol.innerText = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
               }
-              if (collabEngine) {
+              if (collabEngine && !isApplyingRemoteUpdate) {
                 const sel = monacoEditor.getSelection();
                 const selObj = sel && !sel.isEmpty() ? {
                   startLine: sel.startLineNumber,
@@ -1009,8 +1040,12 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               }
             });
 
-            // Track Code Changes
+            // Track Code Changes (Local User Edits Only)
             monacoEditor.onDidChangeModelContent(() => {
+              if (isApplyingRemoteUpdate) {
+                // Guard: Remote broadcast received, do not re-broadcast or trigger autosave!
+                return;
+              }
               const currentCode = monacoEditor.getValue();
               projectFiles[activeFilePath] = currentCode;
               dirtyFiles.add(activeFilePath);
@@ -1109,15 +1144,32 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             projectFiles[filePath] = content;
             persistFilesLocally();
             if (filePath === activeFilePath) {
-              if (monacoEditor && monacoEditor.getValue() !== content) {
-                const pos = monacoEditor.getPosition();
-                monacoEditor.setValue(content);
-                if (pos) monacoEditor.setPosition(pos);
+              isApplyingRemoteUpdate = true;
+              try {
+                if (monacoEditor) {
+                  const currentVal = monacoEditor.getValue();
+                  if (currentVal.replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) {
+                    const pos = monacoEditor.getPosition();
+                    const model = monacoEditor.getModel();
+                    if (model) {
+                      monacoEditor.executeEdits('collab-remote', [{
+                        range: model.getFullModelRange(),
+                        text: content,
+                        forceMoveMarkers: true
+                      }]);
+                      if (pos) monacoEditor.setPosition(pos);
+                    }
+                  }
+                }
+                if (fallbackEditor && fallbackEditor.value.replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) {
+                  fallbackEditor.value = content;
+                }
+                updateOutline(content);
+              } finally {
+                setTimeout(() => {
+                  isApplyingRemoteUpdate = false;
+                }, 50);
               }
-              if (fallbackEditor && fallbackEditor.value !== content) {
-                fallbackEditor.value = content;
-              }
-              updateOutline(content);
             }
           },
           onChatMessage: (msg) => {
@@ -1128,6 +1180,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           }
         });
 
+        window.collabEngine = collabEngine;
         collabEngine.connect();
       }
 
@@ -1420,7 +1473,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           startLog.innerHTML = `
             <div class="text-[#8E89AD] flex items-center gap-1.5">
               <span class="text-primary font-bold">&gt;</span>
-              <span>[${now}] Compiling & executing project (OpenJDK 21, Sandboxed)...</span>
+              <span>[${now}] Compiling & executing project (OpenJDK 21 LTS, Wandbox Cloud Sandbox)...</span>
             </div>
           `;
           terminalStream.appendChild(startLog);
@@ -1457,7 +1510,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 resNode.innerHTML += `
                   <div class="flex items-center gap-2 text-emerald-400 font-semibold pl-1 pt-1">
                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                    <span>Process finished with exit code 0 (${d.executionDurationMs || 120}ms) [${d.runnerType || 'SANDBOX'}]</span>
+                    <span>Process finished with exit code 0 (${d.executionDurationMs || 120}ms) [${d.runnerType || 'WANDBOX'}]</span>
                   </div>
                 `;
               } else if (d.status === 'CANCELLED') {
@@ -1746,7 +1799,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           });
         }
 
-        collabRoster.innerHTML = html;
+        if (collabRoster.innerHTML !== html) {
+          collabRoster.innerHTML = html;
+        }
       }
 
       // 12. Room Chat Handlers
@@ -2204,23 +2259,79 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       renderCollaboratorsRoster();
       initMonaco();
 
+      // Switch active tab user
+      window.toggleTabUserMenu = function() {
+        const m = document.getElementById('tabUserMenu');
+        if (m) m.classList.toggle('hidden');
+      };
+
+      document.addEventListener('click', (e) => {
+        const btn = document.getElementById('tabUserSwitcherBtn');
+        const m = document.getElementById('tabUserMenu');
+        if (btn && m && !btn.contains(e.target) && !m.contains(e.target)) {
+          m.classList.add('hidden');
+        }
+      });
+
+      window.switchTabUser = async function(uname) {
+        try {
+          const res = await CodeSyncAPI.login(uname, 'password123');
+          if (res && res.success && res.data) {
+            AuthManager.setToken(res.data.token);
+            if (res.data.refreshToken) AuthManager.setRefreshToken(res.data.refreshToken);
+            AuthManager.setUser(res.data.user);
+            window.location.reload();
+          }
+        } catch(e) {
+          console.error('Failed to switch tab user:', e);
+        }
+      };
+
+      function updateTabUserUI() {
+        const curU = AuthManager.getUser();
+        if (curU) {
+          const uTag = document.getElementById('header-username');
+          if (uTag) uTag.innerText = curU.fullName ? curU.fullName.split(' ')[0] : curU.username;
+          const tabU = document.getElementById('tab-active-username');
+          if (tabU) tabU.innerText = curU.fullName ? curU.fullName.split(' ')[0] : curU.username;
+          const av = document.getElementById('header-avatar');
+          if (av && curU.avatarUrl) av.src = curU.avatarUrl;
+          const userAv = document.getElementById('header-user-avatar');
+          if (userAv && curU.avatarUrl) userAv.src = curU.avatarUrl;
+        }
+      }
+
       // Background asynchronous sync with backend + auto-auth
       (async function boot() {
-        if (!AuthManager.isAuthenticated()) {
+        // If a specific ?user= parameter was supplied (e.g. ?user=rahul), authenticate this tab as that user
+        const targetUserParam = urlParams.get('user');
+        if (targetUserParam) {
+          try {
+            const lr = await CodeSyncAPI.login(targetUserParam, 'password123');
+            if (lr && lr.data && lr.data.token) {
+              AuthManager.setToken(lr.data.token);
+              if (lr.data.refreshToken) AuthManager.setRefreshToken(lr.data.refreshToken);
+              AuthManager.setUser(lr.data.user);
+            }
+          } catch(e) {
+            console.warn('User param auth note:', e);
+          }
+        } else if (!AuthManager.isAuthenticated()) {
+          // If unauthenticated in this tab, default to nikhil for initial test tab
           try {
             const lr = await CodeSyncAPI.login('nikhil', 'password123');
             if (lr && lr.data && lr.data.token) {
               AuthManager.setToken(lr.data.token);
+              if (lr.data.refreshToken) AuthManager.setRefreshToken(lr.data.refreshToken);
               AuthManager.setUser(lr.data.user);
-              const curU = AuthManager.getUser();
-              const uTag = document.getElementById('header-username');
-              if (uTag && curU) uTag.innerText = curU.fullName ? curU.fullName.split(' ')[0] : curU.username;
-              renderCollaboratorsRoster();
             }
-          } catch (e) {
+          } catch(e) {
             console.warn('Auto-login note:', e);
           }
         }
+
+        updateTabUserUI();
+        renderCollaboratorsRoster();
         await fetchProjectFiles();
       })();
     })();

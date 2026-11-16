@@ -54,7 +54,7 @@ public class Main {
     data = run_resp.json()["data"]
     assert data["exitCode"] == 0, f"Expected exit code 0, got {data['exitCode']}"
     assert "Computed Product: 42" in data["stdout"], f"Expected product in stdout: {data['stdout']}"
-    assert data["runnerType"] in ["DOCKER", "LOCAL_SANDBOX"]
+    assert data["runnerType"] in ["WANDBOX", "DOCKER", "LOCAL_SANDBOX"]
     print(f"  [PASS] Standard execution completed ({data['runnerType']}, {data['executionDurationMs']}ms, exit code 0)")
     print(f"  Stdout:\n{data['stdout'].strip()}")
 

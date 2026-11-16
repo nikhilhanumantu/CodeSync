@@ -5,6 +5,7 @@ import com.codesync.execution.DockerExecutionEngine;
 import com.codesync.execution.ExecutionResult;
 import com.codesync.execution.JavaExecutionEngine;
 import com.codesync.execution.SafeLocalExecutionEngine;
+import com.codesync.execution.WandboxExecutionEngine;
 import com.codesync.model.ExecutionJob;
 import com.codesync.model.Project;
 import com.codesync.model.ProjectFile;
@@ -32,6 +33,7 @@ public class ExecutionService {
     private final ExecutionJobRepository jobRepository;
     private final ProjectService projectService;
     private final FileService fileService;
+    private final WandboxExecutionEngine wandboxEngine;
     private final DockerExecutionEngine dockerEngine;
     private final SafeLocalExecutionEngine localEngine;
     private final ActivityLogService activityLogService;
@@ -45,18 +47,36 @@ public class ExecutionService {
     @Value("${codesync.execution.work-dir:./temp_execution}")
     private String baseWorkDir;
 
+    @Value("${codesync.execution.runner:wandbox}")
+    private String configuredRunner;
+
     public ExecutionService(ExecutionJobRepository jobRepository, ProjectService projectService,
-                            FileService fileService, DockerExecutionEngine dockerEngine,
-                            SafeLocalExecutionEngine localEngine, ActivityLogService activityLogService) {
+                            FileService fileService, WandboxExecutionEngine wandboxEngine,
+                            DockerExecutionEngine dockerEngine, SafeLocalExecutionEngine localEngine,
+                            ActivityLogService activityLogService) {
         this.jobRepository = jobRepository;
         this.projectService = projectService;
         this.fileService = fileService;
+        this.wandboxEngine = wandboxEngine;
         this.dockerEngine = dockerEngine;
         this.localEngine = localEngine;
         this.activityLogService = activityLogService;
     }
 
     public JavaExecutionEngine selectEngine() {
+        if ("docker".equalsIgnoreCase(configuredRunner) && dockerEngine.isAvailable()) {
+            return dockerEngine;
+        }
+        if ("local".equalsIgnoreCase(configuredRunner) && localEngine.isAvailable()) {
+            return localEngine;
+        }
+        if ("wandbox".equalsIgnoreCase(configuredRunner) && wandboxEngine.isAvailable()) {
+            return wandboxEngine;
+        }
+        // Auto mode: prioritize Wandbox for optimal sandboxing and zero local config issues
+        if (wandboxEngine.isAvailable()) {
+            return wandboxEngine;
+        }
         if (dockerEngine.isAvailable()) {
             return dockerEngine;
         }
@@ -172,6 +192,18 @@ public class ExecutionService {
                     proc -> activeProcesses.put(jobId, proc)
             );
 
+            // If Wandbox encountered public server network delay or container limits (OCI / crun / timeout), seamlessly fall back to local sandbox
+            if (engine == wandboxEngine && shouldFallbackFromWandbox(result) && localEngine.isAvailable()) {
+                result = localEngine.runJavaProject(
+                        jobId,
+                        projectExecDir.toString(),
+                        request.getEntryFile(),
+                        request.getStandardInput(),
+                        timeoutSeconds,
+                        proc -> activeProcesses.put(jobId, proc)
+                );
+            }
+
             // Re-fetch job to check if it was cancelled while running
             job = jobRepository.findById(jobId).orElse(job);
             if (!"CANCELLED".equals(job.getStatus())) {
@@ -231,6 +263,9 @@ public class ExecutionService {
         ExecutionJob job = getJobById(jobId);
         projectService.checkPermission(job.getProject(), user, com.codesync.model.Role.EDITOR);
 
+        // Abort Wandbox in-flight execution if active
+        wandboxEngine.cancelJob(jobId);
+
         // Forcibly destroy active OS process
         Process process = activeProcesses.remove(jobId);
         if (process != null && process.isAlive()) {
@@ -267,6 +302,27 @@ public class ExecutionService {
     public ExecutionJob getJobById(Long id) {
         return jobRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Execution job not found with id: " + id));
+    }
+
+    private boolean shouldFallbackFromWandbox(ExecutionResult result) {
+        if (result == null) return true;
+        if ("TIMED_OUT".equals(result.getStatus())) return true;
+        if (result.getExitCode() == 126 || result.getExitCode() == -1) return true;
+        String err = result.getStderr();
+        if (err != null && !err.isEmpty()) {
+            String lower = err.toLowerCase();
+            if (lower.contains("crun") ||
+                lower.contains("oci runtime error") ||
+                lower.contains("resource temporarily unavailable") ||
+                lower.contains("wandbox runner exception") ||
+                lower.contains("http error") ||
+                lower.contains("timed out") ||
+                lower.contains("connection refused") ||
+                lower.contains("sandbox setup exception")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void deleteDirectoryRecursively(Path path) throws IOException {
