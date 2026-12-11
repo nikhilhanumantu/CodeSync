@@ -273,7 +273,7 @@ public class RoomService {
         return roomMemberRepository.findByRoomAndUser(room, user).isPresent();
     }
 
-    private Role resolveProjectRole(Project project, User user) {
+    public Role resolveProjectRole(Project project, User user) {
         if (project.getOwner().getId().equals(user.getId()) || user.getRole() == Role.ADMIN) {
             return Role.OWNER;
         }

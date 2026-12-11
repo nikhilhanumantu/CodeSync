@@ -21,6 +21,9 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 @Component
 public class CollaborationWebSocketHandler extends TextWebSocketHandler {
@@ -44,6 +47,19 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, String> sessionFiles = new ConcurrentHashMap<>();
     // Map: sessionId -> cursor color
     private final Map<String, String> sessionColors = new ConcurrentHashMap<>();
+    // Map: sessionId -> resolved project Role (avoids blocking every keystroke/cursor frame on MongoDB Atlas)
+    private final Map<String, Role> sessionRoles = new ConcurrentHashMap<>();
+
+    private final ExecutorService presencePersistExecutor = Executors.newCachedThreadPool(new ThreadFactory() {
+        private int count = 1;
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "codesync-ws-persist-" + count++);
+            t.setDaemon(true);
+            return t;
+        }
+    });
 
     public CollaborationWebSocketHandler(JwtTokenProvider tokenProvider, UserRepository userRepository,
                                          RoomService roomService, ChatService chatService,
@@ -75,9 +91,11 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
+        Role effectiveRole;
         try {
             CodingRoom room = roomService.getRoomByCode(roomCode);
             projectService.checkPermission(room.getProject(), user, Role.VIEWER);
+            effectiveRole = roomService.resolveProjectRole(room.getProject(), user);
         } catch (Exception ex) {
             log.warn("Rejected unauthorized WebSocket connection for user={} room={}: {}", username, roomCode, ex.getMessage());
             session.close(CloseStatus.POLICY_VIOLATION);
@@ -85,9 +103,10 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
         }
 
         sessionUsers.put(session.getId(), user);
+        sessionRoles.put(session.getId(), effectiveRole);
         joinRoom(session, roomCode);
         sendExistingPeersToSession(session, roomCode);
-        log.info("WebSocket connected: sessionId={}, user={}, room={}", session.getId(), user.getUsername(), roomCode);
+        log.info("WebSocket connected: sessionId={}, user={}, role={}, room={}", session.getId(), user.getUsername(), effectiveRole, roomCode);
     }
 
     @Override
@@ -111,11 +130,8 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        CodingRoom room;
-        try {
-            room = roomService.getRoomByCode(roomCode);
-            projectService.checkPermission(room.getProject(), user, Role.VIEWER);
-        } catch (Exception ex) {
+        Role role = sessionRoles.get(session.getId());
+        if (role == null) {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
@@ -141,22 +157,40 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
                 break;
 
             case "CURSOR_UPDATE":
-                // Broadcast cursor in-memory to peers without writing to MongoDB on every move
+                // Broadcast cursor immediately in-memory to peers
                 broadcastToRoom(roomCode, msg, session);
                 break;
 
             case "SYNC_UPDATE":
-                projectService.checkPermission(room.getProject(), user, Role.EDITOR);
-                // Broadcast CRDT or incremental code updates
+                if (role == Role.VIEWER) {
+                    return;
+                }
+                // Relay Yjs CRDT / incremental code updates with sub-millisecond latency
+                broadcastToRoom(roomCode, msg, session);
+                break;
+
+            case "FILE_TREE_CHANGED":
+                if (role == Role.VIEWER) {
+                    return;
+                }
                 broadcastToRoom(roomCode, msg, session);
                 break;
 
             case "CHAT_MESSAGE":
-                projectService.checkPermission(room.getProject(), user, Role.EDITOR);
-                if (msg.getPayload() != null && !msg.getPayload().isBlank()) {
-                    chatService.postMessage(roomCode, user, msg.getPayload(), "TEXT", null);
+                if (role == Role.VIEWER) {
+                    return;
                 }
                 broadcastToRoom(roomCode, msg, session);
+                if (msg.getPayload() != null && !msg.getPayload().isBlank()) {
+                    final String chatText = msg.getPayload();
+                    presencePersistExecutor.submit(() -> {
+                        try {
+                            chatService.postMessage(roomCode, user, chatText, "TEXT", null);
+                        } catch (Exception e) {
+                            log.warn("Failed to persist room chat message: {}", e.getMessage());
+                        }
+                    });
+                }
                 break;
 
             case "LEAVE_ROOM":
@@ -177,6 +211,7 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
         User user = sessionUsers.get(session.getId());
         sessionFiles.remove(session.getId());
         sessionColors.remove(session.getId());
+        sessionRoles.remove(session.getId());
         leaveRoom(session);
         sessionUsers.remove(session.getId());
         if (roomCode != null && user != null) {
@@ -197,9 +232,11 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
         boolean newlyAdded = sessions.add(session);
         User user = sessionUsers.get(session.getId());
         if (user != null && (newlyAdded || !roomCode.equals(previousRoom))) {
-            try {
-                roomService.joinRoom(roomCode, user);
-            } catch (Exception ignored) {}
+            presencePersistExecutor.submit(() -> {
+                try {
+                    roomService.joinRoom(roomCode, user);
+                } catch (Exception ignored) {}
+            });
         }
     }
 
@@ -245,9 +282,11 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
             }
             User user = sessionUsers.get(session.getId());
             if (user != null) {
-                try {
-                    roomService.leaveRoom(roomCode, user);
-                } catch (Exception ignored) {}
+                presencePersistExecutor.submit(() -> {
+                    try {
+                        roomService.leaveRoom(roomCode, user);
+                    } catch (Exception ignored) {}
+                });
             }
         }
     }
@@ -266,10 +305,12 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
                 if (s.isOpen() && (excludeSession == null || !s.getId().equals(excludeSession.getId()))) {
                     try {
                         synchronized (s) {
-                            s.sendMessage(textMessage);
+                            if (s.isOpen()) {
+                                s.sendMessage(textMessage);
+                            }
                         }
-                    } catch (IOException e) {
-                        log.error("Failed to send WebSocket message to session {}", s.getId(), e);
+                    } catch (IOException | IllegalStateException e) {
+                        log.debug("Skipped WebSocket send to closing session {}: {}", s.getId(), e.getMessage());
                     }
                 }
             }
