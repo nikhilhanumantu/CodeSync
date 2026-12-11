@@ -74,7 +74,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/ws/**", "/ws/collaboration/**").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
-                .requestMatchers("/static/**", "/css/**", "/js/**", "/assets/**", "/fonts/**", "/index.html", "/", "/*.html").permitAll()
+                .requestMatchers("/static/**", "/css/**", "/js/**", "/assets/**", "/fonts/**", "/index.html", "/", "/*.html", "/favicon.ico", "/favicon.svg").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .anyRequest().authenticated()
             );

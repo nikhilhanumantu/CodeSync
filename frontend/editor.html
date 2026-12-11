@@ -97,47 +97,11 @@
     }
   </style>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script id="tailwind-config">
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            primary: "#7138F5",
-            "primary-container": "#7138F5",
-            "primary-fixed": "#E8DDFF",
-            "primary-fixed-dim": "#CEBDFF",
-            "on-primary": "#FFFFFF",
-            "on-primary-fixed": "#21005E",
-            secondary: "#9747FF",
-            "secondary-container": "#9544FD",
-            tertiary: "#4285F4",
-            surface: "#FCF8FF",
-            "surface-dim": "#DBD6F7",
-            "surface-bright": "#FCF8FF",
-            "surface-container-lowest": "#FFFFFF",
-            "surface-container-low": "#F6F1FF",
-            "surface-container": "#F0EBFF",
-            "surface-container-high": "#EAE5FF",
-            "surface-container-highest": "#E4DFFF",
-            "on-surface": "#17152D",
-            "on-surface-variant": "#77758D",
-            outline: "#7A7487",
-            "outline-variant": "#CBC3D9",
-            error: "#EF4444"
-          },
-          fontFamily: {
-            sans: ["Inter", "sans-serif"],
-            mono: ["'JetBrains Mono'", "monospace"]
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="css/tailwind-ide.css">
   <!-- RequireJS & Monaco Editor Loader -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
   <link rel="stylesheet" href="css/fonts.css"/>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="alternate icon" href="favicon.ico">
 </head>
 
 <body class="bg-surface font-sans text-on-surface min-h-screen overflow-x-hidden">
