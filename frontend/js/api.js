@@ -60,17 +60,58 @@ const AuthManager = {
         }
     },
     logout() {
+        const curFile = window.location.pathname.split('/').pop() || '';
+        const isAuthPage = /^(login|register|forgot-password)\.html$/i.test(curFile);
+        const returnTo = (!isAuthPage && curFile) ? (curFile + window.location.search) : '';
         this.storage.removeItem('codesync_token');
         this.storage.removeItem('codesync_refresh_token');
         this.storage.removeItem('codesync_user');
-        window.location.href = 'login.html';
+        window.location.href = returnTo ? `login.html?redirect=${encodeURIComponent(returnTo)}` : 'login.html';
+    },
+    parseJwtPayload(token) {
+        if (!token || typeof token !== 'string') return null;
+        const parts = token.split('.');
+        if (parts.length !== 3) return null;
+        try {
+            const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const padded = b64 + '==='.slice((b64.length + 3) % 4);
+            return JSON.parse(atob(padded));
+        } catch (e) {
+            return null;
+        }
+    },
+    isValidAccessTokenStructure(token) {
+        const payload = this.parseJwtPayload(token);
+        if (!payload || payload.tokenType !== 'ACCESS') {
+            return false;
+        }
+        if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now() + 5000) {
+            return false;
+        }
+        return true;
+    },
+    async ensureValidSession() {
+        const token = this.getToken();
+        if (!token) {
+            this.logout();
+            return false;
+        }
+        if (this.isValidAccessTokenStructure(token)) {
+            return true;
+        }
+        const refreshed = await attemptTokenRefresh();
+        if (refreshed && this.isValidAccessTokenStructure(this.getToken())) {
+            return true;
+        }
+        this.logout();
+        return false;
     },
     isAuthenticated() {
         return !!this.getToken();
     },
     requireAuth() {
         if (!this.isAuthenticated()) {
-            window.location.href = 'login.html';
+            this.logout();
         }
     }
 };
@@ -149,14 +190,18 @@ async function apiRequest(endpoint, options = {}, _retried = false) {
             headers
         });
 
-        if (response.status === 401 && !endpoint.includes('/api/auth/')) {
+        const isAuthRejected =
+            response.status === 401 ||
+            (response.status === 403 && /^\/api\/(languages|auth\/me|dashboard|projects|rooms)(\?|$)/.test(endpoint));
+
+        if (isAuthRejected && !endpoint.includes('/api/auth/login') && !endpoint.includes('/api/auth/register') && !endpoint.includes('/api/auth/refresh')) {
             if (!_retried) {
                 const refreshed = await attemptTokenRefresh();
                 if (refreshed) {
                     return apiRequest(endpoint, options, true);
                 }
             }
-            // Unauthorized and refresh unavailable/failed - clear token and send to login
+            // Unauthorized/rejected session - clear stale token and send to login
             AuthManager.logout();
             return null;
         }

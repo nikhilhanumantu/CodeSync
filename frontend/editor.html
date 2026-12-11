@@ -939,8 +939,10 @@
     (function initFullStackIDE() {
       // 1. URL Parameters & State
       const urlParams = new URLSearchParams(window.location.search);
-      const projectId = parseInt(urlParams.get('project')) || 1;
-      const roomCode = urlParams.get('room') || 'JAVA-4821';
+      let projectId = parseInt(urlParams.get('project')) || null;
+      let roomCode = urlParams.get('room') || '';
+      let sessionAndWorkspaceReady = false;
+      let editorInitializedForCollab = false;
       
       let activeFilePath = 'src/main/java/com/codesync/student/Main.java';
       let openTabs = [
@@ -1243,6 +1245,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
       // Restore any local edits (scoped to current tab session)
       function restoreLocalFiles() {
+        if (!projectId) return;
         try {
           const saved = sessionStorage.getItem('codesync_files_' + projectId);
           if (saved) {
@@ -1251,9 +1254,12 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           }
         } catch (e) {}
       }
-      restoreLocalFiles();
+      if (projectId) {
+        restoreLocalFiles();
+      }
 
       function persistFilesLocally() {
+        if (!projectId) return;
         try {
           sessionStorage.setItem('codesync_files_' + projectId, JSON.stringify(projectFiles));
         } catch (e) {}
@@ -1401,20 +1407,29 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               if (runBtn) runBtn.click();
             });
 
-            // Initialize collaboration engine & bind active model/cursor listeners once
-            connectCollab();
+            // Mark editor ready; connectCollab fires once session + workspace resolution complete
+            editorInitializedForCollab = true;
+            if (sessionAndWorkspaceReady) {
+              connectCollab();
+            }
             updateStatusBarForFile(activeFilePath);
             updateOutline(projectFiles[activeFilePath] || '');
           }, function(err) {
             clearTimeout(fallbackTimer);
             console.warn('Monaco failed to load, activating fallback editor:', err);
             if (fallbackContainer) fallbackContainer.classList.remove('hidden');
-            connectCollab();
+            editorInitializedForCollab = true;
+            if (sessionAndWorkspaceReady) {
+              connectCollab();
+            }
           });
         } else {
           clearTimeout(fallbackTimer);
           if (fallbackContainer) fallbackContainer.classList.remove('hidden');
-          connectCollab();
+          editorInitializedForCollab = true;
+          if (sessionAndWorkspaceReady) {
+            connectCollab();
+          }
         }
       }
 
@@ -1493,6 +1508,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       }
 
       function connectCollab() {
+        if (!sessionAndWorkspaceReady || !roomCode) {
+          return;
+        }
         if (collabEngine) {
           bindEditorToCollab(collabEngine);
           return;
@@ -3467,16 +3485,18 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
         // Load chat history
         try {
-          const chatRes = await CodeSyncAPI.getChatMessages(roomCode);
-          if (chatRes && chatRes.data && chatRes.data.length > 0) {
-            chatMessages.innerHTML = '';
-            chatRes.data.forEach(m => {
-              const curU = AuthManager.getUser();
-              const msgUser = m.user || m.sender;
-              const isSelf = curU && msgUser && (msgUser.id === curU.id || msgUser.username === curU.username);
-              const authorName = msgUser ? (msgUser.fullName || msgUser.username) : 'Collaborator';
-              renderChatMessage(authorName, m.message, '#7138F5', isSelf);
-            });
+          if (roomCode) {
+            const chatRes = await CodeSyncAPI.getChatMessages(roomCode);
+            if (chatRes && chatRes.data && chatRes.data.length > 0) {
+              chatMessages.innerHTML = '';
+              chatRes.data.forEach(m => {
+                const curU = AuthManager.getUser();
+                const msgUser = m.user || m.sender;
+                const isSelf = curU && msgUser && (msgUser.id === curU.id || msgUser.username === curU.username);
+                const authorName = msgUser ? (msgUser.fullName || msgUser.username) : 'Collaborator';
+                renderChatMessage(authorName, m.message, '#7138F5', isSelf);
+              });
+            }
           }
         } catch (e) {}
       };
@@ -3556,13 +3576,49 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
       // Require valid authenticated session before syncing IDE workspace
       (async function boot() {
-        if (!AuthManager.isAuthenticated()) {
-          AuthManager.requireAuth();
+        const sessionOk = await AuthManager.ensureValidSession();
+        if (!sessionOk) {
           return;
         }
 
         updateTabUserUI();
+
+        // Dynamically resolve projectId & roomCode when omitted from URL so any user avoids hardcoded 403s
+        if (!projectId) {
+          try {
+            const projsRes = await CodeSyncAPI.getProjects();
+            if (projsRes && Array.isArray(projsRes.data) && projsRes.data.length > 0) {
+              projectId = projsRes.data[0].id;
+              restoreLocalFiles();
+            }
+          } catch (e) {}
+          if (!projectId) {
+            projectId = 1;
+            restoreLocalFiles();
+          }
+        }
+
+        if (!roomCode) {
+          try {
+            const roomsRes = await CodeSyncAPI.getRooms();
+            if (roomsRes && Array.isArray(roomsRes.data) && roomsRes.data.length > 0) {
+              const matchingRoom = roomsRes.data.find(r => r.projectId === projectId);
+              if (matchingRoom && matchingRoom.roomCode) {
+                roomCode = matchingRoom.roomCode;
+              }
+            }
+          } catch (e) {}
+          if (!roomCode && projectId === 1) {
+            roomCode = 'JAVA-4821';
+          }
+        }
+
+        sessionAndWorkspaceReady = true;
         renderCollaboratorsRoster();
+        if (editorInitializedForCollab) {
+          connectCollab();
+        }
+
         await Promise.all([
           loadLanguageRegistry(),
           fetchProjectFiles()
