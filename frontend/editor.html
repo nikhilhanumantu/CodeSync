@@ -941,6 +941,8 @@
       const urlParams = new URLSearchParams(window.location.search);
       let projectId = parseInt(urlParams.get('project')) || null;
       let roomCode = urlParams.get('room') || '';
+      const inviteTokenParam = urlParams.get('invite') || '';
+      let currentInviteToken = '';
       let sessionAndWorkspaceReady = false;
       let editorInitializedForCollab = false;
       
@@ -1517,6 +1519,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
         collabEngine = new CodeSyncCollaboration(roomCode, monacoEditor, {
           activeFilePath: activeFilePath,
+          getFileContent: (filePath) => projectFiles[filePath],
           onRemoteUpdate: (filePath, content, sender) => {
             projectFiles[filePath] = content;
             persistFilesLocally();
@@ -1536,6 +1539,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 }
               }
             }
+          },
+          onFileTreeChanged: async () => {
+            await fetchProjectFiles();
           },
           onChatMessage: (msg) => {
             renderChatMessage(msg.senderUsername || 'Collaborator', msg.payload, msg.senderColor || '#7138F5', false);
@@ -1759,6 +1765,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
         try {
           await CodeSyncAPI.saveFileByPath(projectId, path, starterCode);
+          if (collabEngine && collabEngine.sendFileTreeChanged) {
+            collabEngine.sendFileTreeChanged('CREATE_FILE', path);
+          }
         } catch (err) {
           console.warn('Backend saveFileByPath note:', err);
         }
@@ -1779,6 +1788,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
         try {
           await CodeSyncAPI.createFile(projectId, folderPath, folderPath.split('/').pop(), true);
+          if (collabEngine && collabEngine.sendFileTreeChanged) {
+            collabEngine.sendFileTreeChanged('CREATE_FOLDER', folderPath);
+          }
         } catch (err) {
           console.warn('Backend createFolder note:', err);
         }
@@ -3086,14 +3098,54 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       };
 
       // 13. Modals & Settings Management
-      window.openShareModal = function() {
+      function buildShareInviteUrl() {
+        const base = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomCode)}&project=${encodeURIComponent(projectId || 1)}`;
+        return currentInviteToken ? `${base}&invite=${encodeURIComponent(currentInviteToken)}` : base;
+      }
+
+      async function ensureActiveRoomForWorkspace() {
+        if (roomCode && currentInviteToken) return;
+        if (!projectId) return;
+        try {
+          const ensureRes = await CodeSyncAPI.ensureProjectRoom(projectId);
+          if (ensureRes && ensureRes.success && ensureRes.data && ensureRes.data.roomCode) {
+            roomCode = ensureRes.data.roomCode;
+            if (ensureRes.data.inviteToken) {
+              currentInviteToken = ensureRes.data.inviteToken;
+            }
+            if (!collabEngine && sessionAndWorkspaceReady && editorInitializedForCollab) {
+              connectCollab();
+            }
+            return;
+          }
+        } catch (e) {}
+        if (!roomCode) {
+          try {
+            const roomsRes = await CodeSyncAPI.getRooms();
+            if (roomsRes && Array.isArray(roomsRes.data)) {
+              const matching = roomsRes.data.find(r => r.projectId === projectId) || roomsRes.data[0];
+              if (matching && matching.roomCode) {
+                roomCode = matching.roomCode;
+                if (matching.inviteToken) currentInviteToken = matching.inviteToken;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      window.openShareModal = async function() {
         const modal = document.getElementById('share-modal');
         const shareUrlInput = document.getElementById('share-url-input');
         const modalRoomCode = document.getElementById('modal-room-code');
         if (modal && shareUrlInput) {
-          shareUrlInput.value = `${window.location.origin}${window.location.pathname}?room=${roomCode}&project=${projectId}`;
-          if (modalRoomCode) modalRoomCode.innerText = roomCode;
+          if (modalRoomCode) modalRoomCode.innerText = roomCode || 'Provisioning...';
+          shareUrlInput.value = roomCode ? buildShareInviteUrl() : 'Preparing invite link...';
           modal.classList.remove('hidden');
+          if (!roomCode) {
+            await ensureActiveRoomForWorkspace();
+          }
+          if (modalRoomCode) modalRoomCode.innerText = roomCode || 'N/A';
+          shareUrlInput.value = buildShareInviteUrl();
         }
       };
 
@@ -3106,7 +3158,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         const input = document.getElementById('share-url-input');
         if (input) {
           input.select();
-          navigator.clipboard.writeText(input.value);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).catch(() => {});
+          }
           const btn = document.getElementById('copy-share-btn');
           if (btn) {
             btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>Copied!</span>';
@@ -3114,12 +3168,19 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">content_copy</span><span>Copy</span>';
             }, 2000);
           }
+          showIdeToast('Invitation link copied to clipboard.', 'success');
         }
       };
 
       window.copyRoomCode = function() {
-        navigator.clipboard.writeText(roomCode);
-        alert(`Room Code ${roomCode} copied to clipboard!`);
+        if (!roomCode) {
+          showIdeToast('Room code is still provisioning. Please try again in a moment.', 'warning');
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(roomCode).catch(() => {});
+        }
+        showIdeToast(`Room Code ${roomCode} copied to clipboard!`, 'success');
       };
 
       if (shareBtn) shareBtn.addEventListener('click', openShareModal);
@@ -3226,6 +3287,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
           try {
             await CodeSyncAPI.renameFile(projectId, oldPath, newPath);
+            if (collabEngine && collabEngine.sendFileTreeChanged) {
+              collabEngine.sendFileTreeChanged('RENAME_FILE', newPath, oldPath);
+            }
           } catch (err) {
             console.warn('Backend rename note:', err);
           }
@@ -3304,6 +3368,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           const path = pendingDeletePath;
           try {
             await CodeSyncAPI.deleteFile(projectId, path);
+            if (collabEngine && collabEngine.sendFileTreeChanged) {
+              collabEngine.sendFileTreeChanged('DELETE_FILE', path);
+            }
           } catch (err) {
             console.warn('Backend delete note:', err);
           }
@@ -3382,6 +3449,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 if (!dirtyFiles.has(f.path)) {
                   const nextText = f.content || '';
                   projectFiles[f.path] = nextText;
+                  if (collabEngine && collabEngine.initFileDoc) {
+                    collabEngine.initFileDoc(f.path, nextText);
+                  }
                   if (fileModels.has(f.path) && window.monaco) {
                     const cachedModel = fileModels.get(f.path);
                     if (cachedModel && cachedModel.getValue() !== nextText) {
@@ -3462,8 +3532,15 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 if (bTag) bTag.innerText = rData.projectName;
               }
               const shareUrlInput = document.getElementById('share-url-input');
-              if (shareUrlInput && rData.inviteToken) {
-                shareUrlInput.value = `${window.location.origin}/editor.html?room=${roomCode}&invite=${rData.inviteToken}`;
+              const modalRoomCode = document.getElementById('modal-room-code');
+              if (rData.inviteToken) {
+                currentInviteToken = rData.inviteToken;
+              }
+              if (modalRoomCode && rData.roomCode) {
+                modalRoomCode.innerText = rData.roomCode;
+              }
+              if (shareUrlInput && rData.roomCode) {
+                shareUrlInput.value = buildShareInviteUrl();
               }
               const curUser = AuthManager.getUser();
               if (curUser && rData.members) {
@@ -3583,6 +3660,28 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
         updateTabUserUI();
 
+        // Handle direct invitation link (?invite=TOKEN) first so invitees receive access cleanly
+        if (inviteTokenParam) {
+          try {
+            const joinRes = await CodeSyncAPI.joinRoomByInvite(inviteTokenParam);
+            if (joinRes && joinRes.success && joinRes.data) {
+              if (joinRes.data.projectId) {
+                projectId = joinRes.data.projectId;
+                restoreLocalFiles();
+              }
+              if (joinRes.data.roomCode) {
+                roomCode = joinRes.data.roomCode;
+              }
+              if (joinRes.data.inviteToken) {
+                currentInviteToken = joinRes.data.inviteToken;
+              }
+              showIdeToast(`Joined collaborative room ${roomCode}!`, 'success');
+            }
+          } catch (e) {
+            console.warn('Invite join note:', e);
+          }
+        }
+
         // Dynamically resolve projectId & roomCode when omitted from URL so any user avoids hardcoded 403s
         if (!projectId) {
           try {
@@ -3599,18 +3698,15 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
 
         if (!roomCode) {
-          try {
-            const roomsRes = await CodeSyncAPI.getRooms();
-            if (roomsRes && Array.isArray(roomsRes.data) && roomsRes.data.length > 0) {
-              const matchingRoom = roomsRes.data.find(r => r.projectId === projectId);
-              if (matchingRoom && matchingRoom.roomCode) {
-                roomCode = matchingRoom.roomCode;
-              }
-            }
-          } catch (e) {}
+          await ensureActiveRoomForWorkspace();
           if (!roomCode && projectId === 1) {
             roomCode = 'JAVA-4821';
           }
+        }
+
+        const modalRoomCodeEl = document.getElementById('modal-room-code');
+        if (modalRoomCodeEl && roomCode) {
+          modalRoomCodeEl.innerText = roomCode;
         }
 
         sessionAndWorkspaceReady = true;

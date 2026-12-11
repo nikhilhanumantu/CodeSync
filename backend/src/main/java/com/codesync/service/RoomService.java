@@ -73,6 +73,31 @@ public class RoomService {
         return room;
     }
 
+    public CodingRoom ensureDefaultRoomForProject(Long projectId, User user) {
+        Project project = projectService.getProjectById(projectId);
+        projectService.checkPermission(project, user, Role.VIEWER);
+
+        List<CodingRoom> existing = roomRepository.findByIsActiveTrueAndProjectInOrderByUpdatedAtDesc(List.of(project));
+        if (!existing.isEmpty()) {
+            return existing.get(0);
+        }
+
+        // Only EDITORS/OWNERS may auto-provision a workspace room when none exists yet
+        projectService.checkPermission(project, user, Role.EDITOR);
+        synchronized (("room-ensure-" + projectId).intern()) {
+            List<CodingRoom> doubleCheck = roomRepository.findByIsActiveTrueAndProjectInOrderByUpdatedAtDesc(List.of(project));
+            if (!doubleCheck.isEmpty()) {
+                return doubleCheck.get(0);
+            }
+            RoomDto.CreateRoomRequest req = new RoomDto.CreateRoomRequest();
+            req.setProjectId(projectId);
+            req.setName((project.getName() != null && !project.getName().isBlank() ? project.getName() : "Workspace") + " Studio");
+            req.setDescription("Live collaborative coding room for " + (project.getName() != null ? project.getName() : "project"));
+            req.setMaxMembers(10);
+            return createRoom(req, user);
+        }
+    }
+
     public CodingRoom getRoomByCode(String code) {
         return roomRepository.findByRoomCode(code)
                 .orElseGet(() -> {

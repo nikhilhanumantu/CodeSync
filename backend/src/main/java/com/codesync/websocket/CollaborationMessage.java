@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public class CollaborationMessage {
     private String type; // JOIN_ROOM, LEAVE_ROOM, SYNC_REQUEST, SYNC_UPDATE, CURSOR_UPDATE, SELECTION_UPDATE, USER_JOINED, USER_LEFT, CHAT_MESSAGE, SAVE_ACK, ACTIVE_FILE_CHANGE
     private String roomCode;
+    private String clientId;
     private String senderUsername;
     private Long senderUserId;
     private String senderAvatar;
@@ -25,6 +26,9 @@ public class CollaborationMessage {
 
     public String getRoomCode() { return roomCode; }
     public void setRoomCode(String roomCode) { this.roomCode = roomCode; }
+
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
 
     public String getSenderUsername() { return senderUsername; }
     public void setSenderUsername(String senderUsername) { this.senderUsername = senderUsername; }

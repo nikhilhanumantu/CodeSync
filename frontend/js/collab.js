@@ -12,7 +12,10 @@ class CodeSyncCollaboration {
         this.onChatMessage = options.onChatMessage || null;
         this.onPresenceChange = options.onPresenceChange || null;
         this.onConnectionStatus = options.onConnectionStatus || null;
+        this.onFileTreeChanged = options.onFileTreeChanged || null;
+        this.getFileContent = options.getFileContent || null;
 
+        this.clientTabId = 'tab-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now();
         this.socket = null;
         this.user = AuthManager.getUser() || { username: 'Developer', id: Date.now() };
         this.activeFilePath = options.activeFilePath || 'src/main/java/com/codesync/student/Main.java';
@@ -53,6 +56,12 @@ class CodeSyncCollaboration {
             const Y = await import('https://esm.sh/yjs?bundle');
             window.Y = Y;
             this.yjsLoaded = true;
+            if (this.activeFilePath && typeof this.getFileContent === 'function') {
+                const seed = this.getFileContent(this.activeFilePath);
+                if (typeof seed === 'string') {
+                    this.initFileDoc(this.activeFilePath, seed);
+                }
+            }
             console.log('[CodeSync Collab] Yjs CRDT engine successfully initialized.');
         } catch (e) {
             console.warn('[CodeSync Collab] Yjs CDN load deferred/fallback mode:', e.message);
@@ -123,8 +132,20 @@ class CodeSyncCollaboration {
 
     send(data) {
         if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-            this.socket.send(JSON.stringify(data));
+            const payload = data && !data.clientId
+                ? { ...data, clientId: this.clientTabId }
+                : data;
+            this.socket.send(JSON.stringify(payload));
         }
+    }
+
+    sendFileTreeChanged(action, filePath, oldPath = null) {
+        this.send({
+            type: 'FILE_TREE_CHANGED',
+            roomCode: this.roomCode,
+            filePath: filePath,
+            payload: JSON.stringify({ action, filePath, oldPath })
+        });
     }
 
     sendJoin() {
@@ -318,6 +339,12 @@ class CodeSyncCollaboration {
     _getOrCreateYDoc(filePath, seedContent = null) {
         let doc = this.yDocs.get(filePath);
         if (!doc) {
+            if (seedContent === null && typeof this.getFileContent === 'function') {
+                const known = this.getFileContent(filePath);
+                if (typeof known === 'string') {
+                    seedContent = known;
+                }
+            }
             doc = new window.Y.Doc();
             this._pendingYjsDeltas = this._pendingYjsDeltas || new Map();
             this._pendingYjsDeltas.set(filePath, []);
@@ -416,8 +443,44 @@ class CodeSyncCollaboration {
         });
     }
 
+    _isSelfMessage(msg) {
+        if (msg && msg.clientId) {
+            return msg.clientId === this.clientTabId;
+        }
+        return !!(this.user && (msg.senderUserId == this.user.id || (msg.senderUsername && msg.senderUsername === this.user.username)));
+    }
+
+    _pushStateForLateJoiner() {
+        const targetPath = this.activeFilePath;
+        if (!targetPath) return;
+        let content = null;
+        if (this.editor && this.editor.getModel()) {
+            content = this.editor.getValue();
+        } else if (typeof this.getFileContent === 'function') {
+            content = this.getFileContent(targetPath);
+        }
+        if (typeof content !== 'string') return;
+        let yjsPayload = null;
+        let isYjs = false;
+        if (this.yjsLoaded && window.Y) {
+            try {
+                const doc = this._getOrCreateYDoc(targetPath, content);
+                yjsPayload = this.uint8ToBase64(window.Y.encodeStateAsUpdate(doc));
+                isYjs = true;
+            } catch (e) {}
+        }
+        this.send({
+            type: 'SYNC_UPDATE',
+            roomCode: this.roomCode,
+            filePath: targetPath,
+            payload: content,
+            yjsUpdate: yjsPayload,
+            isYjs: isYjs
+        });
+    }
+
     handleMessage(msg) {
-        if (this.user && (msg.senderUserId == this.user.id || (msg.senderUsername && msg.senderUsername === this.user.username))) {
+        if (this._isSelfMessage(msg)) {
             return;
         }
         switch (msg.type) {
@@ -425,6 +488,11 @@ class CodeSyncCollaboration {
                 console.log(`[CodeSync Collab] User joined: ${msg.senderUsername}`);
                 this.updatePresence(msg, 'ACTIVE', true);
                 if (this.onPresenceChange) this.onPresenceChange(msg, 'JOINED');
+                // Share active Yjs/buffer state if peer just arrived (not for synthetic initial peer list missing clientId)
+                if (msg.clientId) {
+                    clearTimeout(this._lateJoinSyncTimer);
+                    this._lateJoinSyncTimer = setTimeout(() => this._pushStateForLateJoiner(), 180);
+                }
                 break;
 
             case 'USER_LEFT':
@@ -460,6 +528,12 @@ class CodeSyncCollaboration {
             case 'CHAT_MESSAGE':
                 if (this.onChatMessage) {
                     this.onChatMessage(msg);
+                }
+                break;
+
+            case 'FILE_TREE_CHANGED':
+                if (this.onFileTreeChanged) {
+                    this.onFileTreeChanged(msg);
                 }
                 break;
 
@@ -627,8 +701,9 @@ class CodeSyncCollaboration {
     }
 
     renderRemoteCursor(msg) {
-        const userId = msg.senderUserId;
-        if (!userId || (this.user && (userId == this.user.id || (msg.senderUsername && msg.senderUsername === this.user.username)))) return;
+        const peerKey = msg.senderUserId || msg.clientId;
+        if (!peerKey || this._isSelfMessage(msg)) return;
+        const userId = peerKey;
 
         const color = msg.senderColor || this.getUserColor(userId);
         const username = msg.senderUsername || 'Collaborator';
@@ -655,7 +730,7 @@ class CodeSyncCollaboration {
             ]);
             this.remoteCursors.set(userId, newDecos);
 
-            // If remote user has text selected
+            // If remote user has text selected (or clear selection highlight if cleared)
             if (msg.payload && msg.payload.startsWith('{')) {
                 try {
                     const sel = JSON.parse(msg.payload);
@@ -672,6 +747,9 @@ class CodeSyncCollaboration {
                         this.remoteSelections.set(userId, newSelDecos);
                     }
                 } catch (e) {}
+            } else if (this.remoteSelections.has(userId)) {
+                this.editor.deltaDecorations(this.remoteSelections.get(userId), []);
+                this.remoteSelections.delete(userId);
             }
         }
     }

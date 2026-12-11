@@ -317,6 +317,9 @@ const CodeSyncAPI = {
     async getRooms() {
         return apiRequest('/api/rooms');
     },
+    async ensureProjectRoom(projectId) {
+        return apiRequest(`/api/rooms/project/${projectId}/ensure`, { method: 'POST' });
+    },
     async getRoom(code) {
         return apiRequest(`/api/rooms/${code}`);
     },

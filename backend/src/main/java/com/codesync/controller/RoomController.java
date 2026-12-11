@@ -38,6 +38,13 @@ public class RoomController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @PostMapping("/project/{projectId}/ensure")
+    public ResponseEntity<ApiResponse<RoomDto.RoomResponse>> ensureProjectRoom(@PathVariable Long projectId) {
+        User user = authService.getCurrentAuthenticatedUser();
+        CodingRoom room = roomService.ensureDefaultRoomForProject(projectId, user);
+        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room, user)));
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<RoomDto.RoomResponse>> createRoom(@Valid @RequestBody RoomDto.CreateRoomRequest request) {
         User user = authService.getCurrentAuthenticatedUser();

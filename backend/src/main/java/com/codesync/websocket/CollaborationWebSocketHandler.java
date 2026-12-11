@@ -40,6 +40,10 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, User> sessionUsers = new ConcurrentHashMap<>();
     // Map: sessionId -> roomCode
     private final Map<String, String> sessionRooms = new ConcurrentHashMap<>();
+    // Map: sessionId -> active file path
+    private final Map<String, String> sessionFiles = new ConcurrentHashMap<>();
+    // Map: sessionId -> cursor color
+    private final Map<String, String> sessionColors = new ConcurrentHashMap<>();
 
     public CollaborationWebSocketHandler(JwtTokenProvider tokenProvider, UserRepository userRepository,
                                          RoomService roomService, ChatService chatService,
@@ -82,6 +86,7 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
 
         sessionUsers.put(session.getId(), user);
         joinRoom(session, roomCode);
+        sendExistingPeersToSession(session, roomCode);
         log.info("WebSocket connected: sessionId={}, user={}, room={}", session.getId(), user.getUsername(), roomCode);
     }
 
@@ -117,8 +122,21 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
 
         switch (msg.getType()) {
             case "JOIN_ROOM":
+                if (msg.getFilePath() != null && !msg.getFilePath().isBlank()) {
+                    sessionFiles.put(session.getId(), msg.getFilePath());
+                }
+                if (msg.getSenderColor() != null && !msg.getSenderColor().isBlank()) {
+                    sessionColors.put(session.getId(), msg.getSenderColor());
+                }
                 joinRoom(session, roomCode);
                 msg.setType("USER_JOINED");
+                broadcastToRoom(roomCode, msg, session);
+                break;
+
+            case "ACTIVE_FILE_CHANGE":
+                if (msg.getFilePath() != null && !msg.getFilePath().isBlank()) {
+                    sessionFiles.put(session.getId(), msg.getFilePath());
+                }
                 broadcastToRoom(roomCode, msg, session);
                 break;
 
@@ -155,18 +173,62 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+        String roomCode = sessionRooms.get(session.getId());
+        User user = sessionUsers.get(session.getId());
+        sessionFiles.remove(session.getId());
+        sessionColors.remove(session.getId());
         leaveRoom(session);
         sessionUsers.remove(session.getId());
+        if (roomCode != null && user != null) {
+            CollaborationMessage leftMsg = new CollaborationMessage();
+            leftMsg.setType("USER_LEFT");
+            leftMsg.setRoomCode(roomCode);
+            leftMsg.setSenderUserId(user.getId());
+            leftMsg.setSenderUsername(user.getUsername());
+            leftMsg.setSenderAvatar(user.getAvatarUrl());
+            broadcastToRoom(roomCode, leftMsg, session);
+        }
         log.info("WebSocket disconnected: sessionId={}", session.getId());
     }
 
     private void joinRoom(WebSocketSession session, String roomCode) {
-        sessionRooms.put(session.getId(), roomCode);
-        roomSessions.computeIfAbsent(roomCode, k -> ConcurrentHashMap.newKeySet()).add(session);
+        String previousRoom = sessionRooms.put(session.getId(), roomCode);
+        Set<WebSocketSession> sessions = roomSessions.computeIfAbsent(roomCode, k -> ConcurrentHashMap.newKeySet());
+        boolean newlyAdded = sessions.add(session);
         User user = sessionUsers.get(session.getId());
-        if (user != null) {
+        if (user != null && (newlyAdded || !roomCode.equals(previousRoom))) {
             try {
                 roomService.joinRoom(roomCode, user);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void sendExistingPeersToSession(WebSocketSession targetSession, String roomCode) {
+        Set<WebSocketSession> sessions = roomSessions.get(roomCode);
+        if (sessions == null || sessions.isEmpty()) {
+            return;
+        }
+        for (WebSocketSession peerSession : sessions) {
+            if (!peerSession.isOpen() || peerSession.getId().equals(targetSession.getId())) {
+                continue;
+            }
+            User peerUser = sessionUsers.get(peerSession.getId());
+            if (peerUser == null) {
+                continue;
+            }
+            CollaborationMessage peerMsg = new CollaborationMessage();
+            peerMsg.setType("USER_JOINED");
+            peerMsg.setRoomCode(roomCode);
+            peerMsg.setSenderUserId(peerUser.getId());
+            peerMsg.setSenderUsername(peerUser.getUsername());
+            peerMsg.setSenderAvatar(peerUser.getAvatarUrl());
+            peerMsg.setSenderColor(sessionColors.get(peerSession.getId()));
+            peerMsg.setFilePath(sessionFiles.get(peerSession.getId()));
+            try {
+                String json = objectMapper.writeValueAsString(peerMsg);
+                synchronized (targetSession) {
+                    targetSession.sendMessage(new TextMessage(json));
+                }
             } catch (Exception ignored) {}
         }
     }
