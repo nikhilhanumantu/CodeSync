@@ -48,6 +48,64 @@ public class RoomService {
         this.mongoTemplate = mongoTemplate;
     }
 
+    public record WebSocketSessionAuth(User user, Role role) {}
+
+    public WebSocketSessionAuth authorizeWebSocketSession(String username, String roomCode) {
+        if (username == null || roomCode == null || roomCode.isBlank()) {
+            throw new IllegalArgumentException("Missing username or room code");
+        }
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + username));
+
+        Query rq = new Query(Criteria.where("room_code").is(roomCode));
+        rq.fields().include("project", "is_active");
+        org.bson.Document roomDoc = mongoTemplate.findOne(rq, org.bson.Document.class, "coding_rooms");
+        if (roomDoc == null && "JAVA-4821".equalsIgnoreCase(roomCode)) {
+            CodingRoom fallback = ensureDefaultStudioRoom();
+            projectService.checkPermission(fallback.getProject(), user, Role.VIEWER);
+            return new WebSocketSessionAuth(user, resolveProjectRole(fallback.getProject(), user));
+        }
+        if (roomDoc == null) {
+            throw new NoSuchElementException("Coding room not found with code: " + roomCode);
+        }
+        Long projectId = MongoDocUtils.extractRefId(roomDoc.get("project"));
+        if (projectId == null) {
+            throw new IllegalStateException("Room is not linked to a project");
+        }
+        if (user.getRole() == Role.ADMIN) {
+            return new WebSocketSessionAuth(user, Role.OWNER);
+        }
+
+        Query pq = new Query(Criteria.where("_id").is(projectId));
+        pq.fields().include("owner");
+        org.bson.Document projDoc = mongoTemplate.findOne(pq, org.bson.Document.class, "projects");
+        if (projDoc == null) {
+            throw new NoSuchElementException("Project not found: " + projectId);
+        }
+        Long ownerId = MongoDocUtils.extractRefId(projDoc.get("owner"));
+        if (ownerId != null && ownerId.equals(user.getId())) {
+            return new WebSocketSessionAuth(user, Role.OWNER);
+        }
+
+        Query mq = new Query(new Criteria().andOperator(
+                Criteria.where("project").is(projectId),
+                Criteria.where("user").is(user.getId())
+        ));
+        mq.fields().include("role");
+        org.bson.Document memDoc = mongoTemplate.findOne(mq, org.bson.Document.class, "project_members");
+        if (memDoc == null) {
+            throw new SecurityException("User does not have access to this project");
+        }
+        Role role = Role.EDITOR;
+        Object rawRole = memDoc.get("role");
+        if (rawRole != null) {
+            try {
+                role = Role.valueOf(String.valueOf(rawRole));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return new WebSocketSessionAuth(user, role);
+    }
+
     public CodingRoom createRoom(RoomDto.CreateRoomRequest request, User host) {
         Project project = projectService.getProjectById(request.getProjectId());
         projectService.checkPermission(project, host, Role.EDITOR);

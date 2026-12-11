@@ -84,18 +84,18 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
         }
 
         String username = tokenProvider.getUsernameFromJwt(token);
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null || roomCode == null || roomCode.isBlank()) {
-            log.warn("Rejected WebSocket connection (missing user or room): sessionId={}", session.getId());
+        if (roomCode == null || roomCode.isBlank()) {
+            log.warn("Rejected WebSocket connection (missing room): sessionId={}", session.getId());
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
 
+        User user;
         Role effectiveRole;
         try {
-            CodingRoom room = roomService.getRoomByCode(roomCode);
-            projectService.checkPermission(room.getProject(), user, Role.VIEWER);
-            effectiveRole = roomService.resolveProjectRole(room.getProject(), user);
+            RoomService.WebSocketSessionAuth auth = roomService.authorizeWebSocketSession(username, roomCode);
+            user = auth.user();
+            effectiveRole = auth.role();
         } catch (Exception ex) {
             log.warn("Rejected unauthorized WebSocket connection for user={} room={}: {}", username, roomCode, ex.getMessage());
             session.close(CloseStatus.POLICY_VIOLATION);
