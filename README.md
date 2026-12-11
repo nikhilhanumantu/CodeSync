@@ -1,242 +1,199 @@
-# CodeSync – Real-Time Collaborative Java IDE
+# CodeSync – Real-Time Collaborative Multi-Language Cloud IDE
 
-> **One Workspace. Multiple Developers. One Shared Codebase.**
+> **One Workspace. Multiple Developers. Seven Languages.**
 
-CodeSync is a production-oriented, full-stack real-time collaborative Java IDE engineered from Google Stitch UI design principles. It enables software teams, educators, and university students to edit, compile, execute, and version Java projects concurrently with sub-20ms latency.
-
----
-
-## 🚀 Key System Capabilities
-
-- **Real-Time Collaborative Editing**: Monaco Editor integration with live multi-user colored cursor tracking, presence detection, and concurrent synchronization over authenticated Spring WebSockets (`/ws/collaboration`).
-- **Isolated Java 21 Sandbox Execution (Wandbox Cloud & Local Sandboxes)**: Out-of-process compilation and execution powered by the **Wandbox Cloud Sandbox API** (OpenJDK 21 LTS Linux container isolated runners) with fallback to Docker and local hardened child process runners. Untrusted code *never* executes inside the Spring Boot JVM. Enforces 256MB RAM ceiling (`-Xmx256m`), 15s timeouts, SIGKILL process cancellation, standard input (`stdin`) piping, and execution history.
-- **University Java Concepts Lab**: Comprehensive interactive curriculum covering **Units 1 to 5** of university Java syllabus with live sandbox execution, sub-topic selectors, and exam notes:
-  - *Unit 1: Fundamentals & OOP* (Inheritance, Constructor Chaining, Interfaces)
-  - *Unit 2: Polymorphism & Exceptions* (Dynamic Method Dispatch, Custom Checked/Unchecked Exceptions, Try-With-Resources)
-  - *Unit 3: Threads & I/O Streams* (Multithreading, Runnable Lambdas, Wait/Notify Synchronization, Character vs Byte Streams)
-  - *Unit 4: JDBC & Collections* (List, Set, Map, Iterators, Comparator Sorting, JDBC Architecture & Transactions)
-  - *Unit 5: Generics & JavaFX Architecture* (Bounded Generics, Headless JavaFX Scene Graph Lifecycle Simulation & Standalone Desktop JavaFX application)
-- **Version Control & Snapshots**: Automated and manual commit snapshots, Longest Common Subsequence (LCS) visual diff viewer (Split & Unified modes), line additions/deletions statistics, and 1-click snapshot restoration.
-- **In-IDE Real-Time Room Chat**: Multi-user chat with code snippet support, message history durably persisted in MySQL, and live WebSocket broadcasts.
-- **Enterprise Project & Room Management**: Role-based access control (`OWNER`, `EDITOR`, `VIEWER`), coding room invitation tokens, room codes, and recent activity audit logs.
-- **Production Spring Boot 3 & Security**: Spring Boot 3.3.5, Java 21 LTS, Flyway schema migrations, BCrypt password hashing, and stateless JWT token authentication.
+CodeSync is a full-stack, real-time collaborative cloud IDE built with Spring Boot 3.3.5, MongoDB, WebSockets, and Monaco Editor. It lets engineering teams and students write, run, diff, and discuss projects across **Java, C++, C, Python, C#, Go, and Rust** with live multi-cursor collaboration, isolated sandbox execution, direct developer messaging, and animated mascot-driven authentication workflows.
 
 ---
 
-## 🛠 Technology Stack
+## Key Capabilities
 
-### Frontend Architecture
-- **Language**: Vanilla JavaScript (ES6+), HTML5, CSS3
-- **CSS / Tokens**: Tailwind CSS, Google Stitch SaaS Design System (Primary Purple `#7138F5`, Canvas `#F7F8FF`, Dark IDE `#13111C`)
-- **Editor**: Monaco Editor with Java syntax highlighting, diagnostics, line numbers, and dark theme
-- **Multiplayer Sync**: WebSocket client (`/ws/collaboration`), remote colored cursor overlays, presence state synchronization
-- **Typography & Icons**: Google Material Symbols, Inter font family, JetBrains Mono font
-
-### Backend Architecture
-- **Framework**: Spring Boot 3.3.5 (Java 21 LTS)
-- **Security**: Spring Security 6, JWT Authentication (`jjwt 0.12.6`), BCrypt hashing, CORS filter (`*`)
-- **Database Access**: Spring Data JPA, Hibernate ORM, Flyway database migrations
-- **Real-Time Sockets**: Spring WebSocket (`@EnableWebSocket`), ConcurrentSession mapping, JSON protocol
-- **Build Tool**: Apache Maven with Maven Wrapper (`mvnw.cmd` / `./mvnw`)
-
-### Database
-- **MySQL 8.0**: Production relational database (`V1__initial_schema.sql` migrations across 16 tables)
-- **H2 File Database**: Zero-config local embedded fallback (`./data/codesync_db`) active by default for instant onboarding
-
-### Execution Sandbox Architecture
-- **Wandbox Cloud Sandbox (Primary)**: High-performance cloud container sandbox via Wandbox OpenJDK 21 LTS (`openjdk-jdk-21+35`), ensuring zero local host environment issues, flawless compilation of single & multi-file packages, and full standard input (`stdin`) support
-- **Docker Engine (Fallback)**: Containerized container sandboxing with `--memory 256m`, `--cpus 1.0`, `--pids-limit 64`, and `--network none`
-- **Safe Local Sandbox (Fallback)**: Out-of-process isolation using `java.lang.ProcessBuilder`, `-Xmx256m` memory ceiling, 15-second execution timeout, separate temp workspaces (`./temp_execution`), sanitized environment variables, and `process.destroyForcibly()` (SIGKILL) cancellation
+- **7-Language Polyglot IDE & VS Code-Style Explorer**: Full support for **Java 21**, **C++20**, **C17**, **Python 3**, **C# (.NET)**, **Go**, and **Rust** with per-file `ITextModel` tabs, language-specific PNG file icons, extension-based language auto-detection (including `.h` header disambiguation), and inline VS Code-style file/folder creation inside `editor.html`.
+- **Isolated Multi-Sandbox Execution Engine**:
+  - **Wandbox Cloud Sandbox (Primary)**: Multi-file compilation and execution across all 7 languages via modular `LanguageAdapter` implementations (`com.codesync.execution.adapter.*`) with `stdin` piping and structured stdout/stderr reporting.
+  - **Docker Engine (Fallback)**: Hardened container sandboxing with `--network none`, `--memory 256m`, `--cpus 1.0`, `--pids-limit 64`, non-root execution, and validated entrypoint classes.
+  - **Safe Local Sandbox (Fallback)**: Out-of-process execution via `ProcessBuilder` with cleared environment variables, concurrent async stream draining (preventing pipe deadlocks), `-Xmx256m` memory caps, timeout enforcement, and `destroyForcibly()` (`SIGKILL`) cancellation.
+  - **Mixed-Language Workspaces & Run Configurations**: Save and select per-workspace run targets in `.codesync/launch.json`, run asynchronously (`/api/execution/run-async`), and abort active jobs via `/api/execution/{id}/cancel`.
+- **Real-Time Collaborative Editing**: Incremental Yjs CRDT synchronization (`collab.js`) over authenticated WebSockets (`/ws/collaboration`), sanitized remote cursor styles, live member presence badges, and in-room team chat.
+- **Direct Developer Chat (`/chat.html`)**: Real-time 1-on-1 developer messaging by `@username` search, unread message counters, read receipts, code-snippet sharing, and live WebSocket delivery (`/ws/direct-chat`).
+- **Animated Authentication & Email OTP Reset**: Custom interactive mascot experience (`login.html`, `register.html`, `forgot-password.html` with `auth-mascot.js`), plus Gmail SMTP HTML OTP verification codes and timestamped password-update security alerts (`EmailService`).
+- **Version Control & LCS Line Diff**: Manual & restore commit snapshots, `O(m*n)` Longest Common Subsequence diff comparison (`Split` / `Unified` modes), accurate `+added / -deleted` line counts, and 1-click snapshot restoration (`version-history.html`).
+- **Live Workspace Analytics & RBAC**: MongoDB-backed dashboard (`dashboard.html`) displaying real project counts, total files and storage size, per-project language badges, room participant counts, online collaborator metrics, execution pass/fail statistics, and Role-Based Access Control (`OWNER`, `EDITOR`, `VIEWER`).
 
 ---
 
-## 📂 Project Directory Structure
+## Technology Stack
+
+### Frontend
+- **Core**: Vanilla JavaScript (ES6+), HTML5, CSS3, self-hosted `Inter` / `JetBrains Mono` / `Material Symbols` fonts
+- **Styling**: Tailwind CSS + CodeSync Design System (`#7138F5` accent, `#F7F8FF` light dashboard, `#13111C` dark IDE)
+- **Editor & CRDT**: Monaco Editor (independent per-file `ITextModel`s & undo stacks) + Yjs incremental state updates
+- **Real-Time Transport**: Browser WebSocket clients for `/ws/collaboration` and `/ws/direct-chat`
+
+### Backend & Database
+- **Framework**: Spring Boot 3.3.5 (Java 21+)
+- **Database**: MongoDB / MongoDB Atlas (`spring-boot-starter-data-mongodb`) with numeric sequence generation (`MongoEntityCallbackConfig` & `DatabaseSequence`)
+- **Security**: Spring Security 6, `jjwt 0.12.6` with strict `ACCESS` / `REFRESH` token type separation, BCrypt hashing, path-traversal protection (`resolveSafePath`), and configurable CORS origins
+- **Email**: Spring Mail (`spring-boot-starter-mail`) using Google SMTP (`STARTTLS` on port `587`)
+- **Build Tool**: Apache Maven + wrapper (`mvnw.cmd` / `./mvnw`)
+
+---
+
+## Project Directory Structure
 
 ```text
 CodeSync/
-├── frontend/                     # Web Application Screens & Client Assets
-│   ├── index.html                # Entry point router (redirects to landing or dashboard)
-│   ├── landing.html              # Marketing homepage & product overview
-│   ├── login.html                # JWT sign-in form with 3D animation style
-│   ├── register.html             # User registration with password confirmation
-│   ├── dashboard.html            # Main developer dashboard with real-time stats & KPIs
-│   ├── editor.html               # Collaborative Java IDE with Monaco & Room Chat
-│   ├── rooms.html                # Coding room creation and session listings
-│   ├── projectmanagement.html    # Full project management & collaborator permissions
-│   ├── shared-projects.html      # Projects shared with current user
-│   ├── version-history.html      # Visual diff (Split/Unified) & snapshot rollback
-│   ├── java-lab.html             # Interactive University Syllabus Lab (Units 1-5)
-│   ├── profile.html              # Developer profile, avatar, and role settings
-│   ├── notifications.html        # Real-time alerts and room invitations
-│   ├── assets/                   # Static SVG avatars and standalone JavaFX app
-│   │   ├── default-avatar.svg
-│   │   └── StandaloneStudentFxApp.java
-│   └── js/
-│       ├── api.js                # Complete REST API client & AuthManager
-│       └── collab.js             # WebSocket multiplayer sync & live cursors
+├── frontend/                         # Web pages, styles, fonts, and client JS
+│   ├── index.html                    # Entry router
+│   ├── landing.html                  # Product overview page
+│   ├── login.html                    # Animated mascot login page
+│   ├── register.html                 # Animated mascot registration page
+│   ├── forgot-password.html          # Animated 3-step SMTP OTP password reset
+│   ├── dashboard.html                # Real-time workspace analytics & KPIs
+│   ├── editor.html                   # 7-language Monaco IDE, Explorer, Run Configs & Room Chat
+│   ├── chat.html                     # Direct developer chat by @username
+│   ├── projects.html                 # Project creation (7 language templates) & gallery
+│   ├── projectmanagement.html        # Project configuration & member RBAC management
+│   ├── shared-projects.html          # Shared workspaces view
+│   ├── rooms.html                    # Coding room creation, codes & invite links
+│   ├── version-history.html          # LCS Split/Unified visual diff & snapshot rollback
+│   ├── profile.html                  # Developer profile & account settings
+│   ├── notifications.html            # Notifications & workspace invites
+│   ├── assets/
+│   │   ├── codesync-logo.svg         # Brand logo
+│   │   ├── default-avatar.svg        # Default profile avatar
+│   │   ├── lang/                     # 7 language icons (java, cpp, c, python, csharp, go, rust)
+│   │   └── mascot-*.png              # Auth & OTP mascot artwork frames
+│   ├── css/                          # auth-experience.css, auth-tailwind.css, fonts.css
+│   ├── fonts/                        # Self-hosted Inter, JetBrains Mono & Material Symbols woff2
+│   └── js/                           # api.js (auto-refresh REST client), collab.js, auth-mascot.js
 │
-├── backend/                      # Spring Boot 3.3.5 Java Backend
-│   ├── mvnw.cmd / mvnw           # Maven wrappers
-│   ├── pom.xml                   # Maven dependencies (Java 21, Spring Boot, Flyway, JWT)
-│   └── src/main/java/com/codesync/
-│       ├── CodeSyncApplication.java
-│       ├── config/               # Security, Web, and WebSocket configurations
-│       ├── controller/           # REST Controllers (Auth, Project, File, Room, Exec, Version, Chat)
-│       ├── dto/                  # Data transfer objects & API validation schemas
-│       ├── execution/            # WandboxExecutionEngine, DockerExecutionEngine & SafeLocalExecutionEngine
-│       ├── model/                # JPA Entities (User, Project, ProjectFile, CodingRoom, etc.)
-│       ├── repository/           # Spring Data JPA repositories
-│       ├── security/             # JWT token provider & authentication filter
-│       ├── service/              # Core business services
-│       └── websocket/            # CollaborationWebSocketHandler
+├── backend/                          # Spring Boot 3.3.5 Backend
+│   ├── pom.xml                       # Dependencies (Spring Web, Security, MongoDB, Mail, WebSocket, JJWT)
+│   └── src/
+│       ├── main/java/com/codesync/
+│       │   ├── CodeSyncApplication.java
+│       │   ├── config/               # Security, Web, WebSocket & MongoDB sequence config
+│       │   ├── controller/           # Auth, Chat, Dashboard, DirectChat, Execution, File, Language, Notification, Project, Room, Version
+│       │   ├── dto/                  # Request/Response DTOs & ProjectRunConfiguration
+│       │   ├── exception/            # GlobalExceptionHandler
+│       │   ├── execution/            # Wandbox/Docker/Local engines & 7-language adapters
+│       │   ├── language/             # LanguageRegistry, LanguageDefinition & LanguageDetector
+│       │   ├── model/                # MongoDB documents (User, Project, ProjectFile, DirectMessage, etc.)
+│       │   ├── repository/           # Spring Data MongoDB repositories
+│       │   ├── security/             # JwtTokenProvider, JwtAuthenticationFilter, CustomUserDetailsService
+│       │   ├── service/              # Core services (Execution, Email, DirectChat, Dashboard, Version, etc.)
+│       │   └── websocket/            # CollaborationWebSocketHandler & DirectChatWebSocketHandler
+│       ├── main/resources/
+│       │   ├── application.yml       # Core configuration (loads optional application-secrets.yml)
+│       │   └── application-mongodb.yml
+│       └── test/java/com/codesync/   # JUnit 5 & MockMvc integration tests
 │
-└── scripts/                      # Automated Verification & Test Scripts
-    ├── test_phase10_full_simulation.py
-    ├── test_phase8_phase9.py
-    ├── test_phase7_execution.py
-    ├── test_phase5_phase6_websocket.py
-    ├── test_phase3_phase4.py
-    └── verify_frontend_links.py
+├── project_report/                   # Academic project documentation
+├── design/                           # Stitch UI reference screens & design notes
+└── scripts/                          # End-to-end multi-language & integration verification scripts
 ```
 
 ---
 
-## ⚡ Quick Start & Execution Guide
+## Quick Start & Configuration
 
 ### 1. Prerequisites
-- **Java**: OpenJDK 21 LTS or compatible JDK (e.g. Amazon Corretto 21)
-- **Python**: Python 3.10+ (for running the automated test suite)
-- **Database**: Embedded H2 is pre-configured and runs automatically out-of-the-box. Optional: MySQL 8.0+.
+- **Java**: OpenJDK 21 LTS (or newer JDK 21+)
+- **MongoDB**: Local MongoDB (`mongodb://localhost:27017/codesync_db`) or MongoDB Atlas connection string
+- **Optional**: Gmail App Password for `/forgot-password` OTP email delivery; Internet access for Wandbox Cloud compilation
 
-### 2. Launch the Backend Server
-Open a terminal in the `backend/` directory:
+### 2. Configure Secrets Locally
+`application.yml` reads `MONGODB_URI`, `MAIL_USERNAME`, and `MAIL_PASSWORD` from environment variables or an optional gitignored `backend/src/main/resources/application-secrets.yml` file:
 
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
+```yaml
+spring:
+  data:
+    mongodb:
+      uri: mongodb+srv://<user>:<password>@<cluster>/codesync_db?retryWrites=true&w=majority
+  mail:
+    username: your-email@gmail.com
+    password: your-16-char-app-password
 ```
 
-The Spring Boot backend will start on **port 8080**:
-- Web & REST API: `http://localhost:8080/`
-- WebSocket Collaboration Endpoint: `ws://localhost:8080/ws/collaboration`
-- Database Console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/codesync_db`, User: `sa`, Password: empty)
+*(Never commit `application-secrets.yml` or `.env` files — both are ignored by `.gitignore`.)*
 
-### 3. Open the Frontend Application
-Because Spring Boot serves the `frontend/` directory directly, you can access the full IDE in any modern browser:
-- **Landing Page**: [http://localhost:8080/landing.html](http://localhost:8080/landing.html) (or `http://localhost:8080/`)
-- **Dashboard**: [http://localhost:8080/dashboard.html](http://localhost:8080/dashboard.html)
-- **Collaborative IDE**: [http://localhost:8080/editor.html](http://localhost:8080/editor.html)
-- **Coding Rooms**: [http://localhost:8080/rooms.html](http://localhost:8080/rooms.html)
-- **Version History & Diff**: [http://localhost:8080/version-history.html](http://localhost:8080/version-history.html)
-- **Java Concepts Lab**: [http://localhost:8080/java-lab.html](http://localhost:8080/java-lab.html)
+### 3. Run Tests & Start the Server
+From the repository root:
 
-*(Note: You can also serve `frontend/` using Live Server or `python -m http.server 3000`; CORS is enabled for all localhost ports.)*
+```powershell
+# Run JUnit 5 + MockMvc test suite
+cd backend
+.\mvnw.cmd test
 
----
+# Package executable JAR and launch from repository root
+.\mvnw.cmd package -DskipTests
+cd ..
+java -jar backend/target/codesync-backend-1.0.0-SNAPSHOT.jar
+```
 
-## 🔑 Pre-Seeded Developer Accounts
-
-The database is initialized with three active developers and a sample `StudentManagement` project:
-
-| Username | Password | Full Name | Default Role |
-| :--- | :--- | :--- | :--- |
-| `nikhil` | `password123` | Nikhil Hanumantu | **OWNER** / Lead Architect |
-| `rahul` | `password123` | Rahul Sharma | **EDITOR** / Java Developer |
-| `kiran` | `password123` | Kiran Patel | **VIEWER** / Code Reviewer |
+The server starts on **`http://localhost:8080`** and serves both REST/WebSocket APIs and the `frontend/` web app.
 
 ---
 
-## 📡 REST API Reference
+## Pre-Seeded Demo Accounts
+
+When starting on an empty database, `CodeSyncApplication` seeds demo accounts and an initial `StudentManagement` workspace:
+
+| Username | Password | Role |
+| :--- | :--- | :--- |
+| `nikhil` | `password123` | `OWNER` |
+| `rahul` | `password123` | `EDITOR` |
+| `kiran` | `password123` | `VIEWER` |
+
+---
+
+## REST & WebSocket Endpoints
 
 ### Authentication (`/api/auth`)
-- `POST /api/auth/register` – Register new developer account
-- `POST /api/auth/login` – Authenticate with `usernameOrEmail` and receive JWT bearer token
-- `GET /api/auth/me` – Fetch current authenticated user summary
+- `POST /api/auth/register` – Register a new developer account (assigned `Role.EDITOR`)
+- `POST /api/auth/login` – Authenticate and obtain short-lived `ACCESS` + `REFRESH` JWT tokens
+- `POST /api/auth/refresh` – Exchange a valid `REFRESH` token for a fresh token pair
+- `GET /api/auth/me` – Fetch current authenticated user profile
+- `POST /api/auth/forgot-password` – Email a 6-digit OTP reset code via SMTP
+- `POST /api/auth/verify-otp` – Verify OTP validity before reset
+- `POST /api/auth/reset-password` – Reset password and dispatch confirmation email
 
-### Projects (`/api/projects`)
-- `GET /api/projects` – List accessible projects
-- `POST /api/projects` – Create project repository (auto-initializes `Main.java`, `pom.xml`, etc.)
-- `GET /api/projects/{id}` – Get project metadata & member list
-- `PUT /api/projects/{id}` – Update title, description, or visibility
-- `DELETE /api/projects/{id}` – Delete project
-- `POST /api/projects/{id}/collaborators` – Add collaborator with role (`OWNER`, `EDITOR`, `VIEWER`)
-- `DELETE /api/projects/{id}/collaborators/{userId}` – Remove collaborator
-- `POST /api/projects/{id}/archive` – Archive project
-- `POST /api/projects/{id}/restore` – Restore archived project
-
-### File Management (`/api/files`)
-- `GET /api/files/project/{projectId}` – Fetch project file tree hierarchy
-- `POST /api/files/project/{projectId}` – Create new file or directory
-- `PUT /api/files/{id}` – Save file content updates
-- `POST /api/files/project/{projectId}/save` – Save or update file by path
-- `DELETE /api/files/{id}` – Delete file or directory
-
-### Coding Rooms (`/api/rooms`)
-- `GET /api/rooms` – List active collaborative coding rooms
-- `POST /api/rooms` – Create room bound to a project
-- `GET /api/rooms/{code}` – Lookup room details & member roster
-- `GET /api/rooms/join/{token}` – Lookup room by shareable invite token
-- `POST /api/rooms/{code}/join` – Join room session
+### Workspaces, Files & Versions (`/api/projects`, `/api/files`, `/api/versions`, `/api/languages`)
+- `GET /api/languages` – List supported languages, extensions, Monaco IDs, and sandbox mappings
+- `GET/POST/PUT/DELETE /api/projects` – Manage projects (with starter templates for all 7 languages) & collaborators
+- `GET/POST/PUT/DELETE /api/files/...` – Manage project file trees, save updates, and rename paths
+- `POST /api/versions/snapshot`, `GET /api/versions/file/{fileId}`, `GET /api/versions/file/{fileId}/compare`, `POST /api/versions/{versionId}/restore` – Snapshots, LCS diffs, and rollback
 
 ### Sandbox Execution (`/api/execution`)
-- `POST /api/execution/run` – Compile and run Java code in isolated runner (Docker / Safe Local Sandbox)
-- `GET /api/execution/{id}` – Poll execution job status, stdout, stderr, and exit code
-- `POST /api/execution/{id}/cancel` – Cancel execution job via SIGKILL (exit code 137)
-- `GET /api/execution/project/{projectId}` – Fetch recent execution history for project
+- `POST /api/execution/run` – Synchronous multi-file compile & run (auto-detects language from `entryFile` or explicit `language`)
+- `POST /api/execution/run-async` – Start asynchronous execution and receive `jobId` immediately
+- `GET /api/execution/{id}` & `GET /api/execution/project/{projectId}` – Poll job status or inspect project execution history
+- `POST /api/execution/{id}/cancel` – Abort active execution job
+- `GET/POST/DELETE /api/execution/configs/{projectId}` – Load, save, or delete `.codesync/launch.json` run configurations
 
-### Version History & Diff (`/api/versions`)
-- `POST /api/versions/snapshot` – Record a new commit snapshot with commit message
-- `GET /api/versions/file/{fileId}` – Retrieve version timeline descending
-- `GET /api/versions/file/{fileId}/compare?oldVersion=X&newVersion=Y` – LCS diff comparison
-- `POST /api/versions/{versionId}/restore` – Restore file to previous version
+### Rooms, Direct Messaging & Dashboard (`/api/rooms`, `/api/chat`, `/api/direct-chat`, `/api/dashboard`, `/api/notifications`)
+- `GET /api/dashboard` – Real-time workspace KPIs, file/storage stats, room online counts, and recent accessible activity
+- `GET/POST /api/rooms/...` – Create rooms, look up by code/invite token, and join coding sessions
+- `GET/POST /api/chat/room/{roomCode}` – Room chat history and posting
+- `GET /api/direct-chat/users`, `GET /api/direct-chat/conversations`, `GET /api/direct-chat/messages/{peerUsername}`, `POST /api/direct-chat/messages`, `POST /api/direct-chat/messages/{peerId}/read` – Direct 1-on-1 developer messaging
 
-### Room Chat (`/api/chat`)
-- `GET /api/chat/room/{roomCode}` – Fetch last 50 chat messages in room
-- `POST /api/chat/room/{roomCode}` – Post real-time chat message or code snippet
-
----
-
-## 🔌 WebSocket Collaboration Protocol (`/ws/collaboration`)
-
-Connect with URL: `ws://localhost:8080/ws/collaboration?token=<JWT_TOKEN>&room=<ROOM_CODE>`
-
-### Supported Packet Types:
-- `JOIN_ROOM`: Broadcasts `USER_JOINED` to all members in the room with avatar, username, and assigned cursor color.
-- `CURSOR_UPDATE`: Transmits real-time line and column coordinates (`cursorLine`, `cursorCol`, `filePath`).
-- `SYNC_UPDATE`: Synchronizes live document text buffer changes across all connected editors.
-- `CHAT_MESSAGE`: Relays chat messages and durably stores them to the MySQL `chat_messages` table.
-- `USER_LEFT`: Notifies members when a collaborator disconnects.
+### WebSockets
+- `ws://localhost:8080/ws/collaboration?token=<ACCESS_JWT>&room=<ROOM_CODE>` – Authenticated room editing (`JOIN_ROOM`, `CURSOR_UPDATE`, `SYNC_UPDATE`, `CHAT_MESSAGE`, `USER_LEFT`)
+- `ws://localhost:8080/ws/direct-chat?token=<ACCESS_JWT>` – Real-time direct chat events
 
 ---
 
-## 🧪 Comprehensive Automated Test Suite
+## Automated Tests
 
-Run the full end-to-end multi-user integration test suite:
-
-```powershell
-# 1. Full Multi-User Simulation (3 simultaneous developers, cursor, chat, diff, execution)
-py scripts/test_phase10_full_simulation.py
-
-# 2. Phase 8 & Phase 9 Test (Version history, diff, room chat, Units 1-5 sandbox execution)
-py scripts/test_phase8_phase9.py
-
-# 3. Phase 7 Test (Isolated execution, stdin piping, compiler errors, timeouts, SIGKILL cancel)
-py scripts/test_phase7_execution.py
-
-# 4. Phase 5 & 6 Test (Monaco IDE, file CRUD, WebSocket collaboration)
-py scripts/test_phase5_phase6_websocket.py
-
-# 5. Phase 3 & 4 Test (Project CRUD, rooms, memberships, invitations)
-py scripts/test_phase3_phase4.py
-```
-
-All 5 test suites pass with **100% success**.
-
----
-
-## 🛡️ Security Guarantees
-
-1. **JVM Sandbox Isolation**: Untrusted student/developer code is *never* loaded or executed inside the Spring Boot JVM. Execution takes place exclusively inside isolated child processes with `-Xmx256m` memory caps or Docker containers with `--network none`.
-2. **Execution Timeouts & Force Kill**: Processes exceeding 15 seconds are automatically terminated via OS `destroyForcibly()` (SIGKILL).
-3. **Stateless JWT Security**: Passwords hashed with BCrypt (10 salt rounds); token expiration verified on every protected endpoint and WebSocket connection.
-4. **Input Sanitization**: ProcessBuilder environment variables are completely cleared to prevent leaking host secrets or configuration.
+- **Backend JUnit 5 Suite** (`backend/src/test/java/com/codesync/`):
+  - `AuthServiceTest`
+  - `ForgotPasswordAndMailTest`
+  - `DirectChatTest`
+  - `MultiLanguageExecutionTest`
+  - `SecurityHardeningAndVersioningTest`
+  - `ExecutionServiceTest`
+- **Multi-Language End-to-End Verification Script**:
+  ```powershell
+  py scripts/test_multilanguage_ide.py
+  ```
