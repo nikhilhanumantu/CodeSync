@@ -161,8 +161,15 @@ async function apiRequest(endpoint, options = {}, _retried = false) {
             return null;
         }
 
-        const data = await response.json();
-        return data;
+        const rawBody = await response.text();
+        if (!rawBody) {
+            return response.ok ? { success: true, data: null } : { success: false, message: `HTTP ${response.status}` };
+        }
+        try {
+            return JSON.parse(rawBody);
+        } catch {
+            return { success: false, message: rawBody.trim() || `HTTP ${response.status}` };
+        }
     } catch (err) {
         console.error(`API Error on ${endpoint}:`, err);
         return { success: false, message: err.message };

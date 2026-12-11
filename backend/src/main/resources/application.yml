@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
   servlet:
     context-path: /
 
@@ -52,4 +52,6 @@ codesync:
       - "http://localhost:8080"
       - "http://127.0.0.1:8080"
       - "http://localhost:63342"
+      - "https://*.up.railway.app"
+      - "https://*.vercel.app"
       - "null" # For opening HTML files directly from file:/// in browser
