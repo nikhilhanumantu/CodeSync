@@ -118,6 +118,26 @@
         body.style.overflow = '';
       }
     });
+
+    // Global header search shortcut (Cmd/Ctrl+K) + Enter navigation
+    const headerSearch = header.querySelector('input[placeholder*="Search"]');
+    if (headerSearch) {
+      headerSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const q = headerSearch.value.trim();
+          if (q) {
+            window.location.href = `projectmanagement.html?q=${encodeURIComponent(q)}`;
+          }
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          headerSearch.focus();
+          headerSearch.select();
+        }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

@@ -1,6 +1,12 @@
 /**
  * CodeSync Client API Client & Auth Manager
  */
+window.escapeHtml = window.escapeHtml || function(str) {
+    return String(str ?? '').replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+};
+
 const isLocalEnv = window.location.origin.includes('localhost') || 
                    window.location.origin.includes('127.0.0.1') || 
                    window.location.protocol === 'file:' || 

@@ -407,8 +407,8 @@
     }
 
     // Enforce authentication per tab
-    if (!AuthManager.isAuthenticated()) {
-      window.location.href = 'login.html?redirect=dashboard.html';
+    if (!(await AuthManager.ensureValidSession())) {
+      /* ensureValidSession handles refresh & redirect */
       return;
     }
 

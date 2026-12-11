@@ -434,7 +434,7 @@
 <script src="js/api.js"></script>
 <script src="js/mobile-nav.js"></script>
 <script>
-  let allProjects = [];
+  function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, function(m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); } let allProjects = [];
   let currentFilter = 'all';
   let viewMode = 'grid';
   let currentCollabProjectId = null;
@@ -551,8 +551,8 @@
           <div class="flex items-center gap-space-sm min-w-0">
             <img src="${c.avatarUrl || 'assets/default-avatar.svg'}" class="w-8 h-8 rounded-full object-cover shrink-0"/>
             <div class="min-w-0">
-              <p class="font-label-md text-label-md font-semibold text-on-surface truncate">${c.fullName || c.username}</p>
-              <p class="font-body-sm text-body-sm text-on-surface-variant truncate text-[11px]">${c.email || c.username}</p>
+              <p class="font-label-md text-label-md font-semibold text-on-surface truncate">${escapeHtml(c.fullName || c.username)}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant truncate text-[11px]">${escapeHtml(c.email || c.username)}</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -728,7 +728,7 @@
             <span class="material-symbols-outlined text-[32px]">folder_off</span>
           </div>
           <h3 class="font-headline-md text-headline-md font-bold text-on-surface">No Projects Found</h3>
-          <p class="font-body-md text-body-md text-on-surface-variant mt-1 max-w-sm">No Java projects match your query. Create a new one or clear search filters.</p>
+          <p class="font-body-md text-body-md text-on-surface-variant mt-1 max-w-sm">No workspaces match your current filter or search query.</p>
           <button onclick="openModal()" class="mt-5 flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-md hover:brightness-105 active:scale-95 transition-all cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">add</span>
             <span>Create New Project</span>
@@ -747,11 +747,11 @@
             </div>
             <div class="min-w-0">
               <div class="flex items-center gap-space-xs flex-wrap">
-                <a href="editor.html?project=${p.id}" class="font-headline-md text-headline-md font-bold text-on-surface hover:text-primary transition-colors truncate">${p.name}</a>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${p.visibility || 'PRIVATE'}</span>
+                <a href="editor.html?project=${Number(p.id)}" class="font-headline-md text-headline-md font-bold text-on-surface hover:text-primary transition-colors truncate">${escapeHtml(p.name)}</a>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
                 ${p.isArchived ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Archived</span>' : ''}
               </div>
-              <p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5 max-w-md">${p.description || 'Java 21 cloud project'}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5 max-w-md">${escapeHtml(p.description || 'Multi-language collaborative workspace')}</p>
             </div>
           </div>
           <div class="flex items-center gap-space-sm self-end sm:self-auto shrink-0 flex-wrap">
@@ -786,20 +786,20 @@
                   <span class="material-symbols-outlined text-[24px]">terminal</span>
                 </div>
                 <div class="flex flex-col">
-                  <span class="font-badge-cursor text-badge-cursor uppercase tracking-wider text-primary font-bold">Java 21 LTS</span>
-                  <a href="editor.html?project=${p.id}" class="font-headline-md text-headline-md font-bold text-on-surface group-hover:text-primary transition-colors line-clamp-1">${p.name}</a>
+                  <span class="font-badge-cursor text-badge-cursor uppercase tracking-wider text-primary font-bold">${escapeHtml(p.primaryLanguage || 'Multi-Language')}</span>
+                  <a href="editor.html?project=${Number(p.id)}" class="font-headline-md text-headline-md font-bold text-on-surface group-hover:text-primary transition-colors line-clamp-1">${escapeHtml(p.name)}</a>
                 </div>
               </div>
               <div class="flex items-center gap-1">
-                <span class="px-2.5 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${p.visibility || 'PRIVATE'}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
                 ${p.isArchived ? '<span class="px-2 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold bg-amber-100 text-amber-800">Archived</span>' : ''}
               </div>
             </div>
-            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 leading-relaxed">${p.description || 'Collaborative Java workspace with Maven and Corretto 21.'}</p>
+            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 leading-relaxed">${escapeHtml(p.description || 'Collaborative multi-language workspace with real-time CRDT sync.')}</p>
             <div class="flex items-center justify-between pt-1">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-code-terminal text-[11px] flex items-center gap-1">
-                  <span class="material-symbols-outlined text-[14px]">fork_right</span> ${p.defaultBranch || 'main'}
+                  <span class="material-symbols-outlined text-[14px]">fork_right</span> ${escapeHtml(p.defaultBranch || 'main')}
                 </span>
                 <button onclick="openCollabModal(${p.id})" title="Manage Collaborators" class="px-2 py-0.5 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-sm text-[11px] flex items-center gap-1 cursor-pointer transition-colors">
                   <span class="material-symbols-outlined text-[14px]">group</span> ${p.memberCount || 1} peer${(p.memberCount || 1) > 1 ? 's' : ''}
@@ -830,7 +830,7 @@
     }
   }
 
-  async function loadProjects() {
+  async function loadProjects() { const ok = await AuthManager.ensureValidSession(); if (!ok) return;
     try {
       const user = AuthManager.getUser();
       if (user) {
@@ -928,7 +928,7 @@
       try {
         const res = await CodeSyncAPI.deleteProject(id);
         if (res && res.success) {
-          allProjects = allProjects.filter(p => p.id !== id);
+          await loadProjects(); // Reload list & update counts cleanly
           renderProjects();
         } else {
           alert(res?.message || 'Failed to delete project');
@@ -948,7 +948,7 @@
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'new') {
+    const fParam = (urlParams.get('filter') || '').toLowerCase(); if (fParam === 'trash' || fParam === 'archived') { applyFilter('archived'); } else if (fParam === 'shared') { applyFilter('shared'); } if (urlParams.get('action') === 'new') {
       setTimeout(openModal, 200);
     }
     const query = urlParams.get('q');

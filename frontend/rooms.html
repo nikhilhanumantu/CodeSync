@@ -25,7 +25,7 @@
 </div>
 <div>
 <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Create Coding Room</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Spin up an instant collaborative Java environment</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Launch an instant multi-language collaborative workspace</p>
 </div>
 </div>
 <button class="h-8 w-8 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-high hover:text-on-surface transition-colors" id="close-modal-btn" type="button">
@@ -36,16 +36,16 @@
 <form class="flex flex-col gap-space-md" id="create-room-form" onsubmit="event.preventDefault();">
 <div class="flex flex-col gap-space-2xs">
 <label class="font-label-md text-label-md text-on-surface">Room Name</label>
-<input id="modal-room-name" class="w-full px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-md text-body-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="e.g. Distributed Cache Design" type="text" value="Java Team Room"/>
+<input id="modal-room-name" class="w-full px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-md text-body-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="e.g. Sprint Pair Session" type="text" value="Workspace Studio"/>
 </div>
 <div class="flex flex-col gap-space-2xs">
-<label class="font-label-md text-label-md text-on-surface">Associated Java Project</label>
+<label class="font-label-md text-label-md text-on-surface">Associated Project</label>
 <div class="relative">
 <select id="modal-project-select" class="w-full appearance-none px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer pr-10">
-<option value="student">StudentManagement (Spring Boot 3.2)</option>
-<option value="library">LibrarySystem (Java 21 Maven)</option>
-<option value="exam">OnlineExam (JavaFX + Core)</option>
-<option value="leetcode">JavaLeetCode (JDK 21 LTS)</option>
+<option value="">Loading projects...</option>
+
+
+
 </select>
 <span class="material-symbols-outlined absolute right-space-md top-1/2 -translate-y-1/2 text-outline pointer-events-none text-[20px]">expand_more</span>
 </div>
@@ -89,6 +89,39 @@
 </form>
 </div>
 </div>
+<!-- Join by Code / Invite Modal -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/40 backdrop-blur-sm p-space-md transition-all duration-300" id="join-room-modal">
+<div class="bg-surface-container-lowest rounded-2xl w-full max-w-md p-space-xl shadow-2xl flex flex-col gap-space-md relative">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="h-10 w-10 rounded-xl bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">vpn_key</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md font-bold text-on-surface">Join Room by Code or Invite</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Paste an 8-char room code or full invite URL</p>
+</div>
+</div>
+<button class="h-8 w-8 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-high hover:text-on-surface transition-colors" id="close-join-modal-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<form class="flex flex-col gap-space-md" id="join-room-form" onsubmit="event.preventDefault();">
+<div class="flex flex-col gap-space-2xs">
+<label class="font-label-md text-label-md text-on-surface">Room Code or Invite Link</label>
+<input id="join-code-input" class="w-full px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-mono text-body-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="e.g. XS4TBX9X or https://.../editor.html?invite=..." type="text"/>
+<p id="join-code-error" class="hidden text-xs text-error font-medium mt-1"></p>
+</div>
+<div class="flex items-center justify-end gap-space-sm pt-space-xs">
+<button class="px-space-md py-space-xs rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high transition-colors" id="cancel-join-modal-btn" type="button">Cancel</button>
+<button class="flex items-center gap-space-xs px-space-xl py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" id="confirm-join-btn" type="submit">
+<span class="material-symbols-outlined text-[18px]">login</span>
+<span>Join IDE</span>
+</button>
+</div>
+</form>
+</div>
+</div>
 <!-- Main Content Wrap -->
 <div class="px-space-xl py-space-lg flex flex-col gap-space-xl max-w-7xl mx-auto w-full">
 <!-- Header Section -->
@@ -103,7 +136,7 @@
 </div>
 <!-- Action Button matching styleguide -->
 <div class="flex items-center gap-space-sm">
-<button class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" id="open-create-room-btn" type="button">
+<button class="flex items-center gap-space-xs px-space-lg py-space-sm rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shadow-sm transition-all cursor-pointer border border-outline-variant/20" id="open-join-room-btn" type="button"><span class="material-symbols-outlined text-[20px] text-primary">vpn_key</span><span>Join by Code</span></button><button class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" id="open-create-room-btn" type="button">
 <span class="material-symbols-outlined text-[20px]">add</span>
 <span>Create Room</span>
 </button>
@@ -114,7 +147,7 @@
 <!-- Search Input -->
 <div class="relative flex-1 max-w-lg">
 <span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">search</span>
-<input class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_8px_-2px_rgba(23,21,45,0.06)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" id="room-search-input" placeholder="Search rooms by name, project, or member..." type="text"/>
+<input class="w-full pl-10 pr-space-xl py-space-sm rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_8px_-2px_rgba(23,21,45,0.06)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" id="room-search-input" placeholder="Search rooms by code, name, project, or host..." type="text"/>
 </div>
 <!-- Filter Pills -->
 <div class="flex items-center gap-space-xs overflow-x-auto pb-1 lg:pb-0">
@@ -122,7 +155,7 @@
           All Rooms
         </button>
 <button class="filter-btn px-space-md py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="active" type="button">
-          Active Now (4)
+          Active Now (<span id="active-rooms-count">0</span>)
         </button>
 <button class="filter-btn px-space-md py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-all whitespace-nowrap" data-filter="mine" type="button">
           My Rooms
@@ -139,7 +172,7 @@
 <span class="material-symbols-outlined text-[22px]">hub</span>
 </div>
 <div>
-<p id="stat-live-rooms" class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">1</p>
+<p id="stat-live-rooms" class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">0</p>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Live Rooms</p>
 </div>
 </div>
@@ -148,7 +181,7 @@
 <span class="material-symbols-outlined text-[22px]">sensors</span>
 </div>
 <div>
-<p id="stat-online-engineers" class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">3</p>
+<p id="stat-online-engineers" class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">1</p>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Engineers Online</p>
 </div>
 </div>
@@ -157,8 +190,8 @@
 <span class="material-symbols-outlined text-[22px]">sync</span>
 </div>
 <div>
-<p class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">12ms</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Avg CRDT Latency</p>
+<p class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">Yjs CRDT</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Live Sync Engine</p>
 </div>
 </div>
 <div class="bg-surface-container-lowest p-space-md rounded-2xl shadow-[0_2px_8px_-2px_rgba(23,21,45,0.04)] flex items-center gap-space-md">
@@ -166,190 +199,13 @@
 <span class="material-symbols-outlined text-[22px]">terminal</span>
 </div>
 <div>
-<p class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">Java 21</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant">OpenJDK Runtime</p>
+<p class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">7 Languages</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Multi-Runtime Sandbox</p>
 </div>
 </div>
 </div>
-<!-- Coding Room Cards (Reference Image Replica Layout) -->
-<div class="flex flex-col gap-space-md" id="room-list-container">
-<!-- Card 1: Java Team Room -->
-<div class="room-card bg-surface-container-lowest rounded-2xl p-space-lg shadow-[0_2px_12px_-3px_rgba(23,21,45,0.05)] hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.12)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-<div class="flex items-start md:items-center gap-space-md min-w-0 flex-1">
-<!-- Room Icon Badge -->
-<div class="h-12 w-12 rounded-xl bg-surface-container flex items-center justify-center text-primary flex-shrink-0 shadow-sm">
-<span class="material-symbols-outlined text-[28px]">code</span>
-</div>
-<!-- Room Details -->
-<div class="flex flex-col min-w-0">
-<div class="flex items-center gap-space-sm flex-wrap">
-<h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">Java Team Room</h2>
-<!-- Status Badge: 3 Online -->
-<span class="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-label-sm text-label-sm">
-<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-<span>3 Online</span>
-</span>
-<span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant">main branch</span>
-</div>
-<div class="flex items-center gap-space-xs mt-1 text-on-surface-variant">
-<span class="font-body-sm text-body-sm">Project:</span>
-<span class="font-code-inline text-code-inline text-primary font-medium">StudentManagement</span>
-<span class="text-outline-variant">•</span>
-<span class="font-body-sm text-body-sm">Active file:</span>
-<span class="font-code-inline text-code-inline text-on-surface">Main.java:8</span>
-</div>
-</div>
-</div>
-<!-- Right Side: Members Stack + Join Action Button -->
-<div class="flex items-center justify-between md:justify-end gap-space-lg pt-space-xs md:pt-0 border-t md:border-0 border-surface-container">
-<!-- Member Avatar Overlap Stack -->
-<div class="flex items-center">
-<div class="flex -space-x-2.5 overflow-hidden p-0.5">
-<img alt="Nikhil" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Close-up headshot of young smiling male software developer Nikhil wearing headset with purple ambient coding monitor glow" src="assets/default-avatar.svg" title="Nikhil (Host)"/>
-<img alt="Rahul" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Headshot of software engineer Rahul in modern tech office with soft violet lighting" src="assets/default-avatar.svg" title="Rahul"/>
-<img alt="Kiran" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait of young woman coder Kiran with glasses in tech workshop environment" src="assets/default-avatar.svg" title="Kiran"/>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant ml-2 hidden sm:inline">Nikhil, Rahul, Kiran</span>
-</div>
-<!-- Action: Join Button (purple outlined pill, hover fill) -->
-<a href="editor.html" class="inline-block"><button class="join-room-trigger px-space-xl py-space-xs rounded-xl bg-surface-container-low text-primary hover:bg-primary-container hover:text-on-primary font-label-md text-label-md transition-all active:scale-[0.97] shadow-sm flex items-center gap-space-2xs" type="button">
-<span>Join</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button></a>
-</div>
-</div>
-<!-- Card 2: LibrarySystem Room -->
-<div class="room-card bg-surface-container-lowest rounded-2xl p-space-lg shadow-[0_2px_12px_-3px_rgba(23,21,45,0.05)] hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.12)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-<div class="flex items-start md:items-center gap-space-md min-w-0 flex-1">
-<!-- Room Icon Badge -->
-<div class="h-12 w-12 rounded-xl bg-tertiary-fixed flex items-center justify-center text-tertiary flex-shrink-0 shadow-sm">
-<span class="material-symbols-outlined text-[28px]">local_library</span>
-</div>
-<!-- Room Details -->
-<div class="flex flex-col min-w-0">
-<div class="flex items-center gap-space-sm flex-wrap">
-<h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">LibrarySystem Room</h2>
-<!-- Status Badge: 2 Online -->
-<span class="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-label-sm text-label-sm">
-<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-<span>2 Online</span>
-</span>
-<span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant">feature/catalog</span>
-</div>
-<div class="flex items-center gap-space-xs mt-1 text-on-surface-variant">
-<span class="font-body-sm text-body-sm">Project:</span>
-<span class="font-code-inline text-code-inline text-tertiary font-medium">LibrarySystem</span>
-<span class="text-outline-variant">•</span>
-<span class="font-body-sm text-body-sm">Active file:</span>
-<span class="font-code-inline text-code-inline text-on-surface">BookRepository.java:42</span>
-</div>
-</div>
-</div>
-<!-- Right Side: Members Stack + Join Action Button -->
-<div class="flex items-center justify-between md:justify-end gap-space-lg pt-space-xs md:pt-0 border-t md:border-0 border-surface-container">
-<div class="flex items-center">
-<div class="flex -space-x-2.5 overflow-hidden p-0.5">
-<img alt="Nikhil" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait photo of Nikhil tech lead in casual black hoodie against clean purple studio backdrop" src="assets/default-avatar.svg" title="Nikhil"/>
-<img alt="Priya" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait photo of female software designer Priya with smiling expression in high tech studio" src="assets/default-avatar.svg" title="Priya"/>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant ml-2 hidden sm:inline">Nikhil, Priya</span>
-</div>
-<a href="editor.html" class="inline-block"><button class="join-room-trigger px-space-xl py-space-xs rounded-xl bg-surface-container-low text-primary hover:bg-primary-container hover:text-on-primary font-label-md text-label-md transition-all active:scale-[0.97] shadow-sm flex items-center gap-space-2xs" type="button">
-<span>Join</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button></a>
-</div>
-</div>
-<!-- Card 3: Exam Project Room -->
-<div class="room-card bg-surface-container-lowest rounded-2xl p-space-lg shadow-[0_2px_12px_-3px_rgba(23,21,45,0.05)] hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.12)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-<div class="flex items-start md:items-center gap-space-md min-w-0 flex-1">
-<!-- Room Icon Badge -->
-<div class="h-12 w-12 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary flex-shrink-0 shadow-sm">
-<span class="material-symbols-outlined text-[28px]">quiz</span>
-</div>
-<!-- Room Details -->
-<div class="flex flex-col min-w-0">
-<div class="flex items-center gap-space-sm flex-wrap">
-<h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">Exam Project Room</h2>
-<!-- Status Badge: 5 Online -->
-<span class="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-label-sm text-label-sm">
-<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-<span>5 Online</span>
-</span>
-<span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant">eval-pipeline</span>
-</div>
-<div class="flex items-center gap-space-xs mt-1 text-on-surface-variant">
-<span class="font-body-sm text-body-sm">Project:</span>
-<span class="font-code-inline text-code-inline text-secondary font-medium">OnlineExam</span>
-<span class="text-outline-variant">•</span>
-<span class="font-body-sm text-body-sm">Active file:</span>
-<span class="font-code-inline text-code-inline text-on-surface">GradingService.java:115</span>
-</div>
-</div>
-</div>
-<!-- Right Side: Members Stack with +2 Counter + Join Action Button -->
-<div class="flex items-center justify-between md:justify-end gap-space-lg pt-space-xs md:pt-0 border-t md:border-0 border-surface-container">
-<div class="flex items-center">
-<div class="flex -space-x-2.5 overflow-hidden p-0.5">
-<img alt="Marcus" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait headshot of software engineer Marcus looking forward with modern office illumination" src="assets/default-avatar.svg" title="Marcus"/>
-<img alt="Elena" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Headshot of frontend engineer Elena smiling in front of monitors" src="assets/default-avatar.svg" title="Elena"/>
-<img alt="Dev" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait of senior programmer Dev with modern clean spectacles in co-working space" src="assets/default-avatar.svg" title="Dev"/>
-<div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-high ring-2 ring-surface-container-lowest text-primary font-badge-cursor text-badge-cursor font-bold">
-                +2
-              </div>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant ml-2 hidden sm:inline">5 active peers</span>
-</div>
-<a href="editor.html" class="inline-block"><button class="join-room-trigger px-space-xl py-space-xs rounded-xl bg-surface-container-low text-primary hover:bg-primary-container hover:text-on-primary font-label-md text-label-md transition-all active:scale-[0.97] shadow-sm flex items-center gap-space-2xs" type="button">
-<span>Join</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button></a>
-</div>
-</div>
-<!-- Card 4: Algorithms & Data Structures Prep -->
-<div class="room-card bg-surface-container-lowest rounded-2xl p-space-lg shadow-[0_2px_12px_-3px_rgba(23,21,45,0.05)] hover:shadow-[0_8px_24px_-4px_rgba(113,56,245,0.12)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-<div class="flex items-start md:items-center gap-space-md min-w-0 flex-1">
-<!-- Room Icon Badge -->
-<div class="h-12 w-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary flex-shrink-0 shadow-sm">
-<span class="material-symbols-outlined text-[28px]">data_object</span>
-</div>
-<!-- Room Details -->
-<div class="flex flex-col min-w-0">
-<div class="flex items-center gap-space-sm flex-wrap">
-<h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">Algorithms &amp; Data Structures Prep</h2>
-<!-- Status Badge: 4 Online -->
-<span class="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-label-sm text-label-sm">
-<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-<span>4 Online</span>
-</span>
-<span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant">dynamic-prog</span>
-</div>
-<div class="flex items-center gap-space-xs mt-1 text-on-surface-variant">
-<span class="font-body-sm text-body-sm">Project:</span>
-<span class="font-code-inline text-code-inline text-primary font-medium">JavaLeetCode</span>
-<span class="text-outline-variant">•</span>
-<span class="font-body-sm text-body-sm">Active file:</span>
-<span class="font-code-inline text-code-inline text-on-surface">GraphTraversal.java:88</span>
-</div>
-</div>
-</div>
-<!-- Right Side: Members Stack + Join Action Button -->
-<div class="flex items-center justify-between md:justify-end gap-space-lg pt-space-xs md:pt-0 border-t md:border-0 border-surface-container">
-<div class="flex items-center">
-<div class="flex -space-x-2.5 overflow-hidden p-0.5">
-<img alt="Ananya" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait of college tech student Ananya in laptop room with bright lighting" src="assets/default-avatar.svg" title="Ananya"/>
-<img alt="Alex" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Portrait of young engineer Alex coding Java with modern dual monitors" src="assets/default-avatar.svg" title="Alex"/>
-<img alt="Sarah" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest object-cover" data-alt="Professional tech creator photo of Sarah smiling in minimalist bright room" src="assets/default-avatar.svg" title="Sarah"/>
-</div>
-<span class="font-body-sm text-body-sm text-on-surface-variant ml-2 hidden sm:inline">3 members coding</span>
-</div>
-<a href="editor.html" class="inline-block"><button class="join-room-trigger px-space-xl py-space-xs rounded-xl bg-surface-container-low text-primary hover:bg-primary-container hover:text-on-primary font-label-md text-label-md transition-all active:scale-[0.97] shadow-sm flex items-center gap-space-2xs" type="button">
-<span>Join</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button></a>
-</div>
-</div>
-</div>
+<!-- Coding Room Cards -->
+<div class="flex flex-col gap-space-md" id="room-list-container"></div>
 <!-- Live Multiplayer Presence Spotlight Section -->
 <div class="mt-space-md p-space-xl rounded-2xl bg-surface-container-low flex flex-col md:flex-row items-center justify-between gap-space-xl">
 <div class="flex flex-col gap-space-xs max-w-xl">
@@ -359,7 +215,7 @@
 </div>
 <h3 class="font-headline-lg text-headline-lg font-bold text-on-surface">Collaborate across time zones with synchronized ASTs</h3>
 <p class="font-body-md text-body-md text-on-surface-variant">
-          Every coding room runs on an isolated Wandbox sandboxed Java runtime. Cursors, terminals, and compile outputs stay synced with less than 20ms delta across distributed peers.
+          Every coding room supports isolated sandboxes for Java, C++, C, Python, C#, Go, and Rust. Cursors, Yjs CRDT edits, and live chat stay synchronized across peers in real time.
         </p>
 </div>
 <!-- Live Sync Ping Widget -->
@@ -387,11 +243,24 @@
 <script src="js/mobile-nav.js"></script>
 <script>
   (function() {
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
     const modal = document.getElementById('create-room-modal');
     const openBtn = document.getElementById('open-create-room-btn');
     const closeBtn = document.getElementById('close-modal-btn');
     const cancelBtn = document.getElementById('cancel-modal-btn');
     const confirmBtn = document.getElementById('confirm-create-btn');
+    const joinModal = document.getElementById('join-room-modal');
+    const openJoinBtn = document.getElementById('open-join-room-btn');
+    const closeJoinBtn = document.getElementById('close-join-modal-btn');
+    const cancelJoinBtn = document.getElementById('cancel-join-modal-btn');
+    const joinForm = document.getElementById('join-room-form');
+    const joinCodeInput = document.getElementById('join-code-input');
+    const joinCodeError = document.getElementById('join-code-error');
     const searchInput = document.getElementById('room-search-input');
     const filterButtons = document.querySelectorAll('.filter-btn');
     const roomListContainer = document.getElementById('room-list-container');
@@ -409,6 +278,58 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    function openJoinModal(prefill = '') {
+      if (joinCodeError) joinCodeError.classList.add('hidden');
+      if (joinCodeInput) joinCodeInput.value = prefill;
+      if (joinModal) joinModal.classList.remove('hidden');
+      if (joinCodeInput) setTimeout(() => joinCodeInput.focus(), 60);
+    }
+    window.openJoinModal = openJoinModal;
+
+    function closeJoinModal() {
+      if (joinModal) joinModal.classList.add('hidden');
+    }
+
+    async function submitJoinByCodeOrInvite(rawValue) {
+      const val = String(rawValue || '').trim();
+      if (!val) return;
+      if (joinCodeError) joinCodeError.classList.add('hidden');
+
+      let inviteTok = '';
+      let roomCodeVal = '';
+      if (val.includes('invite=')) {
+        try {
+          const parsedUrl = new URL(val, window.location.origin);
+          inviteTok = parsedUrl.searchParams.get('invite') || '';
+        } catch (e) {}
+      }
+      if (!inviteTok && val.length > 16 && /^[a-f0-9-]+$/i.test(val)) {
+        inviteTok = val;
+      } else if (!inviteTok) {
+        roomCodeVal = val.toUpperCase();
+      }
+
+      try {
+        const res = inviteTok
+          ? await CodeSyncAPI.joinRoomByInvite(inviteTok)
+          : await CodeSyncAPI.joinRoom(roomCodeVal);
+        if (res && res.success && res.data) {
+          window.location.href = `editor.html?room=${encodeURIComponent(res.data.roomCode)}&project=${encodeURIComponent(res.data.projectId || '')}`;
+          return;
+        }
+        const msg = (res && res.message) || 'Could not join room. Check the room code or ask the owner for an invite link.';
+        if (joinCodeError) {
+          joinCodeError.innerText = msg;
+          joinCodeError.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (joinCodeError) {
+          joinCodeError.innerText = err.message || 'Unable to join room.';
+          joinCodeError.classList.remove('hidden');
+        }
+      }
+    }
+
     if (openBtn) openBtn.addEventListener('click', openModal);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
@@ -417,18 +338,48 @@
         if (e.target === modal) closeModal();
       });
     }
+    if (openJoinBtn) openJoinBtn.addEventListener('click', () => openJoinModal(''));
+    if (closeJoinBtn) closeJoinBtn.addEventListener('click', closeJoinModal);
+    if (cancelJoinBtn) cancelJoinBtn.addEventListener('click', closeJoinModal);
+    if (joinModal) {
+      joinModal.addEventListener('click', (e) => {
+        if (e.target === joinModal) closeJoinModal();
+      });
+    }
+    if (joinForm) {
+      joinForm.addEventListener('submit', async () => {
+        const btn = document.getElementById('confirm-join-btn');
+        if (btn) btn.disabled = true;
+        try {
+          await submitJoinByCodeOrInvite(joinCodeInput ? joinCodeInput.value : '');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
 
     async function loadProjectsForModal() {
       if (!projectSelect) return;
       const res = await CodeSyncAPI.getProjects();
       if (res && res.data && res.data.length > 0) {
         projectSelect.innerHTML = res.data.map(p => `
-          <option value="${p.id}">${p.name} (Java 21)</option>
+          <option value="${Number(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.primaryLanguage || 'Workspace')})</option>
         `).join('');
       }
     }
 
     async function loadRooms() {
+      const ok = await AuthManager.ensureValidSession();
+      if (!ok) return;
+
+      const user = AuthManager.getUser();
+      if (user) {
+        const uTag = document.getElementById('header-username');
+        if (uTag) uTag.innerText = user.fullName ? user.fullName.split(' ')[0] : user.username;
+        const avatar = document.getElementById('header-avatar');
+        if (avatar && user.avatarUrl) avatar.src = user.avatarUrl;
+      }
+
       if (roomListContainer) {
         roomListContainer.innerHTML = [1, 2, 3].map(() => `
           <div class="skeleton-card bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm border border-outline-variant/10 animate-pulse flex flex-col md:flex-row md:items-center justify-between gap-space-md">
@@ -444,7 +395,6 @@
         `).join('');
       }
 
-      // Check URL query parameters for direct invite or join links
       const urlParams = new URLSearchParams(window.location.search);
       const inviteToken = urlParams.get('invite');
       const joinCode = urlParams.get('join');
@@ -453,7 +403,7 @@
         try {
           const joinRes = await CodeSyncAPI.joinRoomByInvite(inviteToken);
           if (joinRes && joinRes.data) {
-            window.location.href = `editor.html?room=${joinRes.data.roomCode}&project=${joinRes.data.projectId || 1}`;
+            window.location.href = `editor.html?room=${encodeURIComponent(joinRes.data.roomCode)}&project=${encodeURIComponent(joinRes.data.projectId || 1)}`;
             return;
           }
         } catch (e) {
@@ -463,7 +413,7 @@
         try {
           const joinRes = await CodeSyncAPI.joinRoom(joinCode);
           if (joinRes && joinRes.data) {
-            window.location.href = `editor.html?room=${joinCode}&project=${joinRes.data.projectId || 1}`;
+            window.location.href = `editor.html?room=${encodeURIComponent(joinCode)}&project=${encodeURIComponent(joinRes.data.projectId || 1)}`;
             return;
           }
         } catch (e) {
@@ -475,10 +425,12 @@
         const res = await CodeSyncAPI.getRooms();
         if (res && res.data) {
           allRooms = res.data;
-          
-          // Update live stat counters
+
+          const activeCount = allRooms.filter(r => Boolean(r.isActive)).length;
           const liveRoomsEl = document.getElementById('stat-live-rooms');
-          if (liveRoomsEl) liveRoomsEl.innerText = allRooms.length;
+          if (liveRoomsEl) liveRoomsEl.innerText = activeCount;
+          const activePillCountEl = document.getElementById('active-rooms-count');
+          if (activePillCountEl) activePillCountEl.innerText = activeCount;
 
           const onlineCount = allRooms.reduce((acc, r) => acc + (r.onlineMembersCount || (r.members ? r.members.length : 1)), 0);
           const onlineEl = document.getElementById('stat-online-engineers');
@@ -490,11 +442,14 @@
         }
       } catch (e) {
         console.warn('Rooms loading error:', e);
+        renderRooms();
       }
     }
 
     window.copyInviteLink = function(roomCode, inviteToken, btn) {
-      const inviteUrl = `${window.location.origin}/editor.html?room=${roomCode}&invite=${inviteToken}`;
+      const inviteUrl = inviteToken
+        ? `${window.location.origin}/editor.html?room=${encodeURIComponent(roomCode)}&invite=${encodeURIComponent(inviteToken)}`
+        : `${window.location.origin}/editor.html?room=${encodeURIComponent(roomCode)}`;
       navigator.clipboard.writeText(inviteUrl).then(() => {
         const originalHtml = btn.innerHTML;
         btn.innerHTML = `<span class="material-symbols-outlined text-[16px] text-emerald-600">check</span><span class="text-emerald-600 font-semibold">Copied!</span>`;
@@ -514,26 +469,42 @@
       const currentUser = AuthManager.getUser();
 
       let filtered = allRooms.filter(r => {
-        const matchesSearch = (r.name && r.name.toLowerCase().includes(search)) ||
+        const hostMatch = r.hostUser && (
+          (r.hostUser.username && r.hostUser.username.toLowerCase().includes(search)) ||
+          (r.hostUser.fullName && r.hostUser.fullName.toLowerCase().includes(search))
+        );
+        const matchesSearch = !search ||
+                              (r.name && r.name.toLowerCase().includes(search)) ||
                               (r.roomCode && r.roomCode.toLowerCase().includes(search)) ||
-                              (r.projectName && r.projectName.toLowerCase().includes(search));
+                              (r.projectName && r.projectName.toLowerCase().includes(search)) ||
+                              Boolean(hostMatch);
         if (currentFilter === 'active') {
-          return matchesSearch && r.isActive;
+          return matchesSearch && Boolean(r.isActive);
         } else if (currentFilter === 'mine' && currentUser) {
-          return matchesSearch && r.hostUser && r.hostUser.id === currentUser.id;
+          return matchesSearch && r.hostUser && Number(r.hostUser.id) === Number(currentUser.id);
+        } else if (currentFilter === 'archived') {
+          return matchesSearch && !Boolean(r.isActive);
         }
         return matchesSearch;
       });
 
       if (filtered.length === 0) {
+        const looksLikeCode = /^[A-Za-z0-9-]{4,16}$/.test(search);
         roomListContainer.innerHTML = `
-          <div class="py-16 text-center text-on-surface-variant text-sm bg-surface-container-lowest rounded-2xl border border-surface-container flex flex-col items-center gap-3">
+          <div class="py-16 text-center text-on-surface-variant text-sm bg-surface-container-lowest rounded-2xl border border-surface-container flex flex-col items-center gap-3 px-4">
             <span class="material-symbols-outlined text-outline text-[40px]">meeting_room</span>
             <p class="font-semibold text-on-surface">No coding rooms found</p>
-            <p class="text-xs text-on-surface-variant max-w-sm">Create a new coding room or adjust your search filter to find active rooms.</p>
-            <button onclick="openModal()" class="mt-2 px-space-lg py-2 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:brightness-105 active:scale-95 transition-all">
-              + Launch Coding Room
-            </button>
+            <p class="text-xs text-on-surface-variant max-w-sm">Create a new coding room, paste an invite link, or try joining with a shared room code.</p>
+            <div class="flex items-center justify-center gap-2 flex-wrap mt-2">
+              ${looksLikeCode ? `
+                <button type="button" onclick="openJoinModal('${escapeHtml(search.toUpperCase())}')" class="px-space-lg py-2 rounded-xl bg-surface-container-high text-primary font-label-md text-label-md hover:bg-primary hover:text-white transition-all cursor-pointer">
+                  Join Code "${escapeHtml(search.toUpperCase())}"
+                </button>
+              ` : ''}
+              <button type="button" onclick="openModal()" class="px-space-lg py-2 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer">
+                + Launch Coding Room
+              </button>
+            </div>
           </div>
         `;
         return;
@@ -550,22 +521,22 @@
               </div>
               <div class="flex flex-col min-w-0">
                 <div class="flex items-center gap-space-sm flex-wrap">
-                  <h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">${r.name}</h2>
+                  <h2 class="font-headline-md text-headline-md font-bold text-on-surface truncate">${escapeHtml(r.name)}</h2>
                   <span class="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-label-sm text-label-sm font-semibold">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>${onlineCount} Online</span>
+                    <span>${Number(onlineCount)} Online</span>
                   </span>
-                  <span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant font-mono font-semibold">${r.roomCode}</span>
+                  <span class="px-space-xs py-0.5 rounded bg-surface-container font-code-terminal text-code-terminal text-on-surface-variant font-mono font-semibold">${escapeHtml(r.roomCode)}</span>
                 </div>
                 <div class="flex items-center gap-space-xs mt-1 text-on-surface-variant flex-wrap">
                   <span class="font-body-sm text-body-sm">Project:</span>
-                  <span class="font-code-inline text-code-inline text-primary font-medium">${r.projectName || 'JavaProject'}</span>
+                  <span class="font-code-inline text-code-inline text-primary font-medium">${escapeHtml(r.projectName || 'Workspace')}</span>
                   <span class="text-outline-variant">•</span>
                   <span class="font-body-sm text-body-sm">Host:</span>
-                  <span class="font-body-sm text-body-sm font-medium text-on-surface">${hostName}</span>
+                  <span class="font-body-sm text-body-sm font-medium text-on-surface">${escapeHtml(hostName)}</span>
                   <span class="text-outline-variant">•</span>
                   <span class="font-body-sm text-body-sm">File:</span>
-                  <span class="font-code-inline text-code-inline text-on-surface">${r.activeFile || 'Main.java'}</span>
+                  <span class="font-code-inline text-code-inline text-on-surface">${escapeHtml(r.activeFile || 'Main.java')}</span>
                 </div>
               </div>
             </div>
@@ -574,7 +545,7 @@
                 <span class="material-symbols-outlined text-[16px] text-primary">link</span>
                 <span>Copy Invite</span>
               </button>
-              <a href="editor.html?room=${r.roomCode}&project=${r.projectId || 1}" class="inline-block">
+              <a href="editor.html?room=${encodeURIComponent(r.roomCode)}&project=${encodeURIComponent(r.projectId || 1)}" class="inline-block">
                 <button class="join-room-trigger px-space-xl py-2 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md transition-all active:scale-[0.97] shadow-sm flex items-center gap-space-2xs cursor-pointer hover:brightness-105">
                   <span>Join IDE</span>
                   <span class="material-symbols-outlined text-[16px]">arrow_forward</span>

@@ -236,7 +236,7 @@
               <div class="flex items-center gap-3">
                 <div class="flex items-center gap-1.5">
                   <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-                  <span class="text-neutral-300">OpenJDK 21 AST Match</span>
+                  <span class="text-neutral-300">LCS Line Diff Engine</span>
                 </div>
                 <span id="diff-status-text">Ready</span>
               </div>
@@ -330,6 +330,17 @@
     }
 
     async function initPage() {
+      const ok = await AuthManager.ensureValidSession();
+      if (!ok) return;
+
+      if (!urlParams.get('project')) {
+        try {
+          const projsRes = await CodeSyncAPI.getProjects();
+          if (projsRes && Array.isArray(projsRes.data) && projsRes.data.length > 0) {
+            currentProjectId = projsRes.data[0].id;
+          }
+        } catch (e) {}
+      }
       // 1. Fetch project files
       try {
         const filesRes = await CodeSyncAPI.getFiles(currentProjectId);

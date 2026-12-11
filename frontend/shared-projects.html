@@ -80,7 +80,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
       <div>
         <h1 class="font-headline-xl text-headline-xl font-bold tracking-tight text-on-surface">Shared with Me</h1>
-        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Multiplayer Java repositories and rooms shared with you</p>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Multiplayer repositories and rooms shared with you</p>
       </div>
       <button onclick="window.location.href='rooms.html'" class="px-space-md py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-primary font-semibold text-sm transition-all flex items-center gap-2 self-start md:self-auto shadow-sm">
         <span class="material-symbols-outlined text-[18px]">group_work</span>
@@ -107,7 +107,7 @@
   <script src="js/api.js"></script>
   <script src="js/mobile-nav.js"></script>
   <script>
-    async function loadShared() {
+    async function loadShared() { const ok = await AuthManager.ensureValidSession(); if (!ok) return;
       const user = AuthManager.getUser();
       if (user) {
         const uTag = document.getElementById('header-username');
@@ -138,13 +138,13 @@
                   </span>
                 </div>
                 <div>
-                  <h3 class="font-headline-md text-headline-md font-bold text-on-surface group-hover:text-primary transition-colors">${p.name}</h3>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">${p.description || 'Collaborative team repository'}</p>
+                  <h3 class="font-headline-md text-headline-md font-bold text-on-surface group-hover:text-primary transition-colors">${escapeHtml(p.name)}</h3>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">${escapeHtml(p.description || 'Collaborative team repository')}</p>
                 </div>
               </div>
               <div class="mt-space-lg pt-space-md bg-surface-container-low/60 -mx-space-lg -mb-space-lg p-space-lg rounded-b-2xl flex items-center justify-between">
                 <div class="flex flex-col">
-                  <span class="font-label-sm text-label-sm text-on-surface-variant font-mono text-[11px]">Java 21 LTS</span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant font-mono text-[11px]">${escapeHtml(p.primaryLanguage || 'Workspace')}</span>
                 </div>
                 <a href="editor.html?project=${p.id}">
                   <button class="px-space-md py-2 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-all shadow-[0_2px_8px_rgba(113,56,245,0.25)] flex items-center gap-1.5" type="button">
