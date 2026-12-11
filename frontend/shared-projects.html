@@ -25,10 +25,10 @@
   </script>
   <link rel="stylesheet" href="css/fonts.css"/>
 </head>
-<body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen">
+<body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen overflow-x-hidden">
 
   <!-- Left Sidebar (Unified) -->
-  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
     <div class="flex flex-col">
       <a href="dashboard.html" class="h-16 px-space-xl flex items-center gap-space-sm hover:opacity-90 transition-opacity cursor-pointer">
         <img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="assets/codesync-logo.svg"/>
@@ -54,30 +54,30 @@
       </div>
       <div class="flex items-center gap-space-xs text-on-surface-variant">
         <span class="material-symbols-outlined text-[16px]">terminal</span>
-        <span class="font-code-terminal text-code-terminal">Java 21 LTS OpenJDK</span>
+        <span class="font-code-terminal text-code-terminal">7 Languages Ready</span>
       </div>
     </div>
   </aside>
 
   <!-- Top Header (Unified) -->
-  <header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-xl flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-    <div class="flex-1 max-w-xl">
+  <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-3 sm:px-space-xl flex items-center justify-between gap-2 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="flex-1 max-w-xl min-w-0">
       <div class="relative flex items-center w-full">
         <span class="material-symbols-outlined absolute left-space-md text-outline text-[20px] pointer-events-none">search</span>
-        <input id="global-search-input" onkeydown="if(event.key==='Enter') window.location.href='projectmanagement.html?q='+encodeURIComponent(this.value)" class="w-full pl-10 pr-space-xl py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/>
+        <input id="global-search-input" onkeydown="if(event.key==='Enter') window.location.href='projectmanagement.html?q='+encodeURIComponent(this.value)" class="w-full pl-10 pr-3 sm:pr-space-xl py-space-xs rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/>
       </div>
     </div>
-    <div class="flex items-center gap-space-md">
-      <button onclick="window.location.href='projectmanagement.html?action=new'" class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
+    <div class="flex items-center gap-2 sm:gap-space-md shrink-0">
+      <button onclick="window.location.href='projectmanagement.html?action=new'" class="flex items-center gap-space-xs px-2.5 sm:px-space-md py-space-xs rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
         <span class="material-symbols-outlined text-[18px]">add</span>
-        <span>New Project</span>
+        <span class="hidden sm:inline">New Project</span>
       </button>
       <div class="flex items-center gap-space-xs">
         <button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
           <span class="material-symbols-outlined text-[22px]">notifications</span>
           <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span>
         </button>
-        <button aria-label="Messages" onclick="window.location.href='editor.html'" class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
+        <button aria-label="Messages" onclick="window.location.href='chat.html'" class="hidden sm:inline-flex p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
           <span class="material-symbols-outlined text-[22px]">chat_bubble</span>
         </button>
       </div>
@@ -90,7 +90,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="ml-64 pt-16 bg-surface min-h-[calc(100vh-48px)] p-space-xl flex flex-col gap-space-xl">
+  <main class="lg:ml-64 pt-20 px-4 sm:px-space-xl pb-space-xl bg-surface min-h-[calc(100vh-48px)] flex flex-col gap-space-xl">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
       <div>
         <h1 class="font-headline-xl text-headline-xl font-bold tracking-tight text-on-surface">Shared with Me</h1>
@@ -119,6 +119,7 @@
   </main>
 
   <script src="js/api.js"></script>
+  <script src="js/mobile-nav.js"></script>
   <script>
     async function loadShared() {
       const user = AuthManager.getUser();

@@ -43,39 +43,42 @@ public class FileService {
     }
 
     public ProjectFile saveOrUpdateFile(Project project, String path, String content) {
-        Optional<ProjectFile> existing = fileRepository.findByProjectAndPath(project, path);
+        String cleanPath = validateRelativePath(path);
+        Optional<ProjectFile> existing = fileRepository.findByProjectAndPath(project, cleanPath);
         if (existing.isPresent()) {
             ProjectFile file = existing.get();
             file.setContent(content);
             file.setSizeBytes((long) (content != null ? content.getBytes().length : 0));
             return fileRepository.save(file);
         } else {
-            String fileName = path.contains("/") ? path.substring(path.lastIndexOf('/') + 1) : path;
+            String fileName = cleanPath.contains("/") ? cleanPath.substring(cleanPath.lastIndexOf('/') + 1) : cleanPath;
             String lang = determineLanguage(fileName);
-            ProjectFile newFile = new ProjectFile(project, fileName, path, false, content, lang);
+            ProjectFile newFile = new ProjectFile(project, fileName, cleanPath, false, content, lang);
             newFile.setSizeBytes((long) (content != null ? content.getBytes().length : 0));
             return fileRepository.save(newFile);
         }
     }
 
     public ProjectFile renameFile(Project project, String oldPath, String newPath) {
-        ProjectFile file = fileRepository.findByProjectAndPath(project, oldPath)
-                .orElseThrow(() -> new NoSuchElementException("File not found at path: " + oldPath));
-        if (fileRepository.existsByProjectAndPath(project, newPath)) {
-            throw new IllegalArgumentException("File or folder already exists at: " + newPath);
+        String cleanOldPath = validateRelativePath(oldPath);
+        String cleanNewPath = validateRelativePath(newPath);
+        ProjectFile file = fileRepository.findByProjectAndPath(project, cleanOldPath)
+                .orElseThrow(() -> new NoSuchElementException("File not found at path: " + cleanOldPath));
+        if (fileRepository.existsByProjectAndPath(project, cleanNewPath)) {
+            throw new IllegalArgumentException("File or folder already exists at: " + cleanNewPath);
         }
-        String newName = newPath.contains("/") ? newPath.substring(newPath.lastIndexOf('/') + 1) : newPath;
+        String newName = cleanNewPath.contains("/") ? cleanNewPath.substring(cleanNewPath.lastIndexOf('/') + 1) : cleanNewPath;
         file.setName(newName);
-        file.setPath(newPath);
+        file.setPath(cleanNewPath);
         file.setLanguage(determineLanguage(newName));
         ProjectFile saved = fileRepository.save(file);
 
         // Also rename child paths if this is a directory
         List<ProjectFile> all = fileRepository.findByProject(project);
         for (ProjectFile child : all) {
-            if (!child.getId().equals(file.getId()) && child.getPath().startsWith(oldPath + "/")) {
-                String subPath = child.getPath().substring(oldPath.length());
-                String childNewPath = newPath + subPath;
+            if (!child.getId().equals(file.getId()) && child.getPath().startsWith(cleanOldPath + "/")) {
+                String subPath = child.getPath().substring(cleanOldPath.length());
+                String childNewPath = cleanNewPath + subPath;
                 String childNewName = childNewPath.contains("/") ?
                         childNewPath.substring(childNewPath.lastIndexOf('/') + 1) : childNewPath;
                 child.setPath(childNewPath);
@@ -87,13 +90,15 @@ public class FileService {
     }
 
     public ProjectFile createFile(Project project, FileDto.CreateFileRequest request) {
-        if (fileRepository.existsByProjectAndPath(project, request.getPath())) {
-            throw new IllegalArgumentException("File or folder already exists at path: " + request.getPath());
+        String cleanPath = validateRelativePath(request.getPath());
+        request.setPath(cleanPath);
+        if (fileRepository.existsByProjectAndPath(project, cleanPath)) {
+            throw new IllegalArgumentException("File or folder already exists at path: " + cleanPath);
         }
         String fileName = request.getName();
         if (fileName == null || fileName.isBlank()) {
-            fileName = request.getPath().contains("/") ? 
-                    request.getPath().substring(request.getPath().lastIndexOf('/') + 1) : request.getPath();
+            fileName = cleanPath.contains("/") ?
+                    cleanPath.substring(cleanPath.lastIndexOf('/') + 1) : cleanPath;
         }
         String lang = request.getLanguage();
         if (lang == null || lang.isBlank()) {
@@ -103,7 +108,7 @@ public class FileService {
         ProjectFile file = new ProjectFile(
                 project,
                 fileName,
-                request.getPath(),
+                cleanPath,
                 request.getIsDirectory(),
                 request.getContent(),
                 lang
@@ -112,12 +117,44 @@ public class FileService {
     }
 
     public void deleteFile(Project project, String path) {
+        String cleanPath = validateRelativePath(path);
         List<ProjectFile> all = fileRepository.findByProject(project);
         for (ProjectFile f : all) {
-            if (f.getPath().equals(path) || f.getPath().startsWith(path + "/")) {
+            if (f.getPath().equals(cleanPath) || f.getPath().startsWith(cleanPath + "/")) {
                 fileRepository.delete(f);
             }
         }
+    }
+
+    /**
+     * Normalizes and validates a project-relative POSIX file path, blocking traversal or OS-specific prefixes.
+     */
+    public String validateRelativePath(String path) {
+        if (path == null || path.isBlank()) {
+            throw new IllegalArgumentException("File path cannot be blank");
+        }
+        if (path.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("File path contains illegal null byte");
+        }
+        String trimmed = path.trim();
+        if (trimmed.contains("\\")) {
+            throw new IllegalArgumentException("Backslashes are not allowed in project paths: " + path);
+        }
+        if (trimmed.length() >= 2 && Character.isLetter(trimmed.charAt(0)) && trimmed.charAt(1) == ':') {
+            throw new IllegalArgumentException("Drive prefixes are not allowed in project paths: " + path);
+        }
+        if (trimmed.startsWith("/")) {
+            throw new IllegalArgumentException("Absolute paths are not allowed: " + path);
+        }
+        String[] rawSegments = trimmed.split("/", -1);
+        List<String> cleanSegments = new ArrayList<>();
+        for (String seg : rawSegments) {
+            if (seg.isEmpty() || ".".equals(seg) || "..".equals(seg)) {
+                throw new IllegalArgumentException("Invalid path segment in project path: " + path);
+            }
+            cleanSegments.add(seg);
+        }
+        return String.join("/", cleanSegments);
     }
 
     public List<FileDto.FileNode> getFileTree(Project project) {
@@ -426,7 +463,7 @@ public class FileService {
             """);
 
         saveOrUpdateFile(project, "README.md", """
-            # StudentManagement â€“ CodeSync Java Project
+            # StudentManagement – CodeSync Java Project
             
             A real-time collaborative Java 21 project built on CodeSync IDE.
             
@@ -456,7 +493,7 @@ public class FileService {
                     List<Student> students = service.getAllStudents();
                     System.out.println("Enrolled Students (" + students.size() + "):");
                     for (Student s : students) {
-                        System.out.println("  â€¢ [" + s.getId() + "] " + s.getName() + " | Dept: " + s.getDepartment() + " | GPA: " + s.getGpa());
+                        System.out.println("  • [" + s.getId() + "] " + s.getName() + " | Dept: " + s.getDepartment() + " | GPA: " + s.getGpa());
                     }
 
                     System.out.println("\\nTop Performing Student: " + service.getTopStudent().getName());

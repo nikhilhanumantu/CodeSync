@@ -123,10 +123,7 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
                 break;
 
             case "CURSOR_UPDATE":
-                if (msg.getCursorLine() != null && msg.getCursorCol() != null) {
-                    roomService.updateCursor(roomCode, user, msg.getCursorLine(), msg.getCursorCol());
-                }
-                // Broadcast cursor to other users in the room
+                // Broadcast cursor in-memory to peers without writing to MongoDB on every move
                 broadcastToRoom(roomCode, msg, session);
                 break;
 

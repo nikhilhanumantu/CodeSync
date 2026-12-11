@@ -36,7 +36,7 @@
         <div data-auth-slot="particles" class="absolute inset-0 pointer-events-none"></div>
 
         <!-- Top Status Bar -->
-        <div class="relative z-20 flex items-center justify-between gap-3">
+        <div class="relative z-20 flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 backdrop-blur-md border border-white/15 text-purple-100 shadow-sm">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Java 21 LTS Cloud Ready</span>
@@ -290,10 +290,11 @@
       passwordInput.addEventListener('input', (e) => updateStrengthMeter(e.target.value));
     }
 
-    // Quick Social Pre-fills
+    // Quick Demo Pre-fills (uses unique suffix so it never collides with seeded accounts)
     function quickFillGithub() {
+      const suffix = Math.floor(1000 + Math.random() * 9000);
       fullNameInput.value = 'Rahul Sharma';
-      emailInput.value = 'rahul@codesync.dev';
+      emailInput.value = `rahul+demo${suffix}@codesync.dev`;
       passwordInput.value = 'password123';
       confirmPasswordInput.value = 'password123';
       updateStrengthMeter(passwordInput.value);
@@ -301,8 +302,9 @@
     }
 
     function quickFillGoogle() {
+      const suffix = Math.floor(1000 + Math.random() * 9000);
       fullNameInput.value = 'Kiran Patel';
-      emailInput.value = 'kiran@codesync.dev';
+      emailInput.value = `kiran+demo${suffix}@codesync.dev`;
       passwordInput.value = 'password123';
       confirmPasswordInput.value = 'password123';
       updateStrengthMeter(passwordInput.value);

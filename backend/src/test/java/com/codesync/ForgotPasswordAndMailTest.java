@@ -74,12 +74,15 @@ public class ForgotPasswordAndMailTest {
                             .content(objectMapper.writeValueAsString(reg)))
                     .andExpect(status().isOk());
 
-            // 1. Unknown email fails cleanly with 404
+            // 1. Unknown email returns generic 200 OK without dispatching email (prevents enumeration)
             mockMvc.perform(post("/api/auth/forgot-password")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"email\":\"unknown_" + ts + "@example.com\"}"))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.success").value(false));
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.message").value("If an account exists for that email, a 6-digit OTP has been sent."));
+
+            verify(mailSender, never()).send(any(MimeMessage.class));
 
             // 2. Valid email sends OTP email via JavaMailSender
             mockMvc.perform(post("/api/auth/forgot-password")

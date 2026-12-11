@@ -52,10 +52,10 @@
   <link rel="stylesheet" href="css/fonts.css"/>
 </head>
 
-<body class="bg-surface font-sans text-on-surface min-h-screen">
+<body class="bg-surface font-sans text-on-surface min-h-screen overflow-x-hidden">
 
   <!-- LEFT PLATFORM SIDEBAR -->
-  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
     <div class="flex flex-col">
       <div class="h-16 px-6 flex items-center gap-2">
         <img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="assets/codesync-logo.svg"/>
@@ -87,7 +87,7 @@
           <span class="material-symbols-outlined text-[20px]">forum</span>
           <span class="text-[13px] font-medium">Messages</span>
         </a>
-        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="#">
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="projectmanagement.html?filter=trash">
           <span class="material-symbols-outlined text-[20px]">delete</span>
           <span class="text-[13px] font-medium">Trash</span>
         </a>
@@ -109,37 +109,37 @@
       </div>
       <div class="flex items-center gap-1.5 text-on-surface-variant">
         <span class="material-symbols-outlined text-[15px]">terminal</span>
-        <span class="font-mono text-[11px]">Java 21 LTS OpenJDK</span>
+        <span class="font-mono text-[11px]">7 Languages Ready</span>
       </div>
     </div>
   </aside>
 
   <!-- MAIN PLATFORM CONTENT -->
-  <div class="pl-64">
-    <header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-6 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-      <div class="flex-1 max-w-xl">
+  <div class="lg:pl-64 min-w-0 max-w-full overflow-x-hidden">
+    <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div class="flex-1 max-w-xl min-w-0">
         <div class="relative flex items-center w-full">
           <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none">search</span>
-          <input class="w-full pl-10 pr-6 py-1.5 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline text-xs shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search versions, commits, or code changes... (⌘K)" type="text"/>
+          <input class="w-full pl-10 pr-3 sm:pr-6 py-1.5 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline text-xs shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search versions, commits, or code changes... (⌘K)" type="text"/>
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        <button id="open-ide-btn" onclick="goToIde()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-medium text-xs transition-all" type="button">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="open-ide-btn" onclick="goToIde()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high font-medium text-xs transition-all cursor-pointer" type="button">
           <span class="material-symbols-outlined text-[16px] text-primary">arrow_back</span>
-          <span>Back to IDE</span>
+          <span class="hidden sm:inline">Back to IDE</span>
         </button>
-        <button onclick="openSnapshotModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium text-xs shadow-md hover:brightness-105 active:scale-[0.98] transition-all" type="button">
+        <button onclick="openSnapshotModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium text-xs shadow-md hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
           <span class="material-symbols-outlined text-[16px]">add_circle</span>
-          <span>Create Snapshot</span>
+          <span class="hidden sm:inline">Create Snapshot</span>
         </button>
-        <div onclick="window.location.href='profile.html'" class="flex items-center gap-2 pl-2 py-1 pr-2 rounded-full hover:bg-surface-container-high cursor-pointer transition-colors">
+        <div onclick="window.location.href='profile.html'" class="flex items-center gap-2 pl-1 sm:pl-2 py-1 pr-1 sm:pr-2 rounded-full hover:bg-surface-container-high cursor-pointer transition-colors">
           <img id="header-avatar" alt="Profile" class="w-7 h-7 rounded-full object-cover" src="assets/default-avatar.svg"/>
           <span id="header-username" class="text-xs text-on-surface hidden sm:inline-block font-semibold">Nikhil</span>
         </div>
       </div>
     </header>
 
-    <main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)] p-6 flex flex-col gap-6 max-w-7xl mx-auto">
+    <main class="relative pt-20 sm:pt-16 bg-surface min-h-[calc(100vh-48px)] p-4 sm:p-6 flex flex-col gap-6 max-w-7xl mx-auto">
       
       <!-- Top Breadcrumbs & File Switcher Bar -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -226,7 +226,7 @@
         </div>
 
         <!-- RIGHT PANEL: Split & Unified Code Diff Viewer (8 cols) -->
-        <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="lg:col-span-8 flex flex-col gap-4 min-w-0">
           
           <div class="bg-[#13111C] text-[#F7F8FF] rounded-2xl shadow-xl overflow-hidden flex flex-col border border-[#28243D]">
             
@@ -348,6 +348,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/mobile-nav.js"></script>
   <script>
     let currentProjectId = 1;
     let currentFileId = 1;
@@ -611,7 +612,7 @@
         });
 
         let splitHtml = `
-          <div class="grid grid-cols-2 divide-x divide-[#28243D]">
+          <div class="grid grid-cols-2 min-w-[560px] divide-x divide-[#28243D]">
             <div class="flex flex-col py-1">
               <div class="px-3 py-1 bg-red-950/30 text-rose-300 text-[10px] font-bold border-b border-[#28243D]">PREVIOUS (OLD)</div>
               ${leftLines.map(l => {

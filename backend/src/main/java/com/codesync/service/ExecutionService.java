@@ -144,7 +144,52 @@ public class ExecutionService {
                 allPaths.add(pf.getPath());
             }
         }
-        return languageDetector.detect(request.getEntryFile(), request.getLanguage(), allPaths, "java");
+        String projectDefaultLanguage = inferProjectDefaultLanguage(allPaths);
+        return languageDetector.detect(request.getEntryFile(), request.getLanguage(), allPaths, projectDefaultLanguage);
+    }
+
+    private String inferProjectDefaultLanguage(Set<String> allPaths) {
+        if (allPaths == null || allPaths.isEmpty()) {
+            return "java";
+        }
+        boolean hasCargo = false, hasGoMod = false, hasCsproj = false, hasCmake = false;
+        boolean hasMakefile = false, hasRequirements = false, hasPom = false;
+        boolean hasCSource = false, hasPySource = false, hasCppSource = false, hasRsSource = false;
+        boolean hasGoSource = false, hasCsSource = false;
+
+        for (String raw : allPaths) {
+            if (raw == null) continue;
+            String lower = raw.toLowerCase(java.util.Locale.ROOT);
+            String base = lower.contains("/") ? lower.substring(lower.lastIndexOf('/') + 1) : lower;
+            if ("cargo.toml".equals(base)) hasCargo = true;
+            else if ("go.mod".equals(base)) hasGoMod = true;
+            else if (base.endsWith(".csproj")) hasCsproj = true;
+            else if ("cmakelists.txt".equals(base)) hasCmake = true;
+            else if ("makefile".equals(base)) hasMakefile = true;
+            else if ("requirements.txt".equals(base)) hasRequirements = true;
+            else if ("pom.xml".equals(base)) hasPom = true;
+
+            if (base.endsWith(".c")) hasCSource = true;
+            else if (base.endsWith(".py")) hasPySource = true;
+            else if (base.endsWith(".cpp") || base.endsWith(".cc") || base.endsWith(".cxx")) hasCppSource = true;
+            else if (base.endsWith(".rs")) hasRsSource = true;
+            else if (base.endsWith(".go")) hasGoSource = true;
+            else if (base.endsWith(".cs")) hasCsSource = true;
+        }
+
+        if (hasCargo) return "rust";
+        if (hasGoMod) return "go";
+        if (hasCsproj) return "csharp";
+        if (hasCmake) return "cpp";
+        if (hasMakefile && hasCSource) return "c";
+        if (hasRequirements || (hasPySource && !hasPom)) return "python";
+        if (hasPom) return "java";
+        if (hasCppSource) return "cpp";
+        if (hasCSource) return "c";
+        if (hasRsSource) return "rust";
+        if (hasGoSource) return "go";
+        if (hasCsSource) return "csharp";
+        return "java";
     }
 
     private ExecutionJob createRunningJob(Project project, User user, ExecutionDto.RunCodeRequest request,

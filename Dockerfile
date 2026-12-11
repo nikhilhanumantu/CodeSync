@@ -4,7 +4,8 @@ COPY backend/pom.xml ./
 COPY backend/src ./src
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jdk
+RUN apt-get update && apt-get install -y --no-install-recommends python3 gcc g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /build/backend/target/*.jar /app/backend/app.jar
 COPY frontend /app/frontend

@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 @Service
 public class AuthService {
@@ -129,10 +130,18 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found in database"));
     }
 
-    /** Sends a 6-digit password reset OTP email to an existing account. */
+    /** Sends a 6-digit password reset OTP email without revealing account existence. */
     public Map<String, Object> sendPasswordResetOtp(String rawEmail) {
         String normalizedEmail = normalizeEmail(rawEmail);
-        User user = findUserByEmail(normalizedEmail);
+        Optional<User> optUser = userRepository.findByEmailIgnoreCase(normalizedEmail);
+        if (optUser.isEmpty()) {
+            return Map.of(
+                    "email", normalizedEmail,
+                    "expiresInMinutes", OTP_EXPIRY_MINUTES,
+                    "message", "If an account exists for that email, a 6-digit OTP has been sent."
+            );
+        }
+        User user = optUser.get();
         String canonicalEmail = user.getEmail().trim().toLowerCase();
 
         String otpCode = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
@@ -159,7 +168,8 @@ public class AuthService {
 
         return Map.of(
                 "email", user.getEmail(),
-                "expiresInMinutes", OTP_EXPIRY_MINUTES
+                "expiresInMinutes", OTP_EXPIRY_MINUTES,
+                "message", "If an account exists for that email, a 6-digit OTP has been sent."
         );
     }
 

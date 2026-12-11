@@ -33,7 +33,7 @@ spring:
 # Security & JWT Configuration
 codesync:
   jwt:
-    secret: ${JWT_SECRET:CodeSyncSecretKeyForProductionAndDevelopmentPurposesMustBeAtLeast256BitsLong!}
+    secret: ${JWT_SECRET:}
     expiration-ms: 86400000 # 24 hours
     refresh-expiration-ms: 604800000 # 7 days
   execution:
@@ -54,4 +54,3 @@ codesync:
       - "http://localhost:63342"
       - "https://*.up.railway.app"
       - "https://*.vercel.app"
-      - "null" # For opening HTML files directly from file:/// in browser

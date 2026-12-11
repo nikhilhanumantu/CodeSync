@@ -85,21 +85,31 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public static List<String> resolveAllowedOriginPatterns(Environment environment) {
         List<String> configured = Binder.get(environment)
                 .bind("codesync.cors.allowed-origins", Bindable.listOf(String.class))
                 .orElseGet(() -> List.of("http://localhost:8080", "http://127.0.0.1:8080"));
-        List<String> allowedOrigins = new ArrayList<>(configured);
+        List<String> allowedOrigins = new ArrayList<>();
+        for (String origin : configured) {
+            if (origin != null && !origin.isBlank() && !"null".equalsIgnoreCase(origin.trim())) {
+                allowedOrigins.add(origin.trim());
+            }
+        }
         String extraOrigins = environment.getProperty("CORS_ALLOWED_ORIGINS");
         if (extraOrigins != null && !extraOrigins.isBlank()) {
             for (String origin : extraOrigins.split(",")) {
                 String trimmed = origin.trim();
-                if (!trimmed.isEmpty() && !allowedOrigins.contains(trimmed)) {
+                if (!trimmed.isEmpty() && !"null".equalsIgnoreCase(trimmed) && !allowedOrigins.contains(trimmed)) {
                     allowedOrigins.add(trimmed);
                 }
             }
         }
+        return allowedOrigins;
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        List<String> allowedOrigins = resolveAllowedOriginPatterns(environment);
 
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(allowedOrigins);

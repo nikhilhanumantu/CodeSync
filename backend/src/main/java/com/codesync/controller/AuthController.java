@@ -55,7 +55,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> forgotPassword(
             @Valid @RequestBody AuthDto.ForgotPasswordRequest request) {
         Map<String, Object> data = authService.sendPasswordResetOtp(request.getEmail());
-        return ResponseEntity.ok(ApiResponse.success(data, "OTP sent to your registered email address"));
+        return ResponseEntity.ok(ApiResponse.success(data, "If an account exists for that email, a 6-digit OTP has been sent."));
     }
 
     @PostMapping("/verify-otp")

@@ -174,7 +174,7 @@
           <span class="material-symbols-outlined text-[20px]">forum</span>
           <span class="text-[13px] font-medium">Messages</span>
         </a>
-        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="#">
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="projectmanagement.html?filter=trash">
           <span class="material-symbols-outlined text-[20px]">delete</span>
           <span class="text-[13px] font-medium">Trash</span>
         </a>
@@ -196,40 +196,40 @@
       </div>
       <div class="flex items-center gap-1.5 text-on-surface-variant">
         <span class="material-symbols-outlined text-[16px]">terminal</span>
-        <span class="font-mono text-[12px]">Java 21 LTS OpenJDK</span>
+        <span id="sidebar-runtime-label" class="font-mono text-[12px] truncate">Multi-Language Sandbox</span>
       </div>
     </div>
   </aside>
 
   <!-- TOP HEADER -->
-  <div class="pl-64 min-w-0 max-w-full overflow-x-hidden">
-    <header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-6 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-      <div class="flex-1 max-w-xl">
+  <div class="lg:pl-64 min-w-0 max-w-full overflow-x-hidden">
+    <header class="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div class="flex-1 max-w-xl min-w-0">
         <div class="relative flex items-center w-full">
           <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none">search</span>
-          <input id="global-search-input" onkeydown="if(event.key==='Enter') window.location.href='projectmanagement.html?q='+encodeURIComponent(this.value)" class="w-full pl-10 pr-6 py-1.5 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline text-[13px] shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/>
+          <input id="global-search-input" onkeydown="if(event.key==='Enter') window.location.href='projectmanagement.html?q='+encodeURIComponent(this.value)" class="w-full pl-9 sm:pl-10 pr-3 sm:pr-6 py-1.5 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-outline text-[13px] shadow-[0_2px_6px_-1px_rgba(23,21,45,0.04)] focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all" placeholder="Search projects, rooms, or files... (⌘K)" type="text"/>
         </div>
       </div>
-      <div class="flex items-center gap-4">
-        <button onclick="window.location.href='projectmanagement.html?action=new'" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary text-[13px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <button onclick="window.location.href='projectmanagement.html?action=new'" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary text-[13px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer" type="button">
           <span class="material-symbols-outlined text-[18px]">add</span>
-          <span>New Project</span>
+          <span class="hidden sm:inline">New Project</span>
         </button>
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-0.5 sm:gap-1">
           <button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
             <span class="material-symbols-outlined text-[22px]">notifications</span>
             <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span>
           </button>
-          <button aria-label="Messages" onclick="window.location.href='chat.html'" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
+          <button aria-label="Messages" onclick="window.location.href='chat.html'" class="hidden sm:inline-flex p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
             <span class="material-symbols-outlined text-[22px]">chat_bubble</span>
           </button>
         </div>
         <!-- Tab User / Profile Quick Switcher -->
         <div class="relative">
-          <button id="tabUserSwitcherBtn" onclick="toggleTabUserMenu()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 text-xs font-semibold text-on-surface transition-all cursor-pointer shadow-xs" title="Switch this tab's active user">
+          <button id="tabUserSwitcherBtn" onclick="toggleTabUserMenu()" class="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 text-xs font-semibold text-on-surface transition-all cursor-pointer shadow-xs" title="Switch this tab's active user">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"></span>
-            <span class="text-[11px] text-primary font-bold">Tab User:</span>
-            <span id="tab-active-username" class="font-medium text-on-surface">Nikhil</span>
+            <span class="hidden md:inline text-[11px] text-primary font-bold">Tab User:</span>
+            <span id="tab-active-username" class="font-medium text-on-surface max-w-[68px] truncate">Nikhil</span>
             <span class="material-symbols-outlined text-[16px] text-outline">expand_more</span>
           </button>
           <div id="tabUserMenu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl py-1.5 z-50 text-xs">
@@ -262,17 +262,17 @@
 
     <!-- MAIN IDE CONTENT AREA -->
     <main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)] min-w-0 max-w-full">
-      <div class="p-4 sm:p-5 min-w-0 max-w-full">
+      <div class="p-2 sm:p-4 lg:p-5 min-w-0 max-w-full">
         <!-- DARK ERGONOMIC WORKSPACE ENGINE (Stitch Design Reference) -->
-        <div class="w-full max-w-full rounded-2xl overflow-hidden bg-[#13111C] shadow-[0_20px_50px_rgba(27,25,49,0.35)] flex flex-col h-[calc(100vh-116px)] min-h-[540px] select-none border border-[#28243D]/60">
+        <div class="w-full max-w-full rounded-2xl overflow-hidden bg-[#13111C] shadow-[0_20px_50px_rgba(27,25,49,0.35)] flex flex-col h-[calc(100dvh-82px)] lg:h-[calc(100vh-116px)] min-h-[440px] lg:min-h-[540px] select-none border border-[#28243D]/60">
           
           <!-- 1. TOP IDE WORKSPACE HEADER -->
-          <div class="min-h-[3.25rem] px-3 py-1.5 bg-[#1A1726] flex flex-wrap items-center justify-between gap-2 border-b border-[#28243D]/60 shrink-0">
+          <div class="min-h-[3.25rem] px-2.5 sm:px-3 py-1.5 bg-[#1A1726] flex flex-wrap items-center justify-between gap-2 border-b border-[#28243D]/60 shrink-0">
             <!-- Left: Project Identity & Status -->
             <div class="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
               <div class="flex items-center gap-1.5 text-[#E9E7F3] min-w-0">
                 <span class="material-symbols-outlined text-[20px] text-primary shrink-0">folder_open</span>
-                <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[14px] font-bold tracking-tight text-[#FFFFFF] truncate max-w-[135px] xl:max-w-[180px]">StudentManagement</a>
+                <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[13px] sm:text-[14px] font-bold tracking-tight text-[#FFFFFF] truncate max-w-[125px] sm:max-w-[155px] xl:max-w-[180px]">StudentManagement</a>
               </div>
               <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#13111C] text-[11px] text-[#A5A3B8] border border-[#28243D]/50 shrink-0 whitespace-nowrap">
                 <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"></span>
@@ -287,40 +287,40 @@
 
             <!-- Center / Action Controls: Run Config, Run, Stop, Settings, Share -->
             <div class="flex items-center gap-1.5 flex-wrap">
-              <div class="hidden sm:flex items-center gap-1 bg-[#201C31] border border-[#383254] rounded-lg px-2 py-1">
+              <div class="flex items-center gap-1 bg-[#201C31] border border-[#383254] rounded-lg px-2 py-1">
                 <span class="material-symbols-outlined text-[15px] text-emerald-400">playlist_play</span>
-                <select id="run-config-select" aria-label="Run Configuration" class="bg-transparent text-[#E2DEFA] text-[12px] font-medium focus:outline-none cursor-pointer max-w-[130px] 2xl:max-w-[175px]" title="Select Active File or Saved Run Configuration (.codesync/launch.json)">
+                <select id="run-config-select" aria-label="Run Configuration" class="bg-transparent text-[#E2DEFA] text-[11px] sm:text-[12px] font-medium focus:outline-none cursor-pointer max-w-[110px] sm:max-w-[140px] 2xl:max-w-[175px]" title="Select Active File or Saved Run Configuration (.codesync/launch.json)">
                   <option value="" class="bg-[#1A1726] text-white">Active File (Auto-detect)</option>
                 </select>
                 <button id="openRunConfigModalBtn" onclick="openRunConfigModal()" class="p-0.5 rounded text-[#9590B2] hover:text-white hover:bg-[#2E2845] transition-colors cursor-pointer" title="Save Run Configuration (.codesync/launch.json)" type="button">
                   <span class="material-symbols-outlined text-[15px]">bookmark_add</span>
                 </button>
               </div>
-              <button class="group relative flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0A2618] text-[12px] font-bold shadow-[0_0_18px_rgba(16,185,129,0.45)] transition-all cursor-pointer shrink-0" id="runBtn" type="button" title="Run Active File or Configuration (Ctrl+Enter)">
+              <button class="group relative flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0A2618] text-[12px] font-bold shadow-[0_0_18px_rgba(16,185,129,0.45)] transition-all cursor-pointer shrink-0" id="runBtn" type="button" title="Run Active File or Configuration (Ctrl+Enter)">
                 <span class="material-symbols-outlined text-[17px] fill-current">play_arrow</span>
                 <span>Run</span>
               </button>
-              <button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#28243D]/80 hover:bg-[#342F4F] active:scale-95 text-[#EF4444] text-[12px] font-medium transition-all cursor-pointer shrink-0" id="stopBtn" type="button" title="Stop Runner">
+              <button class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#28243D]/80 hover:bg-[#342F4F] active:scale-95 text-[#EF4444] text-[12px] font-medium transition-all cursor-pointer shrink-0" id="stopBtn" type="button" title="Stop Runner">
                 <span class="material-symbols-outlined text-[15px] fill-current">stop</span>
-                <span class="text-[#D1CADF]">Stop</span>
+                <span class="text-[#D1CADF] hidden sm:inline">Stop</span>
               </button>
               <div class="h-5 w-[1px] bg-[#28243D] mx-0.5 hidden sm:block"></div>
               <button id="openSettingsBtn" class="p-1.5 rounded-lg text-[#9590B2] hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer shrink-0" title="Editor Settings" type="button">
                 <span class="material-symbols-outlined text-[18px]">settings</span>
               </button>
-              <button id="shareBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary hover:brightness-110 active:scale-95 text-white text-[12px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.4)] transition-all cursor-pointer shrink-0" type="button">
+              <button id="shareBtn" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary hover:brightness-110 active:scale-95 text-white text-[12px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.4)] transition-all cursor-pointer shrink-0" type="button">
                 <span class="material-symbols-outlined text-[15px]">share</span>
-                <span>Share</span>
+                <span class="hidden sm:inline">Share</span>
               </button>
             </div>
 
             <!-- Right: Collaborator Avatars & Controls -->
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="hidden sm:flex items-center gap-2 shrink-0">
               <div id="header-avatar-stack" class="flex items-center -space-x-2 overflow-hidden pl-1">
                 <img id="header-user-avatar" alt="You" class="inline-block h-7 w-7 rounded-full ring-2 ring-[#1A1726] object-cover" src="assets/default-avatar.svg"/>
               </div>
-              <div class="hidden sm:flex items-center gap-0.5 text-[#9590B2]">
-                <button id="toggleRightSidebarBtn" onclick="toggleRightSidebar()" class="p-1.5 rounded-lg text-white bg-[#28243D]/70 hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer hidden md:inline-flex" title="Toggle Collaborators &amp; Chat Sidebar" type="button">
+              <div class="flex items-center gap-0.5 text-[#9590B2]">
+                <button id="toggleRightSidebarBtn" onclick="toggleRightSidebar()" class="p-1.5 rounded-lg text-white bg-[#28243D]/70 hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer hidden lg:inline-flex" title="Toggle Collaborators &amp; Chat Sidebar" type="button">
                   <span class="material-symbols-outlined text-[18px]">view_sidebar</span>
                 </button>
                 <button onclick="toggleIdeFullscreen()" class="p-1.5 rounded-lg hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer" title="Toggle Fullscreen" type="button">
@@ -334,10 +334,30 @@
             </div>
           </div>
 
+          <!-- MOBILE / TABLET IDE PANEL SWITCHER (< 1024px) -->
+          <div id="mobile-ide-switcher" class="lg:hidden grid grid-cols-4 gap-1 px-2 py-1.5 bg-[#151220] border-b border-[#28243D]/60 shrink-0 text-[11px] font-semibold">
+            <button type="button" data-mobile-panel="files" class="mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg text-[#9590B2] hover:text-white transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">folder_copy</span>
+              <span>Files</span>
+            </button>
+            <button type="button" data-mobile-panel="code" class="mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg bg-primary text-white shadow-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">code</span>
+              <span>Code</span>
+            </button>
+            <button type="button" data-mobile-panel="terminal" class="mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg text-[#9590B2] hover:text-white transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">terminal</span>
+              <span>Terminal</span>
+            </button>
+            <button type="button" data-mobile-panel="collab" class="mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg text-[#9590B2] hover:text-white transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">forum</span>
+              <span>Chat</span>
+            </button>
+          </div>
+
           <!-- 2. CORE WORKSPACE GRID: Activity Dock + File Tree + Editor + Collab Sidecar -->
           <div id="ide-workspace-grid" class="flex-1 flex overflow-hidden min-h-0">
-            <!-- Activity Bar Rail (Leftmost mini strip) -->
-            <div class="w-12 bg-[#171424] flex flex-col items-center justify-between py-3 border-r border-[#28243D]/50 z-10 shrink-0">
+            <!-- Activity Bar Rail (Desktop only) -->
+            <div class="hidden lg:flex w-12 bg-[#171424] flex-col items-center justify-between py-3 border-r border-[#28243D]/50 z-10 shrink-0">
               <div class="flex flex-col items-center gap-1 w-full">
                 <button class="relative w-full h-10 flex items-center justify-center text-[#FFFFFF] group cursor-pointer" title="Explorer" type="button">
                   <span class="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-md bg-primary shadow-[0_0_8px_#7138F5]"></span>
@@ -477,12 +497,12 @@
               </div>
 
               <!-- Terminal Height Resizer -->
-              <div id="terminal-resizer" class="ide-resizer-y flex items-center justify-center bg-[#110F19] border-t border-[#28243D] hover:bg-primary/25" title="Drag to resize Terminal height (double-click to reset)"></div>
+              <div id="terminal-resizer" class="ide-resizer-y hidden lg:flex items-center justify-center bg-[#110F19] border-t border-[#28243D] hover:bg-primary/25" title="Drag to resize Terminal height (double-click to reset)"></div>
 
               <!-- Bottom Console / Terminal Pane (Height tuned) -->
-              <div id="terminal-pane" class="bg-[#110F19] flex flex-col shrink-0 min-h-[84px]" style="height: 192px;">
+              <div id="terminal-pane" class="bg-[#110F19] hidden lg:flex flex-col shrink-0 min-h-[84px]" style="height: 192px;">
                 <!-- Terminal Tab Navigation -->
-                <div class="h-9 px-4 bg-[#161322] flex items-center justify-between border-b border-[#28243D]/50 select-none shrink-0">
+                <div class="h-9 px-3 sm:px-4 bg-[#161322] flex items-center justify-between border-b border-[#28243D]/50 select-none shrink-0 overflow-x-auto">
                   <div class="flex items-center gap-4 text-[12px] font-mono">
                     <button id="tab-terminal-btn" onclick="switchTerminalTab('terminal')" class="flex items-center gap-1.5 text-white border-b-2 border-primary h-9 px-1 font-semibold cursor-pointer" type="button">
                       <span class="material-symbols-outlined text-[15px] text-emerald-400">terminal</span>
@@ -519,7 +539,7 @@
                     <span class="material-symbols-outlined text-[13px] text-amber-400">input</span>
                     <span>stdin:</span>
                   </span>
-                  <input id="stdin-input" type="text" placeholder="Pass input to System.in before running (e.g. 42)..." class="flex-1 px-2.5 py-0.5 rounded bg-[#201C31] border border-[#28243D] text-[11px] font-mono text-white focus:outline-none focus:border-primary"/>
+                  <input id="stdin-input" type="text" placeholder="Pass input to stdin before running (e.g. 42)..." class="flex-1 px-2.5 py-0.5 rounded bg-[#201C31] border border-[#28243D] text-[11px] font-mono text-white focus:outline-none focus:border-primary"/>
                   <button onclick="document.getElementById('stdin-input').value=''" class="text-[10px] text-[#7B7699] hover:text-white cursor-pointer">Clear</button>
                 </div>
 
@@ -527,7 +547,7 @@
                 <div class="flex-1 p-4 font-mono text-[12px] overflow-y-auto space-y-1 text-[#CFCCE6] leading-relaxed" id="terminalStream">
                   <div class="text-[#8E89AD] flex items-center gap-1.5">
                     <span class="text-primary font-bold">&gt;</span>
-                    <span>Ready. Click "Run" or press Ctrl+Enter to compile &amp; run project in Java 21 OpenJDK sandbox...</span>
+                    <span id="terminal-ready-text">Ready. Click "Run" or press Ctrl+Enter to compile &amp; run project...</span>
                   </div>
                   <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
                     <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
@@ -538,10 +558,10 @@
             </div>
 
             <!-- Right Sidebar Width Resizer -->
-            <div id="right-sidebar-resizer" class="ide-resizer-x hidden md:flex items-center justify-center bg-[#161324] border-l border-[#28243D]/60 hover:bg-primary/25" title="Drag to resize Collaborators &amp; Chat sidebar (double-click to reset)"></div>
+            <div id="right-sidebar-resizer" class="ide-resizer-x hidden lg:flex items-center justify-center bg-[#161324] border-l border-[#28243D]/60 hover:bg-primary/25" title="Drag to resize Collaborators &amp; Chat sidebar (double-click to reset)"></div>
 
             <!-- 3. RIGHT PANEL: Dual Stack Collaborators & Room Chat (Stitch Reference) -->
-            <div id="right-collab-sidebar" class="bg-[#161324] flex flex-col shrink-0 hidden md:flex min-w-0" style="width: 288px;">
+            <div id="right-collab-sidebar" class="bg-[#161324] flex flex-col shrink-0 hidden lg:flex min-w-0" style="width: 288px;">
               <!-- Top Half: Live Collaborators Presence -->
               <div class="p-4 border-b border-[#28243D]/60 max-h-[45%] overflow-y-auto shrink-0">
                 <div class="flex items-center justify-between mb-3 text-[12px] font-bold text-[#FFFFFF] tracking-wide">
@@ -633,16 +653,16 @@
     </main>
 
     <!-- FOOTER STATUS -->
-    <footer class="h-12 w-full px-6 bg-surface-container-lowest flex items-center justify-between text-on-surface-variant shadow-[0_-1px_4px_rgba(0,0,0,0.02)]">
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-1.5">
+    <footer class="h-12 w-full px-3 sm:px-6 bg-surface-container-lowest flex items-center justify-between text-on-surface-variant shadow-[0_-1px_4px_rgba(0,0,0,0.02)]">
+      <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
           <span class="text-[11px] text-on-surface font-medium">Monaco Syntax Engine: Ready</span>
         </div>
-        <span class="text-outline-variant">•</span>
-        <span id="editor-runtime-label" class="font-mono text-[11px]">Multi-Language Sandbox</span>
+        <span class="text-outline-variant hidden sm:inline">•</span>
+        <span id="editor-runtime-label" class="font-mono text-[11px] truncate hidden sm:inline">Multi-Language Sandbox</span>
       </div>
-      <div class="flex items-center gap-6">
+      <div class="hidden sm:flex items-center gap-6 shrink-0">
         <span class="text-[11px]">Multiplayer Sync: 12ms</span>
         <span class="text-[11px]">UTF-8</span>
       </div>
@@ -652,8 +672,8 @@
   <!-- ==================== MODALS ==================== -->
 
   <!-- 1. SHARE / COLLABORATOR MODAL -->
-  <div id="share-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white animate-scale-in">
+  <div id="share-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white animate-scale-in">
       <div class="flex items-center justify-between pb-4 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-primary text-[22px]">group_add</span>
@@ -698,8 +718,8 @@
   </div>
 
   <!-- 2. EDITOR SETTINGS MODAL -->
-  <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="settings-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between pb-4 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-primary text-[22px]">tune</span>
@@ -764,8 +784,8 @@
   </div>
 
   <!-- 3. NEW FILE MODAL -->
-  <div id="new-file-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="new-file-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-primary text-[22px]">post_add</span>
@@ -804,8 +824,8 @@
   </div>
 
   <!-- 4. NEW FOLDER MODAL -->
-  <div id="new-folder-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="new-folder-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-amber-400 text-[22px]">create_new_folder</span>
@@ -833,8 +853,8 @@
   </div>
 
   <!-- 5. RENAME FILE MODAL -->
-  <div id="rename-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="rename-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-primary text-[22px]">edit</span>
@@ -867,8 +887,8 @@
   </div>
 
   <!-- 6. DELETE CONFIRMATION MODAL -->
-  <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-sm bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="delete-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center gap-3 mb-4">
         <div class="h-10 w-10 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-[24px]">delete</span>
@@ -891,8 +911,8 @@
   </div>
 
   <!-- 7. RUN CONFIGURATIONS MODAL (.codesync/launch.json) -->
-  <div id="run-config-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+  <div id="run-config-modal" class="fixed inset-0 z-50 px-3 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-emerald-400 text-[22px]">playlist_play</span>
@@ -949,6 +969,7 @@
   <!-- CodeSync Scripts -->
   <script src="js/api.js"></script>
   <script src="js/collab.js"></script>
+  <script src="js/mobile-nav.js"></script>
 
   <script>
     (function initFullStackIDE() {
@@ -1019,11 +1040,19 @@
               <div class="text-[12px] font-bold text-white truncate">${escapeHtml(cfg.name)}</div>
               <div class="text-[11px] text-[#8E89AD] font-mono truncate">${escapeHtml((cfg.language || 'auto') + ' • ' + cfg.entryFile)}</div>
             </div>
-            <button type="button" onclick="deleteSavedRunConfig('${escapeHtml(cfg.name)}')" class="p-1 text-[#8E89AD] hover:text-red-400 cursor-pointer" title="Delete configuration">
+            <button type="button" data-delete-run-config="${escapeHtml(cfg.name)}" class="p-1 text-[#8E89AD] hover:text-red-400 cursor-pointer" title="Delete configuration">
               <span class="material-symbols-outlined text-[15px]">delete</span>
             </button>
           </div>
         `).join('');
+      }
+
+      const savedRunConfigsListEl = document.getElementById('saved-run-configs-list');
+      if (savedRunConfigsListEl) {
+        savedRunConfigsListEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-run-config]');
+          if (btn) window.deleteSavedRunConfig(btn.dataset.deleteRunConfig);
+        });
       }
 
       window.openRunConfigModal = function() {
@@ -1551,17 +1580,32 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           const isDirty = dirtyFiles.has(filePath);
 
           return `
-            <div class="editor-tab flex items-center gap-2 px-3.5 h-full ${isActive ? 'active-tab bg-[#13111C] border-t-2 border-primary text-white font-medium' : 'hover:bg-[#1D192C] text-[#8E89AD] hover:text-[#D1CADF]'} font-mono text-[13px] border-r border-[#28243D]/50 group cursor-pointer transition-colors" onclick="openFileByPath('${escapeHtml(filePath)}')">
+            <div data-tab-path="${escapeHtml(filePath)}" class="editor-tab flex items-center gap-2 px-3.5 h-full ${isActive ? 'active-tab bg-[#13111C] border-t-2 border-primary text-white font-medium' : 'hover:bg-[#1D192C] text-[#8E89AD] hover:text-[#D1CADF]'} font-mono text-[13px] border-r border-[#28243D]/50 group cursor-pointer transition-colors shrink-0">
               ${iconHtml}
               <span class="truncate max-w-[120px]">${escapeHtml(fileName)}</span>
               ${isDirty ? '<span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Unsaved changes"></span>' : ''}
-              <button onclick="closeTab('${escapeHtml(filePath)}', event)" class="tab-close-btn p-0.5 rounded text-[#7B7699] hover:text-white transition-colors ml-1" title="Close Tab">
+              <button type="button" data-close-tab="${escapeHtml(filePath)}" class="tab-close-btn p-0.5 rounded text-[#7B7699] hover:text-white transition-colors ml-1" title="Close Tab">
                 <span class="material-symbols-outlined text-[14px]">close</span>
               </button>
             </div>
           `;
         }).join('');
       };
+
+      const editorTabStripEl = document.getElementById('editor-tab-strip');
+      if (editorTabStripEl) {
+        editorTabStripEl.addEventListener('click', (e) => {
+          const closeBtn = e.target.closest('[data-close-tab]');
+          if (closeBtn) {
+            closeTab(closeBtn.dataset.closeTab, e);
+            return;
+          }
+          const tabEl = e.target.closest('[data-tab-path]');
+          if (tabEl) {
+            openFileByPath(tabEl.dataset.tabPath);
+          }
+        });
+      }
 
       window.openFileByPath = function(path) {
         if (!path) return;
@@ -1588,6 +1632,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
         if (breadcrumbFile) breadcrumbFile.innerText = path;
         updateStatusBarForFile(path);
+        if (window.innerWidth < 1024 && typeof window.setMobileIdePanel === 'function' && currentMobilePanel === 'files') {
+          window.setMobileIdePanel('code');
+        }
 
         const content = projectFiles[path] !== undefined ? projectFiles[path] : '';
         if (monacoEditor && window.monaco) {
@@ -1893,20 +1940,20 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             const childHtml = inlineRow + sortedChildren(node.children).map(c => renderNode(c, depth + 1)).join('');
             return `
               <div class="folder-node">
-                <div data-folder-path="${escapeHtml(node.path)}" class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group ${selectedExplorerFolder === node.path && node.path ? 'bg-[#201C31]/70' : ''}" style="padding-left: ${indent + 8}px;" onclick="selectAndToggleFolder(this, '${escapeHtml(node.path)}')">
+                <div data-folder-path="${escapeHtml(node.path)}" class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group ${selectedExplorerFolder === node.path && node.path ? 'bg-[#201C31]/70' : ''}" style="padding-left: ${indent + 8}px;">
                   <div class="flex items-center gap-1.5 truncate">
                     <span class="material-symbols-outlined text-[16px] text-[#7B7699] folder-toggle-icon">expand_more</span>
                     <span class="material-symbols-outlined text-[16px] text-[#F59E0B]">folder</span>
                     <span class="truncate font-semibold text-[13px]">${escapeHtml(node.name)}</span>
                   </div>
-                  <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onclick="promptNewFileInFolder('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New File inside ${escapeHtml(node.name)}">
+                  <div class="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                    <button type="button" data-new-file-folder="${escapeHtml(node.path)}" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New File inside ${escapeHtml(node.name)}">
                       <span class="material-symbols-outlined text-[13px]">note_add</span>
                     </button>
-                    <button onclick="promptNewFolderInFolder('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New Folder inside ${escapeHtml(node.name)}">
+                    <button type="button" data-new-folder-parent="${escapeHtml(node.path)}" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New Folder inside ${escapeHtml(node.name)}">
                       <span class="material-symbols-outlined text-[13px]">create_new_folder</span>
                     </button>
-                    ${node.path ? `<button onclick="openDeleteModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete folder"><span class="material-symbols-outlined text-[13px]">delete</span></button>` : ''}
+                    ${node.path ? `<button type="button" data-delete-path="${escapeHtml(node.path)}" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete folder"><span class="material-symbols-outlined text-[13px]">delete</span></button>` : ''}
                   </div>
                 </div>
                 <div class="folder-children space-y-0.5">
@@ -1918,16 +1965,16 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             const iconHtml = renderFileIconHtml(node.name, 'w-4 h-4');
             const isActive = node.path === activeFilePath;
             return `
-              <div data-path="${escapeHtml(node.path)}" onclick="openFileByPath('${escapeHtml(node.path)}')" class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md ${isActive ? 'bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold' : 'text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF]'} cursor-pointer group transition-colors" style="padding-left: ${indent + 16}px;">
+              <div data-path="${escapeHtml(node.path)}" class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md ${isActive ? 'bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold' : 'text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF]'} cursor-pointer group transition-colors" style="padding-left: ${indent + 16}px;">
                 <div class="flex items-center gap-1.5 truncate">
                   ${iconHtml}
                   <span class="truncate">${escapeHtml(node.name)}</span>
                 </div>
-                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onclick="openRenameModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="Rename">
+                <div class="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                  <button type="button" data-rename-path="${escapeHtml(node.path)}" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="Rename">
                     <span class="material-symbols-outlined text-[13px]">edit</span>
                   </button>
-                  <button onclick="openDeleteModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete">
+                  <button type="button" data-delete-path="${escapeHtml(node.path)}" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete">
                     <span class="material-symbols-outlined text-[13px]">delete</span>
                   </button>
                 </div>
@@ -1942,6 +1989,42 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           bindInlineCreateInputHandlers();
         }
       };
+
+      const fileTreeContainerEl = document.getElementById('file-tree-container');
+      if (fileTreeContainerEl) {
+        fileTreeContainerEl.addEventListener('click', (e) => {
+          if (e.target.closest('#inline-create-input')) return;
+          const newFileBtn = e.target.closest('[data-new-file-folder]');
+          if (newFileBtn) {
+            promptNewFileInFolder(newFileBtn.dataset.newFileFolder, e);
+            return;
+          }
+          const newFolderBtn = e.target.closest('[data-new-folder-parent]');
+          if (newFolderBtn) {
+            promptNewFolderInFolder(newFolderBtn.dataset.newFolderParent, e);
+            return;
+          }
+          const renameBtn = e.target.closest('[data-rename-path]');
+          if (renameBtn) {
+            openRenameModal(renameBtn.dataset.renamePath, e);
+            return;
+          }
+          const deleteBtn = e.target.closest('[data-delete-path]');
+          if (deleteBtn) {
+            openDeleteModal(deleteBtn.dataset.deletePath, e);
+            return;
+          }
+          const fileRow = e.target.closest('.file-tree-item[data-path]');
+          if (fileRow) {
+            openFileByPath(fileRow.dataset.path);
+            return;
+          }
+          const folderRow = e.target.closest('[data-folder-path]');
+          if (folderRow) {
+            selectAndToggleFolder(folderRow, folderRow.dataset.folderPath);
+          }
+        });
+      }
 
       window.selectAndToggleFolder = function(headerEl, folderPath) {
         selectedExplorerFolder = folderPath || '';
@@ -2081,6 +2164,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         if (footerRuntimeLabel) {
           footerRuntimeLabel.innerText = `${runtimeLabel} • ${ext}`;
         }
+        const sidebarRuntimeLabel = document.getElementById('sidebar-runtime-label');
+        if (sidebarRuntimeLabel) {
+          sidebarRuntimeLabel.innerText = runtimeLabel;
+        }
+        const readyTextEl = document.getElementById('terminal-ready-text');
+        if (readyTextEl) {
+          readyTextEl.innerText = `Ready. Click "Run" or press Ctrl+Enter to run in ${runtimeLabel}...`;
+        }
       }
 
       // 8. Adaptive Symbol Outline Extractor (Java, Python, C/C++, C#, Go, Rust)
@@ -2145,7 +2236,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           let html = '';
           types.forEach(tName => {
             html += `
-              <div class="flex items-center gap-1.5 text-[#E0DCF7] cursor-pointer hover:underline" onclick="jumpToOutline('${escapeHtml(tName)}')">
+              <div data-outline-symbol="${escapeHtml(tName)}" class="flex items-center gap-1.5 text-[#E0DCF7] cursor-pointer hover:underline">
                 <span class="material-symbols-outlined text-[14px] text-secondary">class</span>
                 <span class="font-bold truncate">${escapeHtml(tName)}</span>
               </div>
@@ -2154,7 +2245,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           funcs.forEach(fn => {
             const pText = fn.params ? fn.params.trim() : '';
             html += `
-              <div class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white" onclick="jumpToOutline('${escapeHtml(fn.name)}')">
+              <div data-outline-symbol="${escapeHtml(fn.name)}" class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white">
                 <span class="material-symbols-outlined text-[14px] text-tertiary">data_object</span>
                 <span class="truncate">${escapeHtml(fn.name)}(${escapeHtml(pText)})</span>
               </div>
@@ -2165,6 +2256,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         } catch (err) {
           outlineBox.innerHTML = '<div class="text-[#6B668B] text-[11px] italic">Outline unavailable</div>';
         }
+      }
+
+      const outlineBoxDelegated = document.getElementById('outline-content');
+      if (outlineBoxDelegated) {
+        outlineBoxDelegated.addEventListener('click', (e) => {
+          const item = e.target.closest('[data-outline-symbol]');
+          if (item) window.jumpToOutline(item.dataset.outlineSymbol);
+        });
       }
 
       window.jumpToOutline = function(symbol) {
@@ -2223,8 +2322,11 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             ? rawStdin
             : (selectedConfig && selectedConfig.stdin ? selectedConfig.stdin : null);
 
-          // Switch to Terminal tab
+          // Switch to Terminal tab (and reveal terminal pane on mobile/tablet)
           switchTerminalTab('terminal');
+          if (window.innerWidth < 1024 && typeof window.setMobileIdePanel === 'function') {
+            window.setMobileIdePanel('terminal');
+          }
 
           // Visual button state
           const origBtnHtml = runBtn.innerHTML;
@@ -2278,7 +2380,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 executionDurationMs: job.executionDurationMs,
                 runnerType: job.runnerType
               };
-            } else if (!startRes) {
+            } else if (!startRes || (!startRes.success && !startRes.data && (!startRes.message || /unreachable|failed to fetch|network|50\d/i.test(startRes.message)))) {
               const fallbackRes = await CodeSyncAPI.runCodeWandbox(runEntryFile, runEntryCode, projectFiles, stdinVal, detectedLang);
               if (fallbackRes && fallbackRes.data) {
                 d = fallbackRes.data;
@@ -2450,14 +2552,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 html += `
                   <div class="flex items-center justify-between p-2 rounded-lg bg-[#191627] hover:bg-[#201C31] border border-[#28243D]/50 transition-colors">
                     <div class="flex items-center gap-2.5 truncate">
-                      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusBadge}">${j.status}</span>
-                      <span class="font-mono text-[#D1CADF] text-[11px] truncate">${j.entryFile}</span>
-                      <span class="text-[#6B668B] text-[10px]">[${j.runnerType || 'SANDBOX'}]</span>
-                      <span class="text-[#6B668B] text-[10px]">${j.executionDurationMs || 0}ms</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusBadge}">${escapeHtml(j.status)}</span>
+                      <span class="font-mono text-[#D1CADF] text-[11px] truncate">${escapeHtml(j.entryFile)}</span>
+                      <span class="text-[#6B668B] text-[10px]">[${escapeHtml(j.runnerType || 'SANDBOX')}]</span>
+                      <span class="text-[#6B668B] text-[10px]">${Number(j.executionDurationMs) || 0}ms</span>
                     </div>
                     <div class="flex items-center gap-2">
-                      <span class="text-[#6B668B] text-[10px]">${time}</span>
-                      <button onclick="loadHistoricalJob(${j.id})" class="px-2 py-0.5 rounded bg-primary/20 hover:bg-primary/40 text-primary-fixed text-[11px] font-semibold transition-colors cursor-pointer">
+                      <span class="text-[#6B668B] text-[10px]">${escapeHtml(time)}</span>
+                      <button type="button" data-load-job-id="${Number(j.id)}" class="px-2 py-0.5 rounded bg-primary/20 hover:bg-primary/40 text-primary-fixed text-[11px] font-semibold transition-colors cursor-pointer">
                         View Log
                       </button>
                     </div>
@@ -2470,42 +2572,52 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             html += '</div></div>';
             terminalStream.innerHTML = html;
           } catch (e) {
-            terminalStream.innerHTML = '<div class="p-3 text-red-400 text-[12px]">Failed to load execution history: ' + e.message + '</div>';
+            terminalStream.innerHTML = `<div class="p-3 text-red-400 text-[12px]">Failed to load execution history: ${escapeHtml(e.message)}</div>`;
           }
         } else if (tab === 'problems') {
           const badge = document.getElementById('problems-count-badge');
           const count = badge ? badge.innerText : '0';
+          const runtimeLabel = getRuntimeLabelForFile(activeFilePath);
           terminalStream.innerHTML = `
             <div class="p-2 text-[12px]">
-              ${count === '0' ? '<div class="text-emerald-400 flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>No compilation problems detected in project.</span></div>' : '<div class="text-red-400">Errors encountered during javac execution. Check terminal log for stack trace.</div>'}
+              ${count === '0' ? '<div class="text-emerald-400 flex items-center gap-2"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>No compilation or runtime problems detected in project.</span></div>' : `<div class="text-red-400">Errors encountered during ${escapeHtml(runtimeLabel)} execution. Check terminal log for details.</div>`}
             </div>
           `;
         } else if (tab === 'output') {
+          const runtimeLabel = getRuntimeLabelForFile(activeFilePath);
+          const langMode = getLanguageForFile(activeFilePath).toUpperCase();
           terminalStream.innerHTML = `
             <div class="p-2 text-[12px] text-[#A6A2C2] font-mono">
-              [OpenJDK 21 Compiler Runtime]<br/>
+              [${escapeHtml(runtimeLabel)}]<br/>
+              Active language mode: ${escapeHtml(langMode)}<br/>
               Process isolation: Active (Out-of-process execution strictly enforced)<br/>
-              Target bytecode: 21<br/>
               Sandbox status: Ready.
             </div>
           `;
         }
       };
 
+      if (terminalStream) {
+        terminalStream.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-load-job-id]');
+          if (btn) window.loadHistoricalJob(Number(btn.dataset.loadJobId));
+        });
+      }
+
       window.loadHistoricalJob = async function(jobId) {
         try {
           switchTerminalTab('terminal');
-          terminalStream.innerHTML = `<div class="p-2 text-[#8E89AD] italic">Loading historical execution log #${jobId}...</div>`;
+          terminalStream.innerHTML = `<div class="p-2 text-[#8E89AD] italic">Loading historical execution log #${escapeHtml(String(jobId))}...</div>`;
           const res = await CodeSyncAPI.getJob(jobId);
           if (res && res.data) {
             const j = res.data;
             let logHtml = `
               <div class="p-2 border-b border-[#28243D]/50 mb-2 space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-white font-bold">Execution Job #${j.id} - ${j.entryFile}</span>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${j.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}">${j.status}</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-white font-bold truncate">Execution Job #${Number(j.id)} - ${escapeHtml(j.entryFile)}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${j.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}">${escapeHtml(j.status)}</span>
                 </div>
-                <div class="text-[11px] text-[#8E89AD]">Executed by ${j.user ? j.user.username : 'User'} on ${new Date(j.createdAt).toLocaleString()} (${j.executionDurationMs || 0}ms, Exit: ${j.exitCode})</div>
+                <div class="text-[11px] text-[#8E89AD]">Executed by ${escapeHtml(j.user ? j.user.username : 'User')} on ${escapeHtml(new Date(j.createdAt).toLocaleString())} (${Number(j.executionDurationMs) || 0}ms, Exit: ${escapeHtml(String(j.exitCode))})</div>
               </div>
             `;
             if (j.stdout) {
@@ -2516,14 +2628,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             }
             logHtml += `
               <div class="pt-2 text-[#8E89AD] flex items-center gap-2">
-                <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+                <span class="text-primary font-bold">codesync@runner:~/workspace$</span>
                 <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
               </div>
             `;
             terminalStream.innerHTML = logHtml;
           }
         } catch (e) {
-          terminalStream.innerHTML = `<div class="p-2 text-red-400">Failed to load job: ${e.message}</div>`;
+          terminalStream.innerHTML = `<div class="p-2 text-red-400">Failed to load job: ${escapeHtml(e.message)}</div>`;
         }
       };
 
@@ -2574,6 +2686,13 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         const explorer = document.getElementById('explorer-sidebar');
         const rightSidebar = document.getElementById('right-collab-sidebar');
         const terminalPane = document.getElementById('terminal-pane');
+        if (window.innerWidth < 1024) {
+          if (explorer) explorer.style.width = '';
+          if (rightSidebar) rightSidebar.style.width = '';
+          if (terminalPane) terminalPane.style.height = '';
+          layoutMonacoSafe();
+          return;
+        }
         if (explorer && getComputedStyle(explorer).display !== 'none') {
           const curW = parseFloat(explorer.style.width) || DEFAULT_EXPLORER_WIDTH;
           explorer.style.width = `${Math.round(getClampedExplorerWidth(curW))}px`;
@@ -2588,6 +2707,69 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
         layoutMonacoSafe();
       }
+
+      let currentMobilePanel = 'code';
+      window.setMobileIdePanel = function(panel) {
+        currentMobilePanel = panel || 'code';
+        const explorer = document.getElementById('explorer-sidebar');
+        const centerCol = document.getElementById('ide-center-column');
+        const editorWrapper = document.getElementById('editor-wrapper');
+        const terminalPane = document.getElementById('terminal-pane');
+        const rightSidebar = document.getElementById('right-collab-sidebar');
+
+        document.querySelectorAll('#mobile-ide-switcher .mobile-ide-tab').forEach((btn) => {
+          const active = btn.dataset.mobilePanel === currentMobilePanel;
+          btn.className = active
+            ? 'mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg bg-primary text-white shadow-sm cursor-pointer'
+            : 'mobile-ide-tab flex items-center justify-center gap-1 py-1.5 rounded-lg text-[#9590B2] hover:text-white transition-colors cursor-pointer';
+        });
+
+        if (window.innerWidth >= 1024) {
+          if (explorer) { explorer.classList.remove('hidden', 'w-full', 'flex-1'); explorer.classList.add('lg:flex'); }
+          if (centerCol) { centerCol.classList.remove('hidden'); centerCol.classList.add('flex'); }
+          if (editorWrapper) { editorWrapper.classList.remove('hidden'); editorWrapper.classList.add('flex'); }
+          if (terminalPane) { terminalPane.classList.remove('hidden', 'flex-1'); terminalPane.classList.add('lg:flex'); }
+          if (rightSidebar) { rightSidebar.classList.remove('hidden', 'w-full', 'flex-1'); rightSidebar.classList.add('lg:flex'); }
+          clampWorkspacePanels();
+          return;
+        }
+
+        // Mobile / Tablet (< 1024px): show only selected full-width view
+        if (explorer) { explorer.style.width = ''; explorer.classList.add('hidden'); explorer.classList.remove('flex', 'w-full', 'flex-1'); }
+        if (centerCol) { centerCol.classList.add('hidden'); centerCol.classList.remove('flex'); }
+        if (editorWrapper) { editorWrapper.classList.remove('hidden'); editorWrapper.classList.add('flex'); }
+        if (terminalPane) { terminalPane.style.height = ''; terminalPane.classList.add('hidden'); terminalPane.classList.remove('flex', 'flex-1'); }
+        if (rightSidebar) { rightSidebar.style.width = ''; rightSidebar.classList.add('hidden'); rightSidebar.classList.remove('flex', 'w-full', 'flex-1'); }
+
+        if (currentMobilePanel === 'files' && explorer) {
+          explorer.classList.remove('hidden');
+          explorer.classList.add('flex', 'w-full', 'flex-1');
+        } else if (currentMobilePanel === 'terminal' && centerCol && terminalPane) {
+          centerCol.classList.remove('hidden');
+          centerCol.classList.add('flex');
+          if (editorWrapper) { editorWrapper.classList.add('hidden'); editorWrapper.classList.remove('flex'); }
+          terminalPane.classList.remove('hidden');
+          terminalPane.classList.add('flex', 'flex-1');
+        } else if (currentMobilePanel === 'collab' && rightSidebar) {
+          rightSidebar.classList.remove('hidden');
+          rightSidebar.classList.add('flex', 'w-full', 'flex-1');
+        } else if (centerCol) {
+          centerCol.classList.remove('hidden');
+          centerCol.classList.add('flex');
+        }
+        layoutMonacoSafe();
+      };
+
+      const mobileSwitcherEl = document.getElementById('mobile-ide-switcher');
+      if (mobileSwitcherEl) {
+        mobileSwitcherEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-mobile-panel]');
+          if (btn) window.setMobileIdePanel(btn.dataset.mobilePanel);
+        });
+      }
+      window.addEventListener('resize', () => {
+        if (window.innerWidth >= 1024) window.setMobileIdePanel(currentMobilePanel);
+      });
 
       function initWorkspaceResizers() {
         const explorer = document.getElementById('explorer-sidebar');
@@ -2804,7 +2986,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                   <span>${escapeHtml(myUser.fullName ? myUser.fullName.split(' ')[0] : myUser.username)}</span>
                   <span class="px-1.5 py-0.2 rounded bg-primary/30 text-primary-fixed text-[10px] font-bold">YOU</span>
                 </div>
-                <div class="text-[11px] text-[#A6A2C2] truncate font-mono">Editing ${activeFilePath.split('/').pop()}</div>
+                <div class="text-[11px] text-[#A6A2C2] truncate font-mono">Editing ${escapeHtml((activeFilePath || '').split('/').pop())}</div>
               </div>
             </div>
             <span class="px-2 py-0.5 rounded-full bg-primary/20 text-primary-fixed-dim text-[11px] font-medium">Active</span>
@@ -3319,19 +3501,6 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           }
         } catch (err) {}
 
-        // Open Version History for active file
-        window.openVersionHistory = async function() {
-          let targetFileId = 1;
-          try {
-            const files = await CodeSyncAPI.getFiles(projectId);
-            if (files && files.data) {
-              const curFile = files.data.find(f => f.path === activeFilePath);
-              if (curFile) targetFileId = curFile.id;
-            }
-          } catch (e) {}
-          window.location.href = `version-history.html?project=${projectId}&fileId=${targetFileId}`;
-        };
-
         // Load chat history
         try {
           const chatRes = await CodeSyncAPI.getChatMessages(roomCode);
@@ -3346,6 +3515,25 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             });
           }
         } catch (e) {}
+      };
+
+      // Open Version History for active file (defined at top-level so button always works immediately)
+      window.openVersionHistory = async function() {
+        let targetFileId = null;
+        try {
+          const files = await CodeSyncAPI.getFiles(projectId);
+          if (files && Array.isArray(files.data)) {
+            const curFile = files.data.find(f => f.path === activeFilePath);
+            if (curFile && curFile.id) {
+              targetFileId = curFile.id;
+            }
+          }
+        } catch (e) {}
+        if (!targetFileId) {
+          showIdeToast('Save the active file to the project before opening Version History.', 'warning');
+          return;
+        }
+        window.location.href = `version-history.html?project=${projectId}&fileId=${targetFileId}`;
       };
 
       // Immediate synchronous render of UI so no waiting or frozen loading screens

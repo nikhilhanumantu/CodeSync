@@ -1,6 +1,7 @@
 package com.codesync;
 
 import com.codesync.dto.AuthDto;
+import com.codesync.dto.FileDto;
 import com.codesync.dto.ProjectDto;
 import com.codesync.dto.RoomDto;
 import com.codesync.dto.VersionDto;
@@ -219,6 +220,25 @@ public class SecurityHardeningAndVersioningTest {
                                     "sourceCode", "public class Evil {}"
                             ))))
                     .andExpect(status().isBadRequest());
+
+            // 5b. Path traversal / illegal paths via FileService operations are rejected
+            final Project targetProj = privateProject;
+            for (String badPath : List.of("../evil.java", "src\\evil.java", "/etc/passwd", "C:\\evil.java", "foo\0bar.java", "  ")) {
+                assertThrows(IllegalArgumentException.class, () -> fileService.validateRelativePath(badPath),
+                        "Expected validateRelativePath to reject: " + badPath);
+                assertThrows(IllegalArgumentException.class, () -> fileService.saveOrUpdateFile(targetProj, badPath, "x"),
+                        "Expected saveOrUpdateFile to reject: " + badPath);
+                FileDto.CreateFileRequest badReq = new FileDto.CreateFileRequest();
+                badReq.setPath(badPath);
+                badReq.setContent("x");
+                assertThrows(IllegalArgumentException.class, () -> fileService.createFile(targetProj, badReq),
+                        "Expected createFile to reject: " + badPath);
+                assertThrows(IllegalArgumentException.class, () -> fileService.renameFile(targetProj, "README.md", badPath),
+                        "Expected renameFile to reject: " + badPath);
+                assertThrows(IllegalArgumentException.class, () -> fileService.deleteFile(targetProj, badPath),
+                        "Expected deleteFile to reject: " + badPath);
+            }
+            assertEquals("src/main/App.java", fileService.validateRelativePath("src/main/App.java"));
 
             // 6. DashboardService preserves activeRoomsCount vs activeRooms list and scopes activities
             Map<String, Object> outsiderDash = dashboardService.getDashboardData(outsider);

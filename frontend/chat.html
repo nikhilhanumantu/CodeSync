@@ -413,6 +413,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/mobile-nav.js"></script>
   <script>
     (function initDirectMessenger() {
       if (!AuthManager.isAuthenticated()) {
@@ -670,7 +671,7 @@
           return;
         }
         box.innerHTML = picks.map(u => `
-          <button type="button" onclick="window.openDirectUser('${escapeHtml(u.username)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-primary-fixed text-[12px] font-semibold text-on-surface transition-colors cursor-pointer">
+          <button type="button" data-direct-user="${escapeHtml(u.username)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-primary-fixed text-[12px] font-semibold text-on-surface transition-colors cursor-pointer">
             <span class="w-2 h-2 rounded-full ${u.online ? 'bg-emerald-500' : 'bg-outline'}"></span>
             <span>@${escapeHtml(u.username)}</span>
           </button>
@@ -746,7 +747,7 @@
         return `
           <button
             type="button"
-            onclick="window.openDirectUser('${escapeHtml(user.username)}')"
+            data-direct-user="${escapeHtml(user.username)}"
             class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-2xl transition-all cursor-pointer ${
               isSelected
                 ? 'bg-primary-fixed/80 ring-1 ring-primary/30'
@@ -862,7 +863,7 @@
               <div class="rounded-xl bg-[#13111C] text-[#E2DEFA] p-2.5 my-0.5 border border-[#28243D] max-w-full overflow-x-auto">
                 <div class="flex items-center justify-between gap-4 pb-1.5 mb-1.5 border-b border-[#28243D] text-[10px] font-code-terminal text-[#A6A2C2]">
                   <span class="uppercase font-bold text-primary-fixed-dim">${langBadge}</span>
-                  <button type="button" onclick="window.copySnippet('${encodedCopy}', this)" class="hover:text-white cursor-pointer">Copy</button>
+                  <button type="button" data-copy-snippet="${escapeHtml(encodedCopy)}" class="hover:text-white cursor-pointer">Copy</button>
                 </div>
                 <pre class="font-code-terminal text-[12px] leading-relaxed whitespace-pre-wrap break-words m-0">${escapeHtml(msg.content)}</pre>
               </div>
@@ -915,6 +916,28 @@
           setTimeout(() => { btn.innerText = orig; }, 1200);
         } catch (e) {}
       };
+
+      const quickSuggestBox = document.getElementById('quick-suggested-users');
+      if (quickSuggestBox) {
+        quickSuggestBox.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-direct-user]');
+          if (btn) window.openDirectUser(btn.dataset.directUser);
+        });
+      }
+      const sidebarScrollEl = document.getElementById('sidebar-chat-scroll');
+      if (sidebarScrollEl) {
+        sidebarScrollEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-direct-user]');
+          if (btn) window.openDirectUser(btn.dataset.directUser);
+        });
+      }
+      const chatMessagesScrollEl = document.getElementById('chat-messages-scroll');
+      if (chatMessagesScrollEl) {
+        chatMessagesScrollEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-copy-snippet]');
+          if (btn) window.copySnippet(btn.dataset.copySnippet, btn);
+        });
+      }
 
       // Form Submit + Composer Interactions
       const form = document.getElementById('direct-message-form');

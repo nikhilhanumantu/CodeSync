@@ -36,7 +36,7 @@
         <div data-auth-slot="particles" class="absolute inset-0 pointer-events-none"></div>
 
         <!-- Top Status Bar -->
-        <div class="relative z-20 flex items-center justify-between gap-3">
+        <div class="relative z-20 flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 backdrop-blur-md border border-white/15 text-indigo-100 shadow-sm">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Java 21 • AI Collaborative IDE</span>
@@ -367,10 +367,11 @@
           if (loginMascot) loginMascot.onSuccess('Authenticated! Launching workspace...');
 
           const urlParams = new URLSearchParams(window.location.search);
-          const redirect = urlParams.get('redirect') || 'dashboard.html';
+          const rawRedirect = urlParams.get('redirect');
+          const safeRedirect = resolveSafeRedirectUrl(rawRedirect);
 
           setTimeout(() => {
-            window.location.href = redirect;
+            window.location.href = safeRedirect;
           }, 550);
         } else {
           isAuthenticating = false;
@@ -389,6 +390,26 @@
         errorAlert.classList.remove('hidden');
         errorAlert.classList.add('animate-shake');
         if (loginMascot) loginMascot.onError('Connection issue — try again!');
+      }
+    }
+
+    function resolveSafeRedirectUrl(raw) {
+      if (!raw || typeof raw !== 'string') return 'dashboard.html';
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.startsWith('//') || trimmed.includes('\\') || /^(https?:|javascript:|data:|vbscript:)/i.test(trimmed)) {
+        return 'dashboard.html';
+      }
+      try {
+        const parsed = new URL(trimmed, window.location.origin);
+        if (parsed.origin !== window.location.origin) {
+          return 'dashboard.html';
+        }
+        if (!/\.html$/i.test(parsed.pathname)) {
+          return 'dashboard.html';
+        }
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch (e) {
+        return 'dashboard.html';
       }
     }
 
