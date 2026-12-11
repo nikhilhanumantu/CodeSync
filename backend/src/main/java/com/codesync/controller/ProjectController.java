@@ -31,20 +31,14 @@ public class ProjectController {
     public ResponseEntity<ApiResponse<List<ProjectDto.ProjectResponse>>> listProjects() {
         User user = authService.getCurrentAuthenticatedUser();
         List<Project> projects = projectService.getAccessibleProjects(user);
-        List<ProjectDto.ProjectResponse> response = projects.stream()
-                .map(projectService::toResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success(projectService.toResponseList(projects)));
     }
 
     @GetMapping("/shared")
     public ResponseEntity<ApiResponse<List<ProjectDto.ProjectResponse>>> listSharedProjects() {
         User user = authService.getCurrentAuthenticatedUser();
         List<Project> projects = projectService.getSharedWithMeProjects(user);
-        List<ProjectDto.ProjectResponse> response = projects.stream()
-                .map(projectService::toResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success(projectService.toResponseList(projects)));
     }
 
     @PostMapping

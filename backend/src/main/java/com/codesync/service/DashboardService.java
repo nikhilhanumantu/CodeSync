@@ -8,6 +8,7 @@ import com.codesync.language.LanguageRegistry;
 import com.codesync.model.*;
 import com.codesync.repository.*;
 import com.codesync.websocket.DirectChatWebSocketHandler;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -30,6 +32,7 @@ public class DashboardService {
     private final LanguageRegistry languageRegistry;
     private final DirectChatWebSocketHandler directChatWebSocketHandler;
     private final MongoTemplate mongoTemplate;
+    private final UserRepository userRepository;
 
     public DashboardService(ExecutionJobRepository jobRepository,
                             ActivityLogRepository activityLogRepository,
@@ -39,7 +42,8 @@ public class DashboardService {
                             NotificationService notificationService,
                             LanguageRegistry languageRegistry,
                             DirectChatWebSocketHandler directChatWebSocketHandler,
-                            MongoTemplate mongoTemplate) {
+                            MongoTemplate mongoTemplate,
+                            UserRepository userRepository) {
         this.jobRepository = jobRepository;
         this.activityLogRepository = activityLogRepository;
         this.projectFileRepository = projectFileRepository;
@@ -49,6 +53,7 @@ public class DashboardService {
         this.languageRegistry = languageRegistry;
         this.directChatWebSocketHandler = directChatWebSocketHandler;
         this.mongoTemplate = mongoTemplate;
+        this.userRepository = userRepository;
     }
 
     public Map<String, Object> getDashboardData(User user) {
@@ -132,11 +137,17 @@ public class DashboardService {
             }
         }
 
+        List<ProjectDto.ProjectResponse> batchResponses = projectService.toResponseList(accessibleProjects);
+        Map<Long, Project> projectById = new HashMap<>();
         for (Project p : accessibleProjects) {
             if (p.getCreatedAt() != null && p.getCreatedAt().isAfter(weekAgo)) {
                 projectsThisWeek++;
             }
-            ProjectDto.ProjectResponse resp = projectService.toResponse(p);
+            if (p.getId() != null) {
+                projectById.put(p.getId(), p);
+            }
+        }
+        for (ProjectDto.ProjectResponse resp : batchResponses) {
             if (resp.getActiveCollaborators() != null) {
                 for (AuthDto.UserSummary u : resp.getActiveCollaborators()) {
                     if (u.getId() != null) {
@@ -144,9 +155,8 @@ public class DashboardService {
                     }
                 }
             }
-
-            Set<String> detectedLangLabels = p.getId() != null
-                    ? langsByProject.getOrDefault(p.getId(), Collections.emptySet())
+            Set<String> detectedLangLabels = resp.getId() != null
+                    ? langsByProject.getOrDefault(resp.getId(), Collections.emptySet())
                     : Collections.emptySet();
             if (detectedLangLabels.isEmpty()) {
                 resp.setPrimaryLanguage("Workspace");
@@ -155,7 +165,6 @@ public class DashboardService {
             } else {
                 resp.setPrimaryLanguage("Multi-Language (" + detectedLangLabels.size() + ")");
             }
-
             projectResponses.add(resp);
         }
 
@@ -180,21 +189,51 @@ public class DashboardService {
         onlineCollaborators = Math.min(Math.max(1, onlineCollaborators), totalCollaborators);
 
         long unreadNotifications = notificationService.getUnreadCount(user);
-        List<ActivityLog> recentActivities = accessibleProjects.isEmpty()
-                ? activityLogRepository.findByUserOrderByCreatedAtDesc(user, org.springframework.data.domain.PageRequest.of(0, 20))
-                : activityLogRepository.findByProjectInOrUserOrderByCreatedAtDesc(
-                        accessibleProjects, user, org.springframework.data.domain.PageRequest.of(0, 20));
+        Criteria actCriteria = projectIds.isEmpty()
+                ? Criteria.where("user").is(user.getId())
+                : new Criteria().orOperator(
+                        Criteria.where("project").in(projectIds),
+                        Criteria.where("user").is(user.getId()));
+        Query actQuery = new Query(actCriteria)
+                .with(Sort.by(Sort.Direction.DESC, "created_at"))
+                .limit(20);
+        List<org.bson.Document> rawActivities = mongoTemplate.find(actQuery, org.bson.Document.class, "activity_logs");
+
+        Set<Long> activityUserIds = new LinkedHashSet<>();
+        for (org.bson.Document a : rawActivities) {
+            Long uid = extractRefId(a.get("user"));
+            if (uid != null) {
+                activityUserIds.add(uid);
+            }
+        }
+        Map<Long, User> activityUsers = new HashMap<>();
+        if (!activityUserIds.isEmpty()) {
+            for (User u : userRepository.findAllById(activityUserIds)) {
+                if (u.getId() != null) {
+                    activityUsers.put(u.getId(), u);
+                }
+            }
+        }
 
         List<Map<String, Object>> formattedActivities = new ArrayList<>();
-        for (ActivityLog a : recentActivities) {
+        for (org.bson.Document a : rawActivities) {
             Map<String, Object> map = new LinkedHashMap<>();
-            map.put("id", a.getId());
-            map.put("action", a.getAction());
-            map.put("details", a.getDetails());
-            map.put("createdAt", a.getCreatedAt());
+            Object idObj = a.get("_id");
+            map.put("id", idObj instanceof Number n ? n.longValue() : null);
+            map.put("action", a.getString("action"));
+            map.put("details", a.getString("details"));
 
-            if (a.getCreatedAt() != null) {
-                Duration d = Duration.between(a.getCreatedAt(), now);
+            LocalDateTime createdAt = null;
+            Object rawDate = a.get("created_at");
+            if (rawDate instanceof java.util.Date d) {
+                createdAt = d.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+            } else if (rawDate instanceof LocalDateTime ldt) {
+                createdAt = ldt;
+            }
+            map.put("createdAt", createdAt);
+
+            if (createdAt != null) {
+                Duration d = Duration.between(createdAt, now);
                 long minutes = d.toMinutes();
                 if (minutes < 1) {
                     map.put("timeAgo", "Just now");
@@ -209,15 +248,19 @@ public class DashboardService {
                 map.put("timeAgo", "Recently");
             }
 
-            if (a.getUser() != null) {
-                map.put("userId", a.getUser().getId());
-                map.put("username", a.getUser().getUsername());
-                map.put("fullName", a.getUser().getFullName());
-                map.put("avatarUrl", a.getUser().getAvatarUrl());
+            Long uid = extractRefId(a.get("user"));
+            User actUser = uid != null ? activityUsers.get(uid) : null;
+            if (actUser != null) {
+                map.put("userId", actUser.getId());
+                map.put("username", actUser.getUsername());
+                map.put("fullName", actUser.getFullName());
+                map.put("avatarUrl", actUser.getAvatarUrl());
             }
-            if (a.getProject() != null) {
-                map.put("projectId", a.getProject().getId());
-                map.put("projectName", a.getProject().getName());
+            Long pid = extractRefId(a.get("project"));
+            Project actProj = pid != null ? projectById.get(pid) : null;
+            if (actProj != null) {
+                map.put("projectId", actProj.getId());
+                map.put("projectName", actProj.getName());
             }
             formattedActivities.add(map);
         }
