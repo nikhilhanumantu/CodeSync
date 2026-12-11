@@ -6,6 +6,7 @@ import com.codesync.model.CodingRoom;
 import com.codesync.model.Role;
 import com.codesync.model.User;
 import com.codesync.service.AuthService;
+import com.codesync.service.ProjectService;
 import com.codesync.service.RoomService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -21,10 +22,12 @@ public class RoomController {
 
     private final RoomService roomService;
     private final AuthService authService;
+    private final ProjectService projectService;
 
-    public RoomController(RoomService roomService, AuthService authService) {
+    public RoomController(RoomService roomService, AuthService authService, ProjectService projectService) {
         this.roomService = roomService;
         this.authService = authService;
+        this.projectService = projectService;
     }
 
     @GetMapping
@@ -32,7 +35,7 @@ public class RoomController {
         User user = authService.getCurrentAuthenticatedUser();
         List<CodingRoom> rooms = roomService.getAccessibleRooms(user);
         List<RoomDto.RoomResponse> response = rooms.stream()
-                .map(roomService::toResponse)
+                .map(r -> roomService.toResponse(r, user))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(ApiResponse.success(response));
     }
@@ -41,13 +44,15 @@ public class RoomController {
     public ResponseEntity<ApiResponse<RoomDto.RoomResponse>> createRoom(@Valid @RequestBody RoomDto.CreateRoomRequest request) {
         User user = authService.getCurrentAuthenticatedUser();
         CodingRoom room = roomService.createRoom(request, user);
-        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room), "Coding room created successfully"));
+        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room, user), "Coding room created successfully"));
     }
 
     @GetMapping("/{code}")
     public ResponseEntity<ApiResponse<RoomDto.RoomResponse>> getRoom(@PathVariable String code) {
+        User user = authService.getCurrentAuthenticatedUser();
         CodingRoom room = roomService.getRoomByCode(code);
-        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room)));
+        projectService.checkPermission(room.getProject(), user, Role.VIEWER);
+        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room, user)));
     }
 
     @GetMapping("/invite/{token}")
@@ -68,7 +73,7 @@ public class RoomController {
         User user = authService.getCurrentAuthenticatedUser();
         roomService.joinRoom(code, user);
         CodingRoom room = roomService.getRoomByCode(code);
-        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room), "Joined room successfully"));
+        return ResponseEntity.ok(ApiResponse.success(roomService.toResponse(room, user), "Joined room successfully"));
     }
 
     @PostMapping("/{code}/revoke-invite")

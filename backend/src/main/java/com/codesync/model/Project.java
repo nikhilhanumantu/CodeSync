@@ -1,47 +1,45 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "projects")
+@Document(collection = "projects")
 public class Project {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(columnDefinition = "TEXT")
     private String description;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "owner_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User owner;
 
-    @Column(nullable = false, length = 20)
     private String visibility = "PRIVATE"; // PRIVATE, SHARED, PUBLIC
 
-    @Column(name = "is_archived", nullable = false)
+    @Field("is_archived")
     private Boolean isArchived = false;
 
-    @Column(name = "default_branch", nullable = false, length = 50)
+    @Field("default_branch")
     private String defaultBranch = "main";
 
-    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Transient
     @JsonIgnoreProperties("project")
     private List<ProjectMember> members = new ArrayList<>();
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = "updated_at")
+    @Field("updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     public Project() {}
@@ -51,17 +49,6 @@ public class Project {
         this.description = description;
         this.owner = owner;
         this.visibility = visibility != null ? visibility : "PRIVATE";
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

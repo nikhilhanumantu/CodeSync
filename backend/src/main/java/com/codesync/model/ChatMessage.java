@@ -3,19 +3,19 @@ package com.codesync.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "chat_messages")
+@Document(collection = "chat_messages")
 public class ChatMessage {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id", nullable = false)
+    @DocumentReference
     @JsonIgnore
     private CodingRoom room;
 
@@ -24,24 +24,22 @@ public class ChatMessage {
         return room != null ? room.getRoomCode() : null;
     }
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
-    @Column(name = "message_type", nullable = false, length = 20)
+    @Field("message_type")
     private String messageType = "TEXT"; // TEXT, CODE, SYSTEM
 
-    @Column(name = "code_snippet", columnDefinition = "TEXT")
+    @Field("code_snippet")
     private String codeSnippet;
 
-    @Column(name = "code_language", length = 30)
+    @Field("code_language")
     private String codeLanguage = "java";
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public ChatMessage() {}
@@ -52,11 +50,6 @@ public class ChatMessage {
         this.message = message;
         this.messageType = messageType != null ? messageType : "TEXT";
         this.codeSnippet = codeSnippet;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

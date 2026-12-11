@@ -50,4 +50,25 @@ public class AuthController {
         );
         return ResponseEntity.ok(ApiResponse.success(summary));
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> forgotPassword(
+            @Valid @RequestBody AuthDto.ForgotPasswordRequest request) {
+        Map<String, Object> data = authService.sendPasswordResetOtp(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success(data, "OTP sent to your registered email address"));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verifyOtp(
+            @Valid @RequestBody AuthDto.VerifyOtpRequest request) {
+        Map<String, Object> data = authService.verifyPasswordResetOtp(request.getEmail(), request.getOtp());
+        return ResponseEntity.ok(ApiResponse.success(data, "OTP verified successfully"));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> resetPassword(
+            @Valid @RequestBody AuthDto.ResetPasswordRequest request) {
+        Map<String, Object> data = authService.resetPasswordWithOtp(request);
+        return ResponseEntity.ok(ApiResponse.success(data, "Password updated successfully. Confirmation email sent."));
+    }
 }

@@ -1,38 +1,35 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "notifications")
+@Document(collection = "notifications")
 public class Notification {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Column(nullable = false, length = 150)
     private String title;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
-    @Column(nullable = false, length = 30)
     private String type = "SYSTEM"; // INVITATION, MENTION, SYSTEM, EXECUTION
 
-    @Column(name = "is_read", nullable = false)
+    @Field("is_read")
     private Boolean isRead = false;
 
-    @Column(name = "link_url", length = 255)
+    @Field("link_url")
     private String linkUrl;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Notification() {}
@@ -43,11 +40,6 @@ public class Notification {
         this.message = message;
         this.type = type != null ? type : "SYSTEM";
         this.linkUrl = linkUrl;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

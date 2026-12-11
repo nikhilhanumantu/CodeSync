@@ -1,37 +1,34 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "activity_logs")
+@Document(collection = "activity_logs")
 public class ActivityLog {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id")
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Column(nullable = false, length = 50)
     private String action; // PROJECT_CREATED, FILE_EDITED, ROOM_JOINED, CODE_EXECUTED, VERSION_RESTORED
 
-    @Column(columnDefinition = "TEXT")
     private String details;
 
-    @Column(name = "ip_address", length = 45)
+    @Field("ip_address")
     private String ipAddress;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public ActivityLog() {}
@@ -41,11 +38,6 @@ public class ActivityLog {
         this.user = user;
         this.action = action;
         this.details = details;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

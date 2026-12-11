@@ -1,0 +1,7 @@
+spring:
+  config:
+    activate:
+      on-profile: mongodb
+  data:
+    mongodb:
+      auto-index-creation: true

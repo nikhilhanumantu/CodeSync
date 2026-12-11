@@ -29,6 +29,72 @@
       50% { opacity: 0.6; transform: scale(1.15); }
     }
     .pulse-glow { animation: pulseGlow 2s infinite ease-in-out; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .ide-resizer-x {
+      width: 6px;
+      cursor: col-resize;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 20;
+      touch-action: none;
+      transition: background-color 0.15s ease;
+    }
+    .ide-resizer-x::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 2px;
+      height: 28px;
+      border-radius: 9999px;
+      background: rgba(142, 137, 173, 0.35);
+      transition: background-color 0.15s ease, height 0.15s ease;
+    }
+    .ide-resizer-x:hover::after,
+    .ide-resizer-x.dragging::after {
+      background: #7138F5;
+      height: 48px;
+    }
+    .ide-resizer-y {
+      height: 6px;
+      cursor: row-resize;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 20;
+      touch-action: none;
+      transition: background-color 0.15s ease;
+    }
+    .ide-resizer-y::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      height: 2px;
+      width: 36px;
+      border-radius: 9999px;
+      background: rgba(142, 137, 173, 0.35);
+      transition: background-color 0.15s ease, width 0.15s ease;
+    }
+    .ide-resizer-y:hover::after,
+    .ide-resizer-y.dragging::after {
+      background: #7138F5;
+      width: 64px;
+    }
+    body.ide-resizing,
+    body.ide-resizing * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    body.ide-resizing-x,
+    body.ide-resizing-x * {
+      cursor: col-resize !important;
+    }
+    body.ide-resizing-y,
+    body.ide-resizing-y * {
+      cursor: row-resize !important;
+    }
   </style>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -71,14 +137,15 @@
   </script>
   <!-- RequireJS & Monaco Editor Loader -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+  <link rel="stylesheet" href="css/fonts.css"/>
 </head>
 
-<body class="bg-surface font-sans text-on-surface min-h-screen">
+<body class="bg-surface font-sans text-on-surface min-h-screen overflow-x-hidden">
   <!-- LEFT PLATFORM SIDEBAR (Standard SaaS Rail) -->
   <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
     <div class="flex flex-col">
       <div class="h-16 px-6 flex items-center gap-2">
-        <img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU-yFLZQ-e1jYBkWxL2a-0EP1v2KU55cins_0qSc0gXNoE3Bfraf0_ZDMPEFhnwubwfCRQP8i5jfXJ2B9RNKh8-3KkTZQ4s0nEbfaaf6xfE3y4bSza-90eJySvhluEp2eMfxzyMnJcOepBy6bQVXUDPsN2YTvCVay4Lh7ge4x34L0O5tgBHIF0ZzPwZ20ozJryNM_G5p0iVR7O8V5_W-RH5JBaPcV3yC09lpIItto"/>
+        <img alt="CodeSync Brand Logo" class="h-8 w-auto object-contain" src="assets/codesync-logo.svg"/>
         <span class="text-[18px] font-bold tracking-tight text-on-surface">CodeSync</span>
         <span class="px-1.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-bold uppercase tracking-wider">PRO</span>
       </div>
@@ -103,9 +170,9 @@
           <span class="material-symbols-outlined text-[20px]">terminal</span>
           <span class="text-[13px] font-medium">IDE</span>
         </a>
-        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="java-lab.html">
-          <span class="material-symbols-outlined text-[20px]">science</span>
-          <span class="text-[13px] font-medium">Java Lab</span>
+        <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="chat.html">
+          <span class="material-symbols-outlined text-[20px]">forum</span>
+          <span class="text-[13px] font-medium">Messages</span>
         </a>
         <a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="#">
           <span class="material-symbols-outlined text-[20px]">delete</span>
@@ -135,7 +202,7 @@
   </aside>
 
   <!-- TOP HEADER -->
-  <div class="pl-64">
+  <div class="pl-64 min-w-0 max-w-full overflow-x-hidden">
     <header class="fixed top-0 left-64 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-6 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
       <div class="flex-1 max-w-xl">
         <div class="relative flex items-center w-full">
@@ -153,7 +220,7 @@
             <span class="material-symbols-outlined text-[22px]">notifications</span>
             <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"></span>
           </button>
-          <button aria-label="Messages" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">
+          <button aria-label="Messages" onclick="window.location.href='chat.html'" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
             <span class="material-symbols-outlined text-[22px]">chat_bubble</span>
           </button>
         </div>
@@ -194,56 +261,68 @@
     </header>
 
     <!-- MAIN IDE CONTENT AREA -->
-    <main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)]">
-      <div class="p-4 sm:p-5">
+    <main class="relative pt-16 bg-surface min-h-[calc(100vh-48px)] min-w-0 max-w-full">
+      <div class="p-4 sm:p-5 min-w-0 max-w-full">
         <!-- DARK ERGONOMIC WORKSPACE ENGINE (Stitch Design Reference) -->
-        <div class="w-full rounded-2xl overflow-hidden bg-[#13111C] shadow-[0_20px_50px_rgba(27,25,49,0.35)] flex flex-col min-h-[calc(100vh-120px)] select-none border border-[#28243D]/60">
+        <div class="w-full max-w-full rounded-2xl overflow-hidden bg-[#13111C] shadow-[0_20px_50px_rgba(27,25,49,0.35)] flex flex-col h-[calc(100vh-116px)] min-h-[540px] select-none border border-[#28243D]/60">
           
           <!-- 1. TOP IDE WORKSPACE HEADER -->
-          <div class="h-14 px-4 bg-[#1A1726] flex items-center justify-between gap-4 border-b border-[#28243D]/60 shrink-0">
+          <div class="min-h-[3.25rem] px-3 py-1.5 bg-[#1A1726] flex flex-wrap items-center justify-between gap-2 border-b border-[#28243D]/60 shrink-0">
             <!-- Left: Project Identity & Status -->
-            <div class="flex items-center gap-3">
-              <div class="flex items-center gap-2 text-[#E9E7F3]">
-                <span class="material-symbols-outlined text-[22px] text-primary">folder_open</span>
-                <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[15px] font-bold tracking-tight text-[#FFFFFF]">StudentManagement</a>
+            <div class="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
+              <div class="flex items-center gap-1.5 text-[#E9E7F3] min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-primary shrink-0">folder_open</span>
+                <a href="projectmanagement.html" id="header-project-name" class="hover:underline text-[14px] font-bold tracking-tight text-[#FFFFFF] truncate max-w-[135px] xl:max-w-[180px]">StudentManagement</a>
               </div>
-              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13111C] text-[12px] text-[#A5A3B8] border border-[#28243D]/50">
+              <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#13111C] text-[11px] text-[#A5A3B8] border border-[#28243D]/50 shrink-0 whitespace-nowrap">
                 <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"></span>
                 <span id="header-online-badge" class="text-[11px] text-emerald-400 font-semibold tracking-wide">1 Online</span>
               </div>
-              <div class="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#28243D]/70 text-[#C4C0DC] text-[12px] hover:bg-[#28243D] cursor-pointer transition-colors">
+              <div class="hidden 2xl:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#28243D]/70 text-[#C4C0DC] text-[12px] hover:bg-[#28243D] cursor-pointer transition-colors shrink-0">
                 <span class="material-symbols-outlined text-[16px] text-[#A5A3B8]">alt_route</span>
                 <span class="font-mono text-[12px]">main</span>
                 <span class="material-symbols-outlined text-[14px]">expand_more</span>
               </div>
             </div>
 
-            <!-- Center / Action Controls: Run, Stop, Settings, Share -->
-            <div class="flex items-center gap-2">
-              <button class="group relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0A2618] text-[13px] font-bold shadow-[0_0_18px_rgba(16,185,129,0.45)] transition-all cursor-pointer" id="runBtn" type="button" title="Run Main Class (Ctrl+Enter)">
-                <span class="material-symbols-outlined text-[18px] fill-current">play_arrow</span>
+            <!-- Center / Action Controls: Run Config, Run, Stop, Settings, Share -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="hidden sm:flex items-center gap-1 bg-[#201C31] border border-[#383254] rounded-lg px-2 py-1">
+                <span class="material-symbols-outlined text-[15px] text-emerald-400">playlist_play</span>
+                <select id="run-config-select" aria-label="Run Configuration" class="bg-transparent text-[#E2DEFA] text-[12px] font-medium focus:outline-none cursor-pointer max-w-[130px] 2xl:max-w-[175px]" title="Select Active File or Saved Run Configuration (.codesync/launch.json)">
+                  <option value="" class="bg-[#1A1726] text-white">Active File (Auto-detect)</option>
+                </select>
+                <button id="openRunConfigModalBtn" onclick="openRunConfigModal()" class="p-0.5 rounded text-[#9590B2] hover:text-white hover:bg-[#2E2845] transition-colors cursor-pointer" title="Save Run Configuration (.codesync/launch.json)" type="button">
+                  <span class="material-symbols-outlined text-[15px]">bookmark_add</span>
+                </button>
+              </div>
+              <button class="group relative flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0A2618] text-[12px] font-bold shadow-[0_0_18px_rgba(16,185,129,0.45)] transition-all cursor-pointer shrink-0" id="runBtn" type="button" title="Run Active File or Configuration (Ctrl+Enter)">
+                <span class="material-symbols-outlined text-[17px] fill-current">play_arrow</span>
                 <span>Run</span>
               </button>
-              <button class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#28243D]/80 hover:bg-[#342F4F] active:scale-95 text-[#EF4444] text-[13px] font-medium transition-all cursor-pointer" id="stopBtn" type="button" title="Stop Runner">
-                <span class="material-symbols-outlined text-[16px] fill-current">stop</span>
+              <button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#28243D]/80 hover:bg-[#342F4F] active:scale-95 text-[#EF4444] text-[12px] font-medium transition-all cursor-pointer shrink-0" id="stopBtn" type="button" title="Stop Runner">
+                <span class="material-symbols-outlined text-[15px] fill-current">stop</span>
                 <span class="text-[#D1CADF]">Stop</span>
               </button>
-              <div class="h-5 w-[1px] bg-[#28243D] mx-1"></div>
-              <button id="openSettingsBtn" class="p-1.5 rounded-lg text-[#9590B2] hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer" title="Editor Settings" type="button">
+              <div class="h-5 w-[1px] bg-[#28243D] mx-0.5 hidden sm:block"></div>
+              <button id="openSettingsBtn" class="p-1.5 rounded-lg text-[#9590B2] hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer shrink-0" title="Editor Settings" type="button">
                 <span class="material-symbols-outlined text-[18px]">settings</span>
               </button>
-              <button id="shareBtn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary hover:brightness-110 active:scale-95 text-white text-[12px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.4)] transition-all cursor-pointer" type="button">
-                <span class="material-symbols-outlined text-[16px]">share</span>
+              <button id="shareBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary hover:brightness-110 active:scale-95 text-white text-[12px] font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.4)] transition-all cursor-pointer shrink-0" type="button">
+                <span class="material-symbols-outlined text-[15px]">share</span>
                 <span>Share</span>
               </button>
             </div>
 
             <!-- Right: Collaborator Avatars & Controls -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 shrink-0">
               <div id="header-avatar-stack" class="flex items-center -space-x-2 overflow-hidden pl-1">
                 <img id="header-user-avatar" alt="You" class="inline-block h-7 w-7 rounded-full ring-2 ring-[#1A1726] object-cover" src="assets/default-avatar.svg"/>
               </div>
-              <div class="hidden sm:flex items-center gap-1 text-[#9590B2]">
+              <div class="hidden sm:flex items-center gap-0.5 text-[#9590B2]">
+                <button id="toggleRightSidebarBtn" onclick="toggleRightSidebar()" class="p-1.5 rounded-lg text-white bg-[#28243D]/70 hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer hidden md:inline-flex" title="Toggle Collaborators &amp; Chat Sidebar" type="button">
+                  <span class="material-symbols-outlined text-[18px]">view_sidebar</span>
+                </button>
                 <button onclick="toggleIdeFullscreen()" class="p-1.5 rounded-lg hover:text-[#FFFFFF] hover:bg-[#28243D] transition-colors cursor-pointer" title="Toggle Fullscreen" type="button">
                   <span class="material-symbols-outlined text-[18px]">fullscreen</span>
                 </button>
@@ -256,7 +335,7 @@
           </div>
 
           <!-- 2. CORE WORKSPACE GRID: Activity Dock + File Tree + Editor + Collab Sidecar -->
-          <div class="flex-1 flex overflow-hidden min-h-[560px]">
+          <div id="ide-workspace-grid" class="flex-1 flex overflow-hidden min-h-0">
             <!-- Activity Bar Rail (Leftmost mini strip) -->
             <div class="w-12 bg-[#171424] flex flex-col items-center justify-between py-3 border-r border-[#28243D]/50 z-10 shrink-0">
               <div class="flex flex-col items-center gap-1 w-full">
@@ -271,8 +350,8 @@
                   <span class="material-symbols-outlined text-[20px]">fork_left</span>
                   <span class="absolute top-2 right-2 px-1 rounded-full bg-primary text-[9px] font-bold text-white">2</span>
                 </button>
-                <button class="w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Java Lab" type="button" onclick="window.location.href='java-lab.html'">
-                  <span class="material-symbols-outlined text-[20px]">science</span>
+                <button class="w-full h-10 flex items-center justify-center text-[#7B7699] hover:text-[#FFFFFF] transition-colors cursor-pointer" title="Direct Messages" type="button" onclick="window.location.href='chat.html'">
+                  <span class="material-symbols-outlined text-[20px]">forum</span>
                 </button>
               </div>
               <div class="flex flex-col items-center gap-1 w-full">
@@ -283,21 +362,24 @@
             </div>
 
             <!-- File Explorer Drawer -->
-            <div class="w-64 bg-[#161322] border-r border-[#28243D]/50 flex flex-col shrink-0 hidden lg:flex">
+            <div id="explorer-sidebar" class="bg-[#161322] border-r border-[#28243D]/50 flex flex-col shrink-0 hidden lg:flex min-w-0" style="width: 232px;">
               <div class="px-3 py-2.5 flex items-center justify-between text-[#8E89AD] uppercase tracking-wider text-[11px] font-bold border-b border-[#28243D]/30">
                 <span class="flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-[15px] text-primary">source</span>
                   <span>Explorer</span>
                 </span>
                 <div class="flex items-center gap-1">
-                  <button onclick="openNewFileModal()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="New Java File (+File)">
-                    <span class="material-symbols-outlined text-[16px]">post_add</span>
+                  <button onclick="startInlineCreate('file')" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors cursor-pointer" title="New File...">
+                    <span class="material-symbols-outlined text-[16px]">note_add</span>
                   </button>
-                  <button onclick="openNewFolderModal()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="New Folder (+Folder)">
+                  <button onclick="startInlineCreate('folder')" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors cursor-pointer" title="New Folder...">
                     <span class="material-symbols-outlined text-[16px]">create_new_folder</span>
                   </button>
-                  <button onclick="fetchProjectFiles()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors" title="Refresh File Tree">
+                  <button onclick="fetchProjectFiles()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors cursor-pointer" title="Refresh Explorer">
                     <span class="material-symbols-outlined text-[16px]">refresh</span>
+                  </button>
+                  <button onclick="collapseAllFolders()" class="p-1 rounded hover:text-white hover:bg-[#201C31] transition-colors cursor-pointer" title="Collapse Folders in Explorer">
+                    <span class="material-symbols-outlined text-[16px]">collapse_content</span>
                   </button>
                 </div>
               </div>
@@ -357,8 +439,11 @@
               </div>
             </div>
 
+            <!-- Explorer Width Resizer -->
+            <div id="explorer-resizer" class="ide-resizer-x hidden lg:flex items-center justify-center bg-[#161322]/40 hover:bg-primary/20" title="Drag to resize Explorer (double-click to reset)"></div>
+
             <!-- Center IDE Editor Canvas -->
-            <div class="flex-1 flex flex-col bg-[#13111C] min-w-0 relative">
+            <div id="ide-center-column" class="flex-1 flex flex-col bg-[#13111C] min-w-0 min-h-0 relative">
               <!-- Tab Strip -->
               <div id="editor-tab-strip" class="h-10 bg-[#171423] flex items-center border-b border-[#28243D]/70 overflow-x-auto select-none shrink-0">
                 <!-- Dynamically injected tabs -->
@@ -380,9 +465,9 @@
               </div>
 
               <!-- Editor Body with Monaco Canvas Mount -->
-              <div class="flex-1 flex overflow-hidden relative bg-[#13111C]" id="editor-wrapper" style="min-height: 320px;">
+              <div class="flex-1 flex overflow-hidden relative bg-[#13111C] min-h-0" id="editor-wrapper" style="min-height: 120px;">
                 <!-- Monaco Editor Canvas Mount -->
-                <div id="monaco-editor-container" class="w-full h-full" style="min-height: 320px;"></div>
+                <div id="monaco-editor-container" class="w-full h-full" style="min-height: 120px;"></div>
                 
                 <!-- Fallback Editable Area if Monaco is offline -->
                 <div id="fallback-editor-container" class="hidden absolute inset-0 flex flex-col bg-[#13111C] p-3">
@@ -391,8 +476,11 @@
                 </div>
               </div>
 
+              <!-- Terminal Height Resizer -->
+              <div id="terminal-resizer" class="ide-resizer-y flex items-center justify-center bg-[#110F19] border-t border-[#28243D] hover:bg-primary/25" title="Drag to resize Terminal height (double-click to reset)"></div>
+
               <!-- Bottom Console / Terminal Pane (Height tuned) -->
-              <div id="terminal-pane" class="h-48 bg-[#110F19] border-t border-[#28243D] flex flex-col shrink-0 transition-all duration-200">
+              <div id="terminal-pane" class="bg-[#110F19] flex flex-col shrink-0 min-h-[84px]" style="height: 192px;">
                 <!-- Terminal Tab Navigation -->
                 <div class="h-9 px-4 bg-[#161322] flex items-center justify-between border-b border-[#28243D]/50 select-none shrink-0">
                   <div class="flex items-center gap-4 text-[12px] font-mono">
@@ -449,10 +537,13 @@
               </div>
             </div>
 
+            <!-- Right Sidebar Width Resizer -->
+            <div id="right-sidebar-resizer" class="ide-resizer-x hidden md:flex items-center justify-center bg-[#161324] border-l border-[#28243D]/60 hover:bg-primary/25" title="Drag to resize Collaborators &amp; Chat sidebar (double-click to reset)"></div>
+
             <!-- 3. RIGHT PANEL: Dual Stack Collaborators & Room Chat (Stitch Reference) -->
-            <div class="w-80 bg-[#161324] border-l border-[#28243D]/60 flex flex-col shrink-0 hidden md:flex">
+            <div id="right-collab-sidebar" class="bg-[#161324] flex flex-col shrink-0 hidden md:flex min-w-0" style="width: 288px;">
               <!-- Top Half: Live Collaborators Presence -->
-              <div class="p-4 border-b border-[#28243D]/60">
+              <div class="p-4 border-b border-[#28243D]/60 max-h-[45%] overflow-y-auto shrink-0">
                 <div class="flex items-center justify-between mb-3 text-[12px] font-bold text-[#FFFFFF] tracking-wide">
                   <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[18px] text-primary">groups</span>
@@ -505,14 +596,16 @@
           <div class="h-7 px-4 bg-[#0F0D16] flex items-center justify-between text-[#8E89AD] text-[11px] font-mono select-none border-t border-[#28243D]/50 z-20 shrink-0">
             <!-- Left details -->
             <div class="flex items-center gap-4">
-              <div class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Java 21 LTS Corretto">
-                <span class="material-symbols-outlined text-[14px] text-[#F97316]">coffee</span>
-                <span>Java 21 LTS</span>
+              <div id="ide-status-lang-badge" class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Active File Language Mode (detected by filetype)">
+                <span id="ide-status-lang-icon-wrap" class="inline-flex items-center justify-center">
+                  <img src="assets/lang/java.png" alt="Java" class="w-3.5 h-3.5 rounded-[3px] object-contain"/>
+                </span>
+                <span id="ide-status-lang-text">Java (.java)</span>
               </div>
               <span class="text-[#36324D]">•</span>
-              <div class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Maven Build Tool Status">
+              <div id="ide-status-sandbox" class="flex items-center gap-1.5 hover:text-white cursor-pointer transition-colors" title="Execution Sandbox Runtime">
                 <span class="material-symbols-outlined text-[14px] text-emerald-400">check_circle</span>
-                <span>Maven: OK</span>
+                <span id="ide-status-runtime-text">Multi-Language Sandbox</span>
               </div>
               <span class="text-[#36324D] hidden sm:inline">•</span>
               <div class="hidden sm:flex items-center gap-1.5" title="Git Branch">
@@ -544,10 +637,10 @@
       <div class="flex items-center gap-4">
         <div class="flex items-center gap-1.5">
           <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-          <span class="text-[11px] text-on-surface font-medium">Language Server: Connected</span>
+          <span class="text-[11px] text-on-surface font-medium">Monaco Syntax Engine: Ready</span>
         </div>
         <span class="text-outline-variant">•</span>
-        <span class="font-mono text-[11px]">Corretto-21.0.2</span>
+        <span id="editor-runtime-label" class="font-mono text-[11px]">Multi-Language Sandbox</span>
       </div>
       <div class="flex items-center gap-6">
         <span class="text-[11px]">Multiplayer Sync: 12ms</span>
@@ -685,12 +778,13 @@
       <form id="newFileForm" class="space-y-4">
         <div>
           <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">File Path or Name</label>
-          <input id="new-file-path-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="e.g. src/main/java/com/codesync/student/Grade.java" value="src/main/java/com/codesync/student/Grade.java"/>
-          <p class="text-[11px] text-[#7B7699] mt-1">Files ending with .java will be compiled with OpenJDK 21.</p>
+          <input id="new-file-path-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="e.g. main.cpp, app.py, main.go, Main.java" value="main.cpp"/>
+          <p class="text-[11px] text-[#7B7699] mt-1">Auto-detects language from extension (.java, .cpp, .c, .h, .py, .cs, .go, .rs).</p>
         </div>
         <div>
           <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Starter Template</label>
           <select id="new-file-template-select" class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] text-white focus:outline-none">
+            <option value="starter">Auto Starter (Matches File Extension)</option>
             <option value="class">Java Class Template</option>
             <option value="record">Java Record Template</option>
             <option value="interface">Java Interface Template</option>
@@ -796,6 +890,62 @@
     </div>
   </div>
 
+  <!-- 7. RUN CONFIGURATIONS MODAL (.codesync/launch.json) -->
+  <div id="run-config-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
+    <div class="w-full max-w-md bg-[#1A1726] border border-[#28243D] rounded-2xl p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between pb-3 border-b border-[#28243D]/60 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-emerald-400 text-[22px]">playlist_play</span>
+          <div>
+            <h3 class="text-[16px] font-bold">Run Configurations</h3>
+            <p class="text-[11px] text-[#8E89AD] font-mono">.codesync/launch.json</p>
+          </div>
+        </div>
+        <button onclick="closeRunConfigModal()" class="text-[#8E89AD] hover:text-white transition-colors cursor-pointer" type="button">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div id="saved-run-configs-list" class="space-y-2 mb-4 max-h-36 overflow-y-auto"></div>
+      <form id="runConfigForm" class="space-y-3 border-t border-[#28243D]/60 pt-4">
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Configuration Name</label>
+          <input id="rc-name-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] text-white focus:outline-none focus:border-primary" placeholder="e.g. Run Python Analysis"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Language</label>
+            <select id="rc-lang-select" class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] text-white focus:outline-none">
+              <option value="">Auto-detect</option>
+              <option value="java">Java</option>
+              <option value="cpp">C++</option>
+              <option value="c">C</option>
+              <option value="python">Python</option>
+              <option value="csharp">C#</option>
+              <option value="go">Go</option>
+              <option value="rust">Rust</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Entry File</label>
+            <input id="rc-entry-input" required class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="e.g. main.py"/>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Default Stdin (Optional)</label>
+          <input id="rc-stdin-input" class="w-full px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[13px] font-mono text-white focus:outline-none focus:border-primary" placeholder="Optional input lines"/>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRunConfigModal()" class="px-4 py-2 rounded-xl bg-[#28243D] hover:bg-[#342F4F] text-white text-[13px] font-medium transition-colors cursor-pointer">
+            Close
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0A2618] text-[13px] font-bold transition-all cursor-pointer">
+            Save Configuration
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- CodeSync Scripts -->
   <script src="js/api.js"></script>
   <script src="js/collab.js"></script>
@@ -816,6 +966,8 @@
       let dirtyFiles = new Set();
       let projectFiles = {};
       let fileTreeData = [];
+      const fileModels = new Map();
+      const fileViewStates = new Map();
       let monacoEditor = null;
       let collabEngine = null;
       let isExecuting = false;
@@ -823,6 +975,205 @@
       let currentJobId = null;
       let autoSaveTimer = null;
       let terminalTab = 'terminal';
+      let runConfigurations = [];
+
+      function syncRunConfigsFromLaunchJson() {
+        const raw = projectFiles['.codesync/launch.json'];
+        if (!raw) return false;
+        try {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.configurations) ? parsed.configurations : []);
+          runConfigurations = list.filter(c => c && c.name && c.entryFile);
+          renderRunConfigSelect();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderRunConfigSelect() {
+        const select = document.getElementById('run-config-select');
+        if (!select) return;
+        const prevVal = select.value;
+        let opts = '<option value="" class="bg-[#1A1726] text-white">Active File (Auto-detect)</option>';
+        runConfigurations.forEach(cfg => {
+          opts += `<option value="${escapeHtml(cfg.name)}" class="bg-[#1A1726] text-white">▶ ${escapeHtml(cfg.name)} (${escapeHtml(cfg.entryFile)})</option>`;
+        });
+        select.innerHTML = opts;
+        if (prevVal && runConfigurations.some(c => c.name === prevVal)) {
+          select.value = prevVal;
+        }
+        renderSavedRunConfigsModalList();
+      }
+
+      function renderSavedRunConfigsModalList() {
+        const listEl = document.getElementById('saved-run-configs-list');
+        if (!listEl) return;
+        if (!runConfigurations || runConfigurations.length === 0) {
+          listEl.innerHTML = '<div class="text-[12px] text-[#7B7699] italic">No saved configurations yet. Save one below to create .codesync/launch.json.</div>';
+          return;
+        }
+        listEl.innerHTML = runConfigurations.map(cfg => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#14121E] border border-[#28243D]">
+            <div class="min-w-0 pr-2">
+              <div class="text-[12px] font-bold text-white truncate">${escapeHtml(cfg.name)}</div>
+              <div class="text-[11px] text-[#8E89AD] font-mono truncate">${escapeHtml((cfg.language || 'auto') + ' • ' + cfg.entryFile)}</div>
+            </div>
+            <button type="button" onclick="deleteSavedRunConfig('${escapeHtml(cfg.name)}')" class="p-1 text-[#8E89AD] hover:text-red-400 cursor-pointer" title="Delete configuration">
+              <span class="material-symbols-outlined text-[15px]">delete</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      window.openRunConfigModal = function() {
+        const modal = document.getElementById('run-config-modal');
+        const nameInput = document.getElementById('rc-name-input');
+        const langSelect = document.getElementById('rc-lang-select');
+        const entryInput = document.getElementById('rc-entry-input');
+        const stdinInput = document.getElementById('rc-stdin-input');
+        const detected = detectExecutionLanguage(activeFilePath);
+        const fileName = (activeFilePath || 'main').split('/').pop();
+        if (nameInput) nameInput.value = 'Run ' + fileName;
+        if (langSelect) langSelect.value = detected || '';
+        if (entryInput) entryInput.value = activeFilePath || '';
+        if (stdinInput) stdinInput.value = document.getElementById('stdin-input')?.value || '';
+        renderSavedRunConfigsModalList();
+        if (modal) modal.classList.remove('hidden');
+      };
+
+      window.closeRunConfigModal = function() {
+        const modal = document.getElementById('run-config-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.deleteSavedRunConfig = async function(name) {
+        try {
+          const res = await CodeSyncAPI.deleteRunConfig(projectId, name);
+          if (res && res.success && Array.isArray(res.data)) {
+            runConfigurations = res.data;
+          } else {
+            runConfigurations = runConfigurations.filter(c => c.name !== name);
+          }
+        } catch (e) {
+          runConfigurations = runConfigurations.filter(c => c.name !== name);
+        }
+        projectFiles['.codesync/launch.json'] = JSON.stringify({ version: '1.0', configurations: runConfigurations }, null, 2);
+        persistFilesLocally();
+        renderRunConfigSelect();
+        renderFileTree();
+        showIdeToast(`Removed Run Configuration "${name}".`, 'info');
+      };
+
+      const runConfigForm = document.getElementById('runConfigForm');
+      if (runConfigForm) {
+        runConfigForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = document.getElementById('rc-name-input').value.trim();
+          const language = document.getElementById('rc-lang-select').value.trim() || null;
+          const entryFile = document.getElementById('rc-entry-input').value.trim().replace(/\\/g, '/');
+          const stdin = document.getElementById('rc-stdin-input').value;
+          if (!name || !entryFile) return;
+
+          const payload = { name, language, entryFile, stdin };
+          try {
+            const res = await CodeSyncAPI.saveRunConfig(projectId, payload);
+            if (res && res.success && Array.isArray(res.data)) {
+              runConfigurations = res.data;
+            }
+          } catch (err) {
+            const idx = runConfigurations.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+            const localEntry = { ...payload, language: language || detectExecutionLanguage(entryFile) };
+            if (idx >= 0) runConfigurations[idx] = localEntry; else runConfigurations.push(localEntry);
+          }
+
+          const launchJsonText = JSON.stringify({ version: '1.0', configurations: runConfigurations }, null, 2);
+          projectFiles['.codesync/launch.json'] = launchJsonText;
+          if (fileModels.has('.codesync/launch.json') && window.monaco) {
+            const lm = fileModels.get('.codesync/launch.json');
+            if (lm && lm.getValue() !== launchJsonText) lm.setValue(launchJsonText);
+          }
+          persistFilesLocally();
+          renderRunConfigSelect();
+          const select = document.getElementById('run-config-select');
+          if (select) select.value = name;
+          renderFileTree();
+          closeRunConfigModal();
+          showIdeToast(`Saved Run Configuration "${name}" in .codesync/launch.json.`, 'success');
+        });
+      }
+
+      async function loadRunConfigurations() {
+        syncRunConfigsFromLaunchJson();
+        try {
+          if (typeof CodeSyncAPI !== 'undefined' && CodeSyncAPI.getRunConfigs && AuthManager.isAuthenticated()) {
+            const res = await CodeSyncAPI.getRunConfigs(projectId);
+            if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+              runConfigurations = res.data;
+              renderRunConfigSelect();
+            }
+          }
+        } catch (e) {}
+      }
+
+      const DEFAULT_LANGUAGE_DEFINITIONS = [
+        { id: 'java', displayName: 'Java', icon: '☕', defaultExtension: '.java', extensions: ['.java'], monacoLanguage: 'java', runtimeLabel: 'Java 21 LTS (OpenJDK)', compiled: true },
+        { id: 'cpp', displayName: 'C++', icon: '⚙️', defaultExtension: '.cpp', extensions: ['.cpp', '.cc', '.cxx', '.hpp'], monacoLanguage: 'cpp', runtimeLabel: 'C++20 (GCC 13)', compiled: true },
+        { id: 'c', displayName: 'C', icon: '🔧', defaultExtension: '.c', extensions: ['.c', '.h'], monacoLanguage: 'c', runtimeLabel: 'C17 (GCC 13)', compiled: true },
+        { id: 'python', displayName: 'Python', icon: '🐍', defaultExtension: '.py', extensions: ['.py'], monacoLanguage: 'python', runtimeLabel: 'Python 3.12', compiled: false },
+        { id: 'csharp', displayName: 'C#', icon: '🎯', defaultExtension: '.cs', extensions: ['.cs'], monacoLanguage: 'csharp', runtimeLabel: 'C# (Mono / .NET)', compiled: true },
+        { id: 'go', displayName: 'Go', icon: '🐹', defaultExtension: '.go', extensions: ['.go'], monacoLanguage: 'go', runtimeLabel: 'Go 1.24', compiled: true },
+        { id: 'rust', displayName: 'Rust', icon: '🦀', defaultExtension: '.rs', extensions: ['.rs'], monacoLanguage: 'rust', runtimeLabel: 'Rust 1.100', compiled: true }
+      ];
+      let languageRegistry = [...DEFAULT_LANGUAGE_DEFINITIONS];
+      let workspaceDefaultLanguage = sessionStorage.getItem('codesync_default_lang_' + projectId) || 'java';
+
+      function getLanguageDefinitionById(langId) {
+        return languageRegistry.find(l => l.id === langId) || DEFAULT_LANGUAGE_DEFINITIONS[0];
+      }
+
+      function showIdeToast(message, tone = 'info') {
+        let toastContainer = document.getElementById('ide-toast-container');
+        if (!toastContainer) {
+          toastContainer = document.createElement('div');
+          toastContainer.id = 'ide-toast-container';
+          toastContainer.className = 'fixed bottom-14 right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+          document.body.appendChild(toastContainer);
+        }
+        const palette = {
+          info: 'bg-[#1F1B30] border-primary/50 text-[#E9E7F3]',
+          warning: 'bg-[#292018] border-amber-500/60 text-amber-200',
+          success: 'bg-[#132620] border-emerald-500/60 text-emerald-200'
+        }[tone] || 'bg-[#1F1B30] border-primary/50 text-[#E9E7F3]';
+        const iconName = tone === 'warning' ? 'warning' : (tone === 'success' ? 'check_circle' : 'info');
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-2xl text-[12px] leading-snug ${palette}`;
+        toast.innerHTML = `<span class="material-symbols-outlined text-[16px] shrink-0 mt-0.5">${iconName}</span><span>${escapeHtml(message)}</span>`;
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.transition = 'opacity 250ms ease';
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 260);
+        }, 4200);
+      }
+
+      function loadLanguageRegistry() {
+        (async () => {
+          try {
+            if (typeof CodeSyncAPI !== 'undefined' && CodeSyncAPI.getLanguages && AuthManager.isAuthenticated()) {
+              const res = await CodeSyncAPI.getLanguages();
+              if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+                languageRegistry = res.data.map(srv => {
+                  const fallback = DEFAULT_LANGUAGE_DEFINITIONS.find(f => f.id === srv.id) || {};
+                  return { ...fallback, ...srv };
+                });
+              }
+            }
+          } catch (e) {
+            console.warn('Language registry offline fallback active:', e);
+          }
+        })();
+      }
 
       // Default Seed Code Files
       projectFiles['src/main/java/com/codesync/student/Main.java'] = `package com.codesync.student;
@@ -1000,14 +1351,38 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
             const savedSettings = loadEditorSettings();
 
+            function getModelUriForPath(path) {
+              const clean = String(path || 'untitled.txt').replace(/\\/g, '/').replace(/^\/+/, '');
+              return monaco.Uri.parse('file:///' + encodeURI(clean));
+            }
+
+            window.getOrCreateFileModel = function(path, initialContent = '') {
+              if (!window.monaco || !monaco.editor) return null;
+              let model = fileModels.get(path);
+              if (!model || (typeof model.isDisposed === 'function' && model.isDisposed())) {
+                const uri = getModelUriForPath(path);
+                model = monaco.editor.getModel(uri);
+                const targetLang = getLanguageForFile(path);
+                if (!model) {
+                  model = monaco.editor.createModel(initialContent || '', targetLang, uri);
+                } else {
+                  monaco.editor.setModelLanguage(model, targetLang);
+                }
+                fileModels.set(path, model);
+              }
+              return model;
+            };
+
             if (monacoEditor) {
-              monacoEditor.setValue(projectFiles[activeFilePath] || '');
+              const existingModel = window.getOrCreateFileModel(activeFilePath, projectFiles[activeFilePath] || '');
+              if (existingModel) monacoEditor.setModel(existingModel);
+              updateStatusBarForFile(activeFilePath);
               return;
             }
 
+            const initialModel = window.getOrCreateFileModel(activeFilePath, projectFiles[activeFilePath] || '');
             monacoEditor = monaco.editor.create(container, {
-              value: projectFiles[activeFilePath] || '',
-              language: getLanguageForFile(activeFilePath),
+              model: initialModel,
               theme: 'codesync-dark',
               fontFamily: "'JetBrains Mono', Consolas, monospace",
               fontSize: savedSettings.fontSize || 13,
@@ -1022,42 +1397,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               tabSize: savedSettings.tabSize || 4
             });
             window.monacoEditor = monacoEditor;
-
-            // Track Cursor Position
-            monacoEditor.onDidChangeCursorPosition((e) => {
-              if (statusLineCol) {
-                statusLineCol.innerText = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
-              }
-              if (collabEngine && !isApplyingRemoteUpdate) {
-                const sel = monacoEditor.getSelection();
-                const selObj = sel && !sel.isEmpty() ? {
-                  startLine: sel.startLineNumber,
-                  startCol: sel.startColumn,
-                  endLine: sel.endLineNumber,
-                  endCol: sel.endColumn
-                } : null;
-                collabEngine.sendCursor(e.position.lineNumber, e.position.column, selObj);
-              }
-            });
-
-            // Track Code Changes (Local User Edits Only)
-            monacoEditor.onDidChangeModelContent(() => {
-              if (isApplyingRemoteUpdate) {
-                // Guard: Remote broadcast received, do not re-broadcast or trigger autosave!
-                return;
-              }
-              const currentCode = monacoEditor.getValue();
-              projectFiles[activeFilePath] = currentCode;
-              dirtyFiles.add(activeFilePath);
-              renderTabs();
-              persistFilesLocally();
-              triggerAutoSave();
-              updateOutline(currentCode);
-
-              if (collabEngine) {
-                collabEngine.sendCodeUpdate(activeFilePath, currentCode);
-              }
-            });
+            window.fileModels = fileModels;
 
             // Keyboard Shortcuts
             monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
@@ -1068,8 +1408,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               if (runBtn) runBtn.click();
             });
 
-            // Initialize collaboration engine
+            // Initialize collaboration engine & bind active model/cursor listeners once
             connectCollab();
+            updateStatusBarForFile(activeFilePath);
             updateOutline(projectFiles[activeFilePath] || '');
           }, function(err) {
             clearTimeout(fallbackTimer);
@@ -1136,39 +1477,52 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       }
 
       // 5. Connect Real-time Collaboration Engine (Yjs + WebSocket)
+      function bindEditorToCollab(engine) {
+        if (!engine || !monacoEditor) return;
+        engine.attachEditor(monacoEditor, {
+          onCursorChange: (e) => {
+            if (statusLineCol && e && e.position) {
+              statusLineCol.innerText = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+            }
+          },
+          onContentChange: (currentCode) => {
+            projectFiles[activeFilePath] = currentCode;
+            if (activeFilePath === '.codesync/launch.json') {
+              syncRunConfigsFromLaunchJson();
+            }
+            dirtyFiles.add(activeFilePath);
+            renderTabs();
+            persistFilesLocally();
+            triggerAutoSave();
+            updateOutline(currentCode);
+          }
+        });
+      }
+
       function connectCollab() {
-        if (collabEngine) return;
+        if (collabEngine) {
+          bindEditorToCollab(collabEngine);
+          return;
+        }
         collabEngine = new CodeSyncCollaboration(roomCode, monacoEditor, {
           activeFilePath: activeFilePath,
           onRemoteUpdate: (filePath, content, sender) => {
             projectFiles[filePath] = content;
             persistFilesLocally();
             if (filePath === activeFilePath) {
-              isApplyingRemoteUpdate = true;
-              try {
-                if (monacoEditor) {
-                  const currentVal = monacoEditor.getValue();
-                  if (currentVal.replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) {
-                    const pos = monacoEditor.getPosition();
-                    const model = monacoEditor.getModel();
-                    if (model) {
-                      monacoEditor.executeEdits('collab-remote', [{
-                        range: model.getFullModelRange(),
-                        text: content,
-                        forceMoveMarkers: true
-                      }]);
-                      if (pos) monacoEditor.setPosition(pos);
-                    }
-                  }
+              if (!monacoEditor && fallbackEditor && fallbackEditor.value.replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) {
+                fallbackEditor.value = content;
+              }
+              updateOutline(content);
+            } else if (fileModels.has(filePath) && window.monaco) {
+              const bgModel = fileModels.get(filePath);
+              if (bgModel && typeof bgModel.isDisposed === 'function' && !bgModel.isDisposed() && bgModel.getValue() !== content) {
+                collabEngine._beginRemoteApply();
+                try {
+                  bgModel.setValue(content);
+                } finally {
+                  collabEngine._endRemoteApply();
                 }
-                if (fallbackEditor && fallbackEditor.value.replace(/\r\n/g, '\n') !== content.replace(/\r\n/g, '\n')) {
-                  fallbackEditor.value = content;
-                }
-                updateOutline(content);
-              } finally {
-                setTimeout(() => {
-                  isApplyingRemoteUpdate = false;
-                }, 50);
               }
             }
           },
@@ -1180,6 +1534,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           }
         });
 
+        bindEditorToCollab(collabEngine);
         window.collabEngine = collabEngine;
         collabEngine.connect();
       }
@@ -1192,15 +1547,15 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         tabStrip.innerHTML = openTabs.map(filePath => {
           const isActive = filePath === activeFilePath;
           const fileName = filePath.split('/').pop();
-          const icon = getFileIcon(fileName);
+          const iconHtml = renderFileIconHtml(fileName, 'w-4 h-4');
           const isDirty = dirtyFiles.has(filePath);
 
           return `
-            <div class="editor-tab flex items-center gap-2 px-3.5 h-full ${isActive ? 'active-tab bg-[#13111C] border-t-2 border-primary text-white font-medium' : 'hover:bg-[#1D192C] text-[#8E89AD] hover:text-[#D1CADF]'} font-mono text-[13px] border-r border-[#28243D]/50 group cursor-pointer transition-colors" onclick="openFileByPath('${filePath}')">
-              <span class="material-symbols-outlined text-[16px] ${icon.color}">${icon.name}</span>
-              <span class="truncate max-w-[120px]">${fileName}</span>
+            <div class="editor-tab flex items-center gap-2 px-3.5 h-full ${isActive ? 'active-tab bg-[#13111C] border-t-2 border-primary text-white font-medium' : 'hover:bg-[#1D192C] text-[#8E89AD] hover:text-[#D1CADF]'} font-mono text-[13px] border-r border-[#28243D]/50 group cursor-pointer transition-colors" onclick="openFileByPath('${escapeHtml(filePath)}')">
+              ${iconHtml}
+              <span class="truncate max-w-[120px]">${escapeHtml(fileName)}</span>
               ${isDirty ? '<span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" title="Unsaved changes"></span>' : ''}
-              <button onclick="closeTab('${filePath}', event)" class="tab-close-btn p-0.5 rounded text-[#7B7699] hover:text-white transition-colors ml-1" title="Close Tab">
+              <button onclick="closeTab('${escapeHtml(filePath)}', event)" class="tab-close-btn p-0.5 rounded text-[#7B7699] hover:text-white transition-colors ml-1" title="Close Tab">
                 <span class="material-symbols-outlined text-[14px]">close</span>
               </button>
             </div>
@@ -1211,11 +1566,17 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       window.openFileByPath = function(path) {
         if (!path) return;
 
-        // Save current code
+        // Save current code & Monaco viewState for previous tab
+        const prevPath = activeFilePath;
         const currentCode = monacoEditor ? monacoEditor.getValue() : (fallbackEditor ? fallbackEditor.value : null);
-        if (currentCode !== null) {
-          projectFiles[activeFilePath] = currentCode;
+        if (currentCode !== null && prevPath) {
+          projectFiles[prevPath] = currentCode;
           persistFilesLocally();
+        }
+        if (monacoEditor && prevPath) {
+          try {
+            fileViewStates.set(prevPath, monacoEditor.saveViewState());
+          } catch (e) {}
         }
 
         activeFilePath = path;
@@ -1226,13 +1587,43 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         renderTabs();
 
         if (breadcrumbFile) breadcrumbFile.innerText = path;
+        updateStatusBarForFile(path);
 
         const content = projectFiles[path] !== undefined ? projectFiles[path] : '';
-        if (monacoEditor) {
-          monacoEditor.setValue(content);
-          monaco.editor.setModelLanguage(monacoEditor.getModel(), getLanguageForFile(path));
-          updateOutline(content);
+        if (monacoEditor && window.monaco) {
+          const targetModel = window.getOrCreateFileModel
+            ? window.getOrCreateFileModel(path, content)
+            : monacoEditor.getModel();
+
+          if (targetModel && targetModel.getValue() !== content && !dirtyFiles.has(path)) {
+            if (collabEngine && collabEngine._beginRemoteApply) collabEngine._beginRemoteApply();
+            try {
+              targetModel.setValue(content);
+            } finally {
+              if (collabEngine && collabEngine._endRemoteApply) collabEngine._endRemoteApply();
+            }
+          }
+          if (targetModel) {
+            monaco.editor.setModelLanguage(targetModel, getLanguageForFile(path));
+          }
+
+          if (collabEngine && collabEngine.setActiveFile) {
+            collabEngine.setActiveFile(path, targetModel ? targetModel.getValue() : content);
+          }
+
+          if (targetModel && monacoEditor.getModel() !== targetModel) {
+            monacoEditor.setModel(targetModel);
+          }
+
+          const savedViewState = fileViewStates.get(path);
+          if (savedViewState) {
+            try { monacoEditor.restoreViewState(savedViewState); } catch (e) {}
+          }
+          updateOutline(targetModel ? targetModel.getValue() : content);
+        } else if (collabEngine && collabEngine.setActiveFile) {
+          collabEngine.setActiveFile(path, content);
         }
+
         if (fallbackEditor) {
           fallbackEditor.value = content;
         }
@@ -1242,43 +1633,233 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           el.classList.remove('bg-primary/25', 'text-[#FFFFFF]', 'border-l-2', 'border-primary');
           el.classList.add('text-[#A6A2C2]');
         });
-        const activeTreeEl = document.querySelector(`.file-tree-item[data-path="${path}"]`);
-        if (activeTreeEl) {
-          activeTreeEl.classList.add('bg-primary/25', 'text-[#FFFFFF]', 'border-l-2', 'border-primary');
-          activeTreeEl.classList.remove('text-[#A6A2C2]');
-        }
-
-        if (collabEngine) {
-          collabEngine.sendActiveFile(path);
-        }
+        document.querySelectorAll('.file-tree-item').forEach(el => {
+          if (el.getAttribute('data-path') === path) {
+            el.classList.add('bg-primary/25', 'text-[#FFFFFF]', 'border-l-2', 'border-primary');
+            el.classList.remove('text-[#A6A2C2]');
+          }
+        });
       };
 
       window.closeTab = function(path, event) {
         if (event) event.stopPropagation();
         openTabs = openTabs.filter(p => p !== path);
         if (openTabs.length === 0) {
-          openTabs = ['src/main/java/com/codesync/student/Main.java'];
+          const fallbackPath = Object.keys(projectFiles)[0];
+          if (fallbackPath) openTabs = [fallbackPath];
         }
-        if (activeFilePath === path) {
+        if (activeFilePath === path && openTabs.length > 0) {
           openFileByPath(openTabs[openTabs.length - 1]);
         } else {
           renderTabs();
         }
       };
 
-      // 7. Dynamic File Tree Renderer
+      // 7. Dynamic VS Code-Style File Tree Renderer & Inline File/Folder Creation
+      let inlineCreateState = null; // { mode: 'file' | 'folder', parentPath: '' }
+      let selectedExplorerFolder = '';
+
+      window.startInlineCreate = function(mode = 'file', targetParent = null) {
+        const baseParent = targetParent !== null ? targetParent : selectedExplorerFolder;
+        inlineCreateState = { mode, parentPath: (baseParent || '').replace(/^\/+|\/+$/g, '') };
+        renderFileTree();
+        setTimeout(() => {
+          const inp = document.getElementById('vscode-inline-create-input');
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
+        }, 20);
+      };
+
+      window.cancelInlineCreate = function() {
+        inlineCreateState = null;
+        renderFileTree();
+      };
+
+      window.collapseAllFolders = function() {
+        document.querySelectorAll('#file-tree-container .folder-node > div:first-child').forEach(el => {
+          if (el.getAttribute('data-folder-path')) {
+            el.classList.add('folder-collapsed');
+          }
+        });
+      };
+
+      async function createFileWithStarterByType(rawName, parentPath = '') {
+        let path = String(rawName || '').trim().replace(/\\/g, '/').replace(/^\/+/, '');
+        if (!path) return;
+        if (parentPath && !path.startsWith(parentPath + '/')) {
+          path = `${parentPath}/${path}`;
+        }
+
+        const fileName = path.split('/').pop();
+        const dotIdx = fileName.lastIndexOf('.');
+        const baseName = dotIdx > 0 ? fileName.slice(0, dotIdx) : fileName;
+        const lang = getLanguageForFile(path);
+
+        let starterCode = '';
+        if (lang === 'java') {
+          const pkgMatch = path.match(/^src\/main\/java\/(.+)\/[^/]+$/);
+          const pkgLine = pkgMatch ? `package ${pkgMatch[1].replace(/\//g, '.')};\n\n` : '';
+          starterCode = `${pkgLine}public class ${baseName} {\n    public static void main(String[] args) {\n        System.out.println("Hello from ${baseName}!");\n    }\n}\n`;
+        } else if (lang === 'cpp') {
+          starterCode = path.toLowerCase().endsWith('.hpp')
+            ? `#pragma once\n\ninline void hello_${baseName}() {}\n`
+            : `#include <iostream>\n\nint main() {\n    std::cout << "Hello from ${fileName}!" << std::endl;\n    return 0;\n}\n`;
+        } else if (lang === 'c') {
+          starterCode = path.toLowerCase().endsWith('.h')
+            ? `#ifndef ${baseName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_H\n#define ${baseName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_H\n\n#endif\n`
+            : `#include <stdio.h>\n\nint main(void) {\n    printf("Hello from ${fileName}!\\n");\n    return 0;\n}\n`;
+        } else if (lang === 'python') {
+          starterCode = `def main():\n    print("Hello from ${fileName}!")\n\nif __name__ == "__main__":\n    main()\n`;
+        } else if (lang === 'csharp') {
+          starterCode = `using System;\n\npublic class ${baseName.replace(/[^A-Za-z0-9_]/g, '') || 'Program'} {\n    public static void Main(string[] args) {\n        Console.WriteLine("Hello from ${fileName}!");\n    }\n}\n`;
+        } else if (lang === 'go') {
+          starterCode = `package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello from ${fileName}!")\n}\n`;
+        } else if (lang === 'rust') {
+          starterCode = `fn main() {\n    println!("Hello from ${fileName}!");\n}\n`;
+        }
+
+        projectFiles[path] = starterCode;
+        if (!openTabs.includes(path)) openTabs.push(path);
+        persistFilesLocally();
+        inlineCreateState = null;
+        renderTabs();
+        renderFileTree();
+        openFileByPath(path);
+
+        try {
+          await CodeSyncAPI.saveFileByPath(projectId, path, starterCode);
+        } catch (err) {
+          console.warn('Backend saveFileByPath note:', err);
+        }
+      }
+
+      async function createFolderInline(rawName, parentPath = '') {
+        let folderPath = String(rawName || '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+        if (!folderPath) return;
+        if (parentPath && !folderPath.startsWith(parentPath + '/')) {
+          folderPath = `${parentPath}/${folderPath}`;
+        }
+        const keepPath = `${folderPath}/.gitkeep`;
+        projectFiles[keepPath] = '';
+        selectedExplorerFolder = folderPath;
+        persistFilesLocally();
+        inlineCreateState = null;
+        renderFileTree();
+
+        try {
+          await CodeSyncAPI.createFile(projectId, folderPath, folderPath.split('/').pop(), true);
+        } catch (err) {
+          console.warn('Backend createFolder note:', err);
+        }
+      }
+
+      function buildInlineCreateRowHtml(depth) {
+        if (!inlineCreateState) return '';
+        const indent = Math.max(0, depth) * 12 + 12;
+        const isFolder = inlineCreateState.mode === 'folder';
+        const initialIconHtml = isFolder
+          ? '<span class="material-symbols-outlined text-[16px] text-[#F59E0B] shrink-0">folder</span>'
+          : '<span id="vscode-inline-icon-preview" class="inline-flex items-center shrink-0"><span class="material-symbols-outlined text-[16px] text-[#A6A2C2]">draft</span></span>';
+        const placeholder = isFolder ? 'Folder name...' : 'File name (e.g. main.py)...';
+
+        return `
+          <div class="flex items-center gap-1.5 py-0.5 pr-2" style="padding-left: ${indent}px;" onclick="event.stopPropagation()">
+            ${initialIconHtml}
+            <input
+              id="vscode-inline-create-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="${placeholder}"
+              class="w-full px-1.5 py-0.5 bg-[#1F1B30] text-white text-[12.5px] font-mono rounded-sm border border-[#007FD4] ring-1 ring-[#007FD4]/60 focus:outline-none placeholder:text-[#6B668B]"
+            />
+          </div>
+        `;
+      }
+
+      function bindInlineCreateInputHandlers() {
+        const inp = document.getElementById('vscode-inline-create-input');
+        if (!inp || !inlineCreateState) return;
+        let handled = false;
+
+        inp.addEventListener('input', () => {
+          if (inlineCreateState && inlineCreateState.mode === 'file') {
+            const preview = document.getElementById('vscode-inline-icon-preview');
+            if (preview) {
+              preview.innerHTML = renderFileIconHtml(inp.value.trim() || 'file.txt', 'w-4 h-4');
+            }
+          }
+        });
+
+        inp.addEventListener('keydown', async (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handled = true;
+            const val = inp.value.trim();
+            if (!val) { cancelInlineCreate(); return; }
+            const stateSnapshot = { ...inlineCreateState };
+            if (stateSnapshot.mode === 'folder') {
+              await createFolderInline(val, stateSnapshot.parentPath);
+            } else {
+              await createFileWithStarterByType(val, stateSnapshot.parentPath);
+            }
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            handled = true;
+            cancelInlineCreate();
+          }
+        });
+
+        inp.addEventListener('blur', async () => {
+          if (handled || !inlineCreateState) return;
+          const val = inp.value.trim();
+          if (!val) {
+            cancelInlineCreate();
+            return;
+          }
+          handled = true;
+          const stateSnapshot = { ...inlineCreateState };
+          if (stateSnapshot.mode === 'folder') {
+            await createFolderInline(val, stateSnapshot.parentPath);
+          } else {
+            await createFileWithStarterByType(val, stateSnapshot.parentPath);
+          }
+        });
+      }
+
       window.renderFileTree = function() {
         const container = document.getElementById('file-tree-container');
         if (!container) return;
 
-        const paths = Object.keys(projectFiles).sort();
-        if (paths.length === 0) {
-          container.innerHTML = '<div class="p-3 text-center text-[#7B7699] text-[12px] italic">No files in project</div>';
+        const projectTitle = document.getElementById('header-project-name')?.innerText || 'Workspace';
+        const paths = Object.keys(projectFiles).filter(p => !p.endsWith('/.gitkeep') && p !== '.gitkeep').sort();
+        const gitkeepFolders = Object.keys(projectFiles).filter(p => p.endsWith('/.gitkeep')).map(p => p.slice(0, -'/.gitkeep'.length));
+
+        if (paths.length === 0 && gitkeepFolders.length === 0 && !inlineCreateState) {
+          container.innerHTML = '<div class="p-3 text-center text-[#7B7699] text-[12px] italic">No files yet — click +File above</div>';
           return;
         }
 
         // Build hierarchical folder tree
-        const root = { name: 'StudentManagement', path: '', isDir: true, children: {} };
+        const root = { name: projectTitle, path: '', isDir: true, children: {} };
+
+        function ensureDir(dirPath) {
+          if (!dirPath) return root;
+          const parts = dirPath.split('/');
+          let cur = root;
+          parts.forEach((part, i) => {
+            const subPath = parts.slice(0, i + 1).join('/');
+            if (!cur.children[part]) {
+              cur.children[part] = { name: part, path: subPath, isDir: true, children: {} };
+            }
+            cur = cur.children[part];
+          });
+          return cur;
+        }
+
+        gitkeepFolders.forEach(fp => ensureDir(fp));
 
         paths.forEach(p => {
           const parts = p.split('/');
@@ -1288,8 +1869,8 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             if (isLast) {
               cur.children[part] = { name: part, path: p, isDir: false };
             } else {
+              const subPath = parts.slice(0, i + 1).join('/');
               if (!cur.children[part]) {
-                const subPath = parts.slice(0, i + 1).join('/');
                 cur.children[part] = { name: part, path: subPath, isDir: true, children: {} };
               }
               cur = cur.children[part];
@@ -1297,23 +1878,35 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           });
         });
 
+        function sortedChildren(childrenObj) {
+          return Object.values(childrenObj).sort((a, b) => {
+            if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+        }
+
         function renderNode(node, depth = 0) {
           const indent = depth * 12;
           if (node.isDir) {
-            const childHtml = Object.values(node.children).map(c => renderNode(c, depth + 1)).join('');
+            const isTargetInline = inlineCreateState && inlineCreateState.parentPath === node.path;
+            const inlineRow = isTargetInline ? buildInlineCreateRowHtml(depth + 1) : '';
+            const childHtml = inlineRow + sortedChildren(node.children).map(c => renderNode(c, depth + 1)).join('');
             return `
               <div class="folder-node">
-                <div class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group" style="padding-left: ${indent + 8}px;" onclick="toggleFolder(this)">
+                <div data-folder-path="${escapeHtml(node.path)}" class="flex items-center justify-between py-1 px-2 rounded-md hover:bg-[#201C31] text-[#D1CADF] cursor-pointer group ${selectedExplorerFolder === node.path && node.path ? 'bg-[#201C31]/70' : ''}" style="padding-left: ${indent + 8}px;" onclick="selectAndToggleFolder(this, '${escapeHtml(node.path)}')">
                   <div class="flex items-center gap-1.5 truncate">
                     <span class="material-symbols-outlined text-[16px] text-[#7B7699] folder-toggle-icon">expand_more</span>
                     <span class="material-symbols-outlined text-[16px] text-[#F59E0B]">folder</span>
-                    <span class="truncate font-semibold text-[13px]">${node.name}</span>
+                    <span class="truncate font-semibold text-[13px]">${escapeHtml(node.name)}</span>
                   </div>
                   <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onclick="promptNewFileInFolder('${node.path}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New file here">
-                      <span class="material-symbols-outlined text-[13px]">add</span>
+                    <button onclick="promptNewFileInFolder('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New File inside ${escapeHtml(node.name)}">
+                      <span class="material-symbols-outlined text-[13px]">note_add</span>
                     </button>
-                    ${node.path ? `<button onclick="openDeleteModal('${node.path}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete folder"><span class="material-symbols-outlined text-[13px]">delete</span></button>` : ''}
+                    <button onclick="promptNewFolderInFolder('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="New Folder inside ${escapeHtml(node.name)}">
+                      <span class="material-symbols-outlined text-[13px]">create_new_folder</span>
+                    </button>
+                    ${node.path ? `<button onclick="openDeleteModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete folder"><span class="material-symbols-outlined text-[13px]">delete</span></button>` : ''}
                   </div>
                 </div>
                 <div class="folder-children space-y-0.5">
@@ -1322,19 +1915,19 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               </div>
             `;
           } else {
-            const icon = getFileIcon(node.name);
+            const iconHtml = renderFileIconHtml(node.name, 'w-4 h-4');
             const isActive = node.path === activeFilePath;
             return `
-              <div data-path="${node.path}" onclick="openFileByPath('${node.path}')" class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md ${isActive ? 'bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold' : 'text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF]'} cursor-pointer group transition-colors" style="padding-left: ${indent + 16}px;">
+              <div data-path="${escapeHtml(node.path)}" onclick="openFileByPath('${escapeHtml(node.path)}')" class="file-tree-item flex items-center justify-between py-1 px-2 rounded-md ${isActive ? 'bg-primary/25 text-[#FFFFFF] border-l-2 border-primary font-semibold' : 'text-[#A6A2C2] hover:bg-[#201C31] hover:text-[#FFFFFF]'} cursor-pointer group transition-colors" style="padding-left: ${indent + 16}px;">
                 <div class="flex items-center gap-1.5 truncate">
-                  <span class="material-symbols-outlined text-[16px] ${icon.color}">${icon.name}</span>
-                  <span class="truncate">${node.name}</span>
+                  ${iconHtml}
+                  <span class="truncate">${escapeHtml(node.name)}</span>
                 </div>
                 <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onclick="openRenameModal('${node.path}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="Rename">
+                  <button onclick="openRenameModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-white hover:bg-[#28243D]" title="Rename">
                     <span class="material-symbols-outlined text-[13px]">edit</span>
                   </button>
-                  <button onclick="openDeleteModal('${node.path}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete">
+                  <button onclick="openDeleteModal('${escapeHtml(node.path)}', event)" class="p-0.5 rounded hover:text-red-400 hover:bg-[#28243D]" title="Delete">
                     <span class="material-symbols-outlined text-[13px]">delete</span>
                   </button>
                 </div>
@@ -1343,75 +1936,235 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           }
         }
 
-        container.innerHTML = Object.values(root.children).map(c => renderNode(c, 0)).join('');
+        // Render VS Code style root workspace container so inline root file/folder matches Image 1
+        container.innerHTML = renderNode(root, 0);
+        if (inlineCreateState) {
+          bindInlineCreateInputHandlers();
+        }
+      };
+
+      window.selectAndToggleFolder = function(headerEl, folderPath) {
+        selectedExplorerFolder = folderPath || '';
+        headerEl.classList.toggle('folder-collapsed');
       };
 
       window.toggleFolder = function(headerEl) {
         headerEl.classList.toggle('folder-collapsed');
       };
 
+      function renderFileIconHtml(fileName, sizeClass = 'w-4 h-4') {
+        const icon = getFileIcon(fileName);
+        if (icon.img) {
+          return `<img src="${icon.img}" alt="${escapeHtml(icon.alt)}" class="${sizeClass} rounded-[4px] object-contain shrink-0"/>`;
+        }
+        return `<span class="material-symbols-outlined text-[16px] ${icon.color} shrink-0">${icon.name}</span>`;
+      }
+
       function getFileIcon(fileName) {
-        if (fileName.endsWith('.java')) return { name: 'coffee', color: 'text-[#F97316]' };
-        if (fileName.endsWith('.xml')) return { name: 'code', color: 'text-[#EC4899]' };
-        if (fileName.endsWith('.md')) return { name: 'description', color: 'text-[#38BDF8]' };
-        if (fileName.endsWith('.json')) return { name: 'data_object', color: 'text-[#FBBF24]' };
+        const base = (fileName || '').split('/').pop();
+        const lower = base.toLowerCase();
+        if (lower.endsWith('.java')) return { img: 'assets/lang/java.png', alt: 'Java' };
+        if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx') || lower.endsWith('.hpp')) return { img: 'assets/lang/cpp.png', alt: 'C++' };
+        if (lower.endsWith('.h')) {
+          const allPaths = Object.keys(projectFiles || {}).map(p => p.toLowerCase());
+          const isCpp = allPaths.some(p => p.endsWith('.cpp') || p.endsWith('.cc') || p.endsWith('.cxx') || p.endsWith('.hpp'));
+          return isCpp ? { img: 'assets/lang/cpp.png', alt: 'C++ Header' } : { img: 'assets/lang/c.png', alt: 'C Header' };
+        }
+        if (lower.endsWith('.c')) return { img: 'assets/lang/c.png', alt: 'C' };
+        if (lower.endsWith('.py')) return { img: 'assets/lang/python.png', alt: 'Python' };
+        if (lower.endsWith('.cs')) return { img: 'assets/lang/csharp.png', alt: 'C#' };
+        if (lower.endsWith('.go') || lower === 'go.mod' || lower === 'go.sum') return { img: 'assets/lang/go.png', alt: 'Go' };
+        if (lower.endsWith('.rs')) return { img: 'assets/lang/rust.png', alt: 'Rust' };
+        if (lower.endsWith('.toml')) return { name: 'tune', color: 'text-[#FB923C]' };
+        if (lower.endsWith('.csproj') || lower.endsWith('.xml')) return { name: 'code', color: 'text-[#EC4899]' };
+        if (lower === 'makefile' || lower === 'cmakelists.txt') return { name: 'build', color: 'text-[#34D399]' };
+        if (lower.endsWith('.md')) return { name: 'description', color: 'text-[#38BDF8]' };
+        if (lower.endsWith('.json')) return { name: 'data_object', color: 'text-[#FBBF24]' };
+        if (lower.endsWith('.yml') || lower.endsWith('.yaml')) return { name: 'settings_applications', color: 'text-[#F472B6]' };
+        if (lower.endsWith('.html') || lower.endsWith('.htm')) return { name: 'html', color: 'text-[#FB923C]' };
+        if (lower.endsWith('.css')) return { name: 'css', color: 'text-[#38BDF8]' };
+        if (lower.endsWith('.js') || lower.endsWith('.mjs')) return { name: 'javascript', color: 'text-[#FACC15]' };
+        if (lower.endsWith('.ts')) return { name: 'integration_instructions', color: 'text-[#60A5FA]' };
+        if (lower.endsWith('.sql')) return { name: 'database', color: 'text-[#34D399]' };
+        if (lower.endsWith('.sh')) return { name: 'terminal', color: 'text-[#4ADE80]' };
         return { name: 'draft', color: 'text-[#A6A2C2]' };
       }
 
       function getLanguageForFile(path) {
-        if (path.endsWith('.java')) return 'java';
-        if (path.endsWith('.xml')) return 'xml';
-        if (path.endsWith('.md')) return 'markdown';
-        if (path.endsWith('.json')) return 'json';
-        if (path.endsWith('.html')) return 'html';
-        if (path.endsWith('.css')) return 'css';
-        if (path.endsWith('.js')) return 'javascript';
+        const base = (path || '').split('/').pop().toLowerCase();
+        if (base.endsWith('.java')) return 'java';
+        if (base.endsWith('.cpp') || base.endsWith('.cc') || base.endsWith('.cxx') || base.endsWith('.hpp')) return 'cpp';
+        if (base.endsWith('.h')) {
+          const allPaths = Object.keys(projectFiles || {}).map(p => p.toLowerCase());
+          return allPaths.some(p => p.endsWith('.cpp') || p.endsWith('.cc') || p.endsWith('.cxx') || p.endsWith('.hpp')) ? 'cpp' : 'c';
+        }
+        if (base.endsWith('.c')) return 'c';
+        if (base.endsWith('.py')) return 'python';
+        if (base.endsWith('.cs')) return 'csharp';
+        if (base.endsWith('.go')) return 'go';
+        if (base.endsWith('.rs')) return 'rust';
+        if (base.endsWith('.toml')) return 'ini';
+        if (base.endsWith('.xml') || base.endsWith('.csproj')) return 'xml';
+        if (base === 'go.mod' || base === 'go.sum') return 'plaintext';
+        if (base === 'makefile' || base === 'cmakelists.txt') return 'plaintext';
+        if (base.endsWith('.md')) return 'markdown';
+        if (base.endsWith('.json')) return 'json';
+        if (base.endsWith('.html') || base.endsWith('.htm')) return 'html';
+        if (base.endsWith('.css')) return 'css';
+        if (base.endsWith('.js') || base.endsWith('.mjs')) return 'javascript';
+        if (base.endsWith('.ts')) return 'typescript';
+        if (base.endsWith('.yml') || base.endsWith('.yaml')) return 'yaml';
+        if (base.endsWith('.sql')) return 'sql';
+        if (base.endsWith('.sh')) return 'shell';
         return 'plaintext';
       }
 
-      // 8. Outline Extractor for Java
+      function detectExecutionLanguage(path) {
+        const lower = (path || '').toLowerCase();
+        if (lower.endsWith('.java')) return 'java';
+        if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx') || lower.endsWith('.hpp')) return 'cpp';
+        if (lower.endsWith('.c')) return 'c';
+        if (lower.endsWith('.h')) {
+          const allPaths = Object.keys(projectFiles || {}).map(p => p.toLowerCase());
+          if (allPaths.some(p => p.endsWith('.cpp') || p.endsWith('.cc') || p.endsWith('.cxx') || p.endsWith('.hpp'))) return 'cpp';
+          return 'c';
+        }
+        if (lower.endsWith('.py')) return 'python';
+        if (lower.endsWith('.cs')) return 'csharp';
+        if (lower.endsWith('.go')) return 'go';
+        if (lower.endsWith('.rs')) return 'rust';
+        return workspaceDefaultLanguage || 'java';
+      }
+
+      function getRuntimeLabelForFile(path) {
+        const lang = getLanguageForFile(path);
+        const def = languageRegistry.find(l => l.id === lang || l.monacoLanguage === lang);
+        if (def && def.runtimeLabel) return def.runtimeLabel;
+        const labels = {
+          java: 'Java 21 LTS (OpenJDK)',
+          cpp: 'C++20 (GCC 13)',
+          c: 'C17 (GCC 13)',
+          python: 'Python 3.12',
+          csharp: 'C# (Mono / .NET)',
+          go: 'Go 1.24',
+          rust: 'Rust 1.100'
+        };
+        return labels[lang] || lang.toUpperCase();
+      }
+
+      function getFileExtension(path) {
+        const base = (path || '').split('/').pop();
+        const dotIdx = base.lastIndexOf('.');
+        return dotIdx !== -1 ? base.slice(dotIdx) : base;
+      }
+
+      function updateStatusBarForFile(path) {
+        const monacoLang = getLanguageForFile(path);
+        const ext = getFileExtension(path) || 'txt';
+        const langDef = languageRegistry.find(l => l.monacoLanguage === monacoLang || l.id === monacoLang);
+        const displayName = langDef ? langDef.displayName : (monacoLang.charAt(0).toUpperCase() + monacoLang.slice(1));
+        const runtimeLabel = getRuntimeLabelForFile(path);
+
+        const iconWrap = document.getElementById('ide-status-lang-icon-wrap');
+        if (iconWrap) {
+          iconWrap.innerHTML = renderFileIconHtml(path, 'w-3.5 h-3.5');
+        }
+        const textEl = document.getElementById('ide-status-lang-text');
+        if (textEl) {
+          textEl.innerText = `${displayName} (${ext})`;
+        }
+        const runtimeStatusEl = document.getElementById('ide-status-runtime-text');
+        if (runtimeStatusEl) {
+          runtimeStatusEl.innerText = runtimeLabel;
+        }
+        const footerRuntimeLabel = document.getElementById('editor-runtime-label');
+        if (footerRuntimeLabel) {
+          footerRuntimeLabel.innerText = `${runtimeLabel} • ${ext}`;
+        }
+      }
+
+      // 8. Adaptive Symbol Outline Extractor (Java, Python, C/C++, C#, Go, Rust)
       function updateOutline(code) {
         const outlineBox = document.getElementById('outline-content');
         if (!outlineBox) return;
 
-        if (!activeFilePath.endsWith('.java')) {
-          outlineBox.innerHTML = '<div class="text-[#6B668B] text-[11px] italic">Outline available for Java files</div>';
-          return;
-        }
+        try {
+          const text = typeof code === 'string' ? code : '';
+          const lang = getLanguageForFile(activeFilePath);
+          const supported = new Set(['java', 'python', 'cpp', 'c', 'csharp', 'go', 'rust']);
+          if (!supported.has(lang)) {
+            outlineBox.innerHTML = `<div class="text-[#6B668B] text-[11px] italic">Preview mode (${escapeHtml(lang)})</div>`;
+            return;
+          }
 
-        const classMatches = [...code.matchAll(/(?:public|protected|private)?\s*(?:static)?\s*class\s+([A-Za-z0-9_]+)/g)];
-        const methodMatches = [...code.matchAll(/(?:public|protected|private|static|\s)+[\w<>\[\]]+\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?:throws\s+[\w,\s]+)?\s*\{/g)];
+          const types = [];
+          const funcs = [];
 
-        let html = '';
-        if (classMatches.length > 0) {
-          classMatches.forEach(m => {
+          if (lang === 'java' || lang === 'csharp') {
+            for (const m of text.matchAll(/(?:public|protected|private|internal|static|sealed|abstract)?\s*(?:class|interface|record|enum|struct)\s+([A-Za-z_][A-Za-z0-9_]*)/g)) {
+              types.push(m[1]);
+            }
+            for (const m of text.matchAll(/(?:public|protected|private|internal|static|async|virtual|override|\s)+[\w<>\[\],\s]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:throws\s+[\w,\s]+)?\s*\{/g)) {
+              if (!['if', 'for', 'while', 'switch', 'catch', 'using'].includes(m[1])) {
+                funcs.push({ name: m[1], params: m[2] });
+              }
+            }
+          } else if (lang === 'python') {
+            for (const m of text.matchAll(/^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)/gm)) {
+              types.push(m[1]);
+            }
+            for (const m of text.matchAll(/^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*:/gm)) {
+              funcs.push({ name: m[1], params: m[2] });
+            }
+          } else if (lang === 'cpp' || lang === 'c') {
+            for (const m of text.matchAll(/\b(?:class|struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/g)) {
+              types.push(m[1]);
+            }
+            for (const m of text.matchAll(/^(?:template\s*<[^>]*>\s*)?(?:[\w:*&<>]+\s+)+([A-Za-z_][A-Za-z0-9_:]*)\s*\(([^)]*)\)\s*(?:const\s*)?\{/gm)) {
+              const name = m[1].split('::').pop();
+              if (!['if', 'for', 'while', 'switch', 'catch'].includes(name)) {
+                funcs.push({ name, params: m[2] });
+              }
+            }
+          } else if (lang === 'go') {
+            for (const m of text.matchAll(/\btype\s+([A-Za-z_][A-Za-z0-9_]*)\s+(?:struct|interface)\b/g)) {
+              types.push(m[1]);
+            }
+            for (const m of text.matchAll(/\bfunc\s+(?:\([^)]+\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/g)) {
+              funcs.push({ name: m[1], params: m[2] });
+            }
+          } else if (lang === 'rust') {
+            for (const m of text.matchAll(/\b(?:struct|enum|trait|impl)\s+([A-Za-z_][A-Za-z0-9_]*)/g)) {
+              types.push(m[1]);
+            }
+            for (const m of text.matchAll(/\b(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/g)) {
+              funcs.push({ name: m[1], params: m[2] });
+            }
+          }
+
+          let html = '';
+          types.forEach(tName => {
             html += `
-              <div class="flex items-center gap-1.5 text-[#E0DCF7] cursor-pointer hover:underline" onclick="jumpToOutline('${m[1]}')">
+              <div class="flex items-center gap-1.5 text-[#E0DCF7] cursor-pointer hover:underline" onclick="jumpToOutline('${escapeHtml(tName)}')">
                 <span class="material-symbols-outlined text-[14px] text-secondary">class</span>
-                <span class="font-bold">${m[1]}</span>
+                <span class="font-bold truncate">${escapeHtml(tName)}</span>
               </div>
             `;
           });
-        }
-
-        if (methodMatches.length > 0) {
-          methodMatches.forEach(m => {
-            const mName = m[1];
-            const mParams = m[2];
+          funcs.forEach(fn => {
+            const pText = fn.params ? fn.params.trim() : '';
             html += `
-              <div class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white" onclick="jumpToOutline('${mName}')">
+              <div class="flex items-center gap-1.5 pl-3 text-[#A6A2C2] cursor-pointer hover:text-white" onclick="jumpToOutline('${escapeHtml(fn.name)}')">
                 <span class="material-symbols-outlined text-[14px] text-tertiary">data_object</span>
-                <span class="truncate">${mName}(${mParams ? mParams.trim() : ''})</span>
+                <span class="truncate">${escapeHtml(fn.name)}(${escapeHtml(pText)})</span>
               </div>
             `;
           });
-        }
 
-        if (!html) {
-          html = '<div class="text-[#6B668B] text-[11px] italic">No symbols found</div>';
+          outlineBox.innerHTML = html || `<div class="text-[#6B668B] text-[11px] italic">No symbols in ${escapeHtml(lang)} file</div>`;
+        } catch (err) {
+          outlineBox.innerHTML = '<div class="text-[#6B668B] text-[11px] italic">Outline unavailable</div>';
         }
-
-        outlineBox.innerHTML = html;
       }
 
       window.jumpToOutline = function(symbol) {
@@ -1458,8 +2211,18 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           await persistActiveFileToBackend();
 
           const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          const stdinVal = document.getElementById('stdin-input')?.value || null;
-          
+          const selectedConfigName = document.getElementById('run-config-select')?.value || '';
+          const selectedConfig = selectedConfigName ? runConfigurations.find(c => c.name === selectedConfigName) : null;
+
+          const runEntryFile = selectedConfig ? selectedConfig.entryFile : activeFilePath;
+          const runEntryCode = (runEntryFile === activeFilePath)
+            ? currentCode
+            : (projectFiles[runEntryFile] !== undefined ? projectFiles[runEntryFile] : currentCode);
+          const rawStdin = document.getElementById('stdin-input')?.value;
+          const stdinVal = (rawStdin && rawStdin.length > 0)
+            ? rawStdin
+            : (selectedConfig && selectedConfig.stdin ? selectedConfig.stdin : null);
+
           // Switch to Terminal tab
           switchTerminalTab('terminal');
 
@@ -1468,22 +2231,61 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           runBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Running...</span>';
           runBtn.classList.add('opacity-80');
 
+          const detectedLang = (selectedConfig && selectedConfig.language)
+            ? selectedConfig.language
+            : detectExecutionLanguage(runEntryFile);
+          const langDef = getLanguageDefinitionById(detectedLang);
+          const actionVerb = langDef && langDef.compiled === false ? 'Executing' : 'Compiling & executing';
+          const runtimeTitle = getRuntimeLabelForFile(runEntryFile);
+          const configTag = selectedConfig ? ` [Config: ${selectedConfig.name}]` : '';
+
           const startLog = document.createElement('div');
           startLog.className = 'pt-2 border-t border-[#28243D]/40 space-y-1';
           startLog.innerHTML = `
             <div class="text-[#8E89AD] flex items-center gap-1.5">
               <span class="text-primary font-bold">&gt;</span>
-              <span>[${now}] Compiling & executing project (OpenJDK 21 LTS, Wandbox Cloud Sandbox)...</span>
+              <span>[${now}] ${actionVerb} ${escapeHtml(runEntryFile)} (${escapeHtml(runtimeTitle)})${escapeHtml(configTag)}...</span>
             </div>
           `;
           terminalStream.appendChild(startLog);
           terminalStream.scrollTop = terminalStream.scrollHeight;
 
           try {
-            const res = await CodeSyncAPI.runCode(projectId, activeFilePath, currentCode, projectFiles, stdinVal);
-            if (res && res.data) {
-              const d = res.data;
-              currentJobId = d.jobId;
+            let d = null;
+            const startRes = await CodeSyncAPI.startAsyncExecution(projectId, runEntryFile, runEntryCode, projectFiles, stdinVal, detectedLang);
+            if (startRes && startRes.success && startRes.data && startRes.data.id) {
+              currentJobId = startRes.data.id;
+              let job = startRes.data;
+              const maxPolls = 180;
+              for (let poll = 0; poll < maxPolls; poll++) {
+                if (!job || (job.status !== 'RUNNING' && job.status !== 'QUEUED')) {
+                  break;
+                }
+                await new Promise(r => setTimeout(r, 350));
+                const pollRes = await CodeSyncAPI.getJob(currentJobId);
+                if (pollRes && pollRes.success && pollRes.data) {
+                  job = pollRes.data;
+                } else {
+                  break;
+                }
+              }
+              d = {
+                jobId: job.id,
+                status: job.status,
+                exitCode: job.exitCode,
+                stdout: job.stdout,
+                stderr: job.stderr,
+                executionDurationMs: job.executionDurationMs,
+                runnerType: job.runnerType
+              };
+            } else if (!startRes) {
+              const fallbackRes = await CodeSyncAPI.runCodeWandbox(runEntryFile, runEntryCode, projectFiles, stdinVal, detectedLang);
+              if (fallbackRes && fallbackRes.data) {
+                d = fallbackRes.data;
+              }
+            }
+
+            if (d) {
               const resNode = document.createElement('div');
               resNode.className = 'space-y-1 pt-1';
 
@@ -1517,7 +2319,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
                 resNode.innerHTML += `
                   <div class="flex items-center gap-2 text-amber-400 font-semibold pl-1 pt-1">
                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                    <span>Process terminated: CANCELLED by user (exit code ${d.exitCode})</span>
+                    <span>Execution cancelled: process terminated by user (exit code ${d.exitCode})</span>
                   </div>
                 `;
               } else if (d.status === 'TIMED_OUT') {
@@ -1538,7 +2340,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
               resNode.innerHTML += `
                 <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
-                  <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+                  <span class="text-primary font-bold">codesync@runner:~/workspace$</span>
                   <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
                 </div>
               `;
@@ -1547,7 +2349,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             } else {
               const errNode = document.createElement('div');
               errNode.className = 'text-red-400 pl-3 pt-1';
-              errNode.innerText = 'Execution error: ' + ((res && res.message) || 'Backend unreachable');
+              errNode.innerText = 'Execution error: ' + ((startRes && startRes.message) || 'Backend unreachable');
               terminalStream.appendChild(errNode);
             }
           } catch (err) {
@@ -1557,6 +2359,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             terminalStream.appendChild(errNode);
           } finally {
             isExecuting = false;
+            currentJobId = null;
             runBtn.innerHTML = origBtnHtml;
             runBtn.classList.remove('opacity-80');
             terminalStream.scrollTop = terminalStream.scrollHeight;
@@ -1566,16 +2369,19 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
 
       if (stopBtn) {
         stopBtn.addEventListener('click', async () => {
-          if (currentJobId && isExecuting) {
-            try {
-              await CodeSyncAPI.cancelExecution(currentJobId);
-            } catch (ignored) {}
+          if (!currentJobId || !isExecuting) {
+            return;
           }
-          const stopRow = document.createElement('div');
-          stopRow.className = 'text-amber-400 pl-3 pt-1 flex items-center gap-1.5 font-bold';
-          stopRow.innerHTML = '<span class="material-symbols-outlined text-[15px]">stop_circle</span><span>Execution signal SIGKILL issued: cancellation requested.</span>';
-          terminalStream.appendChild(stopRow);
-          terminalStream.scrollTop = terminalStream.scrollHeight;
+          try {
+            const cancelRes = await CodeSyncAPI.cancelExecution(currentJobId);
+            if (cancelRes && cancelRes.success) {
+              const stopRow = document.createElement('div');
+              stopRow.className = 'text-amber-400 pl-3 pt-1 flex items-center gap-1.5 font-bold';
+              stopRow.innerHTML = '<span class="material-symbols-outlined text-[15px]">stop_circle</span><span>Execution cancelled: SIGKILL signal sent to runner.</span>';
+              terminalStream.appendChild(stopRow);
+              terminalStream.scrollTop = terminalStream.scrollHeight;
+            }
+          } catch (ignored) {}
         });
       }
 
@@ -1584,7 +2390,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           terminalStream.innerHTML = `
             <div class="text-[#7B7699] italic">Console cleared. Ready for next execution.</div>
             <div class="flex items-center gap-2 pt-1 text-[#8E89AD]">
-              <span class="text-primary font-bold">codesync@runner:~/StudentManagement$</span>
+              <span class="text-primary font-bold">codesync@runner:~/workspace$</span>
               <span class="h-4 w-2 bg-primary animate-pulse inline-block"></span>
             </div>
           `;
@@ -1721,19 +2527,255 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
       };
 
+      const DEFAULT_EXPLORER_WIDTH = 232;
+      const DEFAULT_RIGHT_SIDEBAR_WIDTH = 288;
+      const DEFAULT_TERMINAL_HEIGHT = 192;
+      let preMaximizeTerminalHeight = DEFAULT_TERMINAL_HEIGHT;
+
+      function layoutMonacoSafe() {
+        if (monacoEditor && typeof monacoEditor.layout === 'function') {
+          monacoEditor.layout();
+        }
+      }
+
+      function getClampedRightSidebarWidth(requestedWidth) {
+        const grid = document.getElementById('ide-workspace-grid');
+        const explorer = document.getElementById('explorer-sidebar');
+        const explorerVisible = explorer && getComputedStyle(explorer).display !== 'none';
+        const explorerWidth = explorerVisible ? explorer.getBoundingClientRect().width : 0;
+        const gridWidth = grid ? grid.getBoundingClientRect().width : window.innerWidth;
+        const activityAndSplittersWidth = 64;
+        const minEditorWidth = 220;
+        const maxAllowed = Math.max(200, Math.min(520, gridWidth - activityAndSplittersWidth - explorerWidth - minEditorWidth));
+        return Math.max(200, Math.min(requestedWidth, maxAllowed));
+      }
+
+      function getClampedExplorerWidth(requestedWidth) {
+        const grid = document.getElementById('ide-workspace-grid');
+        const rightSidebar = document.getElementById('right-collab-sidebar');
+        const rightVisible = rightSidebar && getComputedStyle(rightSidebar).display !== 'none';
+        const rightWidth = rightVisible ? rightSidebar.getBoundingClientRect().width : 0;
+        const gridWidth = grid ? grid.getBoundingClientRect().width : window.innerWidth;
+        const activityAndSplittersWidth = 64;
+        const minEditorWidth = 220;
+        const maxAllowed = Math.max(180, Math.min(380, gridWidth - activityAndSplittersWidth - rightWidth - minEditorWidth));
+        return Math.max(180, Math.min(requestedWidth, maxAllowed));
+      }
+
+      function getClampedTerminalHeight(requestedHeight) {
+        const centerCol = document.getElementById('ide-center-column');
+        const colHeight = centerCol ? centerCol.getBoundingClientRect().height : 560;
+        const minEditorArea = 196; // tab strip + breadcrumbs + resizer + min 120px editor
+        const maxAllowed = Math.max(120, colHeight - minEditorArea);
+        return Math.max(84, Math.min(requestedHeight, maxAllowed));
+      }
+
+      function clampWorkspacePanels() {
+        const explorer = document.getElementById('explorer-sidebar');
+        const rightSidebar = document.getElementById('right-collab-sidebar');
+        const terminalPane = document.getElementById('terminal-pane');
+        if (explorer && getComputedStyle(explorer).display !== 'none') {
+          const curW = parseFloat(explorer.style.width) || DEFAULT_EXPLORER_WIDTH;
+          explorer.style.width = `${Math.round(getClampedExplorerWidth(curW))}px`;
+        }
+        if (rightSidebar && getComputedStyle(rightSidebar).display !== 'none') {
+          const curW = parseFloat(rightSidebar.style.width) || DEFAULT_RIGHT_SIDEBAR_WIDTH;
+          rightSidebar.style.width = `${Math.round(getClampedRightSidebarWidth(curW))}px`;
+        }
+        if (terminalPane) {
+          const curH = parseFloat(terminalPane.style.height) || DEFAULT_TERMINAL_HEIGHT;
+          terminalPane.style.height = `${Math.round(getClampedTerminalHeight(curH))}px`;
+        }
+        layoutMonacoSafe();
+      }
+
+      function initWorkspaceResizers() {
+        const explorer = document.getElementById('explorer-sidebar');
+        const explorerResizer = document.getElementById('explorer-resizer');
+        const rightSidebar = document.getElementById('right-collab-sidebar');
+        const rightResizer = document.getElementById('right-sidebar-resizer');
+        const terminalPane = document.getElementById('terminal-pane');
+        const terminalResizer = document.getElementById('terminal-resizer');
+
+        // Restore saved panel sizes safely within current viewport bounds
+        try {
+          const savedExp = parseFloat(localStorage.getItem('codesync_explorer_width'));
+          if (explorer && Number.isFinite(savedExp)) {
+            explorer.style.width = `${Math.round(getClampedExplorerWidth(savedExp))}px`;
+          }
+          const savedRight = parseFloat(localStorage.getItem('codesync_right_sidebar_width'));
+          if (rightSidebar && Number.isFinite(savedRight)) {
+            rightSidebar.style.width = `${Math.round(getClampedRightSidebarWidth(savedRight))}px`;
+          }
+          const savedTerm = parseFloat(localStorage.getItem('codesync_terminal_height'));
+          if (terminalPane && Number.isFinite(savedTerm)) {
+            const clampedH = Math.round(getClampedTerminalHeight(savedTerm));
+            terminalPane.style.height = `${clampedH}px`;
+            preMaximizeTerminalHeight = clampedH;
+          }
+        } catch (e) {}
+
+        function bindDragResizer(handle, axis, getInitialSize, onResize, onEnd, onDoubleClickReset) {
+          if (!handle) return;
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const startPos = axis === 'x' ? e.clientX : e.clientY;
+            const startSize = getInitialSize();
+            handle.classList.add('dragging');
+            document.body.classList.add('ide-resizing', axis === 'x' ? 'ide-resizing-x' : 'ide-resizing-y');
+
+            const onPointerMove = (moveEvt) => {
+              const delta = (axis === 'x' ? moveEvt.clientX : moveEvt.clientY) - startPos;
+              onResize(startSize, delta);
+              layoutMonacoSafe();
+            };
+
+            const onPointerUp = () => {
+              handle.classList.remove('dragging');
+              document.body.classList.remove('ide-resizing', 'ide-resizing-x', 'ide-resizing-y');
+              window.removeEventListener('pointermove', onPointerMove);
+              window.removeEventListener('pointerup', onPointerUp);
+              window.removeEventListener('pointercancel', onPointerUp);
+              onEnd();
+              layoutMonacoSafe();
+            };
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+          });
+
+          handle.addEventListener('dblclick', () => {
+            onDoubleClickReset();
+            layoutMonacoSafe();
+          });
+        }
+
+        bindDragResizer(
+          terminalResizer,
+          'y',
+          () => terminalPane ? terminalPane.getBoundingClientRect().height : DEFAULT_TERMINAL_HEIGHT,
+          (startH, deltaY) => {
+            if (!terminalPane) return;
+            const nextH = Math.round(getClampedTerminalHeight(startH - deltaY));
+            terminalPane.style.height = `${nextH}px`;
+            const icon = document.getElementById('terminal-toggle-icon');
+            if (icon) icon.innerText = nextH > 300 ? 'expand_more' : 'expand_less';
+          },
+          () => {
+            if (!terminalPane) return;
+            const finalH = Math.round(terminalPane.getBoundingClientRect().height);
+            if (finalH <= 300) preMaximizeTerminalHeight = finalH;
+            try { localStorage.setItem('codesync_terminal_height', String(finalH)); } catch (e) {}
+          },
+          () => {
+            if (!terminalPane) return;
+            const resetH = Math.round(getClampedTerminalHeight(DEFAULT_TERMINAL_HEIGHT));
+            terminalPane.style.height = `${resetH}px`;
+            preMaximizeTerminalHeight = resetH;
+            const icon = document.getElementById('terminal-toggle-icon');
+            if (icon) icon.innerText = 'expand_less';
+            try { localStorage.setItem('codesync_terminal_height', String(resetH)); } catch (e) {}
+          }
+        );
+
+        bindDragResizer(
+          rightResizer,
+          'x',
+          () => rightSidebar ? rightSidebar.getBoundingClientRect().width : DEFAULT_RIGHT_SIDEBAR_WIDTH,
+          (startW, deltaX) => {
+            if (!rightSidebar) return;
+            const nextW = Math.round(getClampedRightSidebarWidth(startW - deltaX));
+            rightSidebar.style.width = `${nextW}px`;
+          },
+          () => {
+            if (!rightSidebar) return;
+            const finalW = Math.round(rightSidebar.getBoundingClientRect().width);
+            try { localStorage.setItem('codesync_right_sidebar_width', String(finalW)); } catch (e) {}
+          },
+          () => {
+            if (!rightSidebar) return;
+            const resetW = Math.round(getClampedRightSidebarWidth(DEFAULT_RIGHT_SIDEBAR_WIDTH));
+            rightSidebar.style.width = `${resetW}px`;
+            try { localStorage.setItem('codesync_right_sidebar_width', String(resetW)); } catch (e) {}
+          }
+        );
+
+        bindDragResizer(
+          explorerResizer,
+          'x',
+          () => explorer ? explorer.getBoundingClientRect().width : DEFAULT_EXPLORER_WIDTH,
+          (startW, deltaX) => {
+            if (!explorer) return;
+            const nextW = Math.round(getClampedExplorerWidth(startW + deltaX));
+            explorer.style.width = `${nextW}px`;
+          },
+          () => {
+            if (!explorer) return;
+            const finalW = Math.round(explorer.getBoundingClientRect().width);
+            try { localStorage.setItem('codesync_explorer_width', String(finalW)); } catch (e) {}
+          },
+          () => {
+            if (!explorer) return;
+            const resetW = Math.round(getClampedExplorerWidth(DEFAULT_EXPLORER_WIDTH));
+            explorer.style.width = `${resetW}px`;
+            try { localStorage.setItem('codesync_explorer_width', String(resetW)); } catch (e) {}
+          }
+        );
+
+        window.addEventListener('resize', clampWorkspacePanels);
+        requestAnimationFrame(clampWorkspacePanels);
+      }
+
+      window.toggleRightSidebar = function() {
+        const rightSidebar = document.getElementById('right-collab-sidebar');
+        const rightResizer = document.getElementById('right-sidebar-resizer');
+        const toggleBtn = document.getElementById('toggleRightSidebarBtn');
+        if (!rightSidebar) return;
+
+        const isHidden = rightSidebar.classList.contains('hidden') && !rightSidebar.classList.contains('md:flex')
+          || getComputedStyle(rightSidebar).display === 'none';
+
+        if (isHidden) {
+          rightSidebar.classList.remove('hidden');
+          rightSidebar.classList.add('flex');
+          if (rightResizer) {
+            rightResizer.classList.remove('hidden');
+            rightResizer.classList.add('flex');
+          }
+          if (toggleBtn) toggleBtn.classList.add('text-white', 'bg-[#28243D]/70');
+          clampWorkspacePanels();
+        } else {
+          rightSidebar.classList.add('hidden');
+          rightSidebar.classList.remove('flex', 'md:flex');
+          if (rightResizer) {
+            rightResizer.classList.add('hidden');
+            rightResizer.classList.remove('flex', 'md:flex');
+          }
+          if (toggleBtn) toggleBtn.classList.remove('text-white', 'bg-[#28243D]/70');
+          layoutMonacoSafe();
+        }
+      };
+
       window.toggleTerminalMaximize = function() {
         const pane = document.getElementById('terminal-pane');
         const icon = document.getElementById('terminal-toggle-icon');
         if (!pane || !icon) return;
-        if (pane.classList.contains('h-48')) {
-          pane.classList.remove('h-48');
-          pane.classList.add('h-80');
+        const currentHeight = pane.getBoundingClientRect().height;
+        const centerCol = document.getElementById('ide-center-column');
+        const targetMax = Math.round(getClampedTerminalHeight(Math.max(320, (centerCol ? centerCol.getBoundingClientRect().height : 560) * 0.58)));
+
+        if (currentHeight < targetMax - 24) {
+          preMaximizeTerminalHeight = Math.round(currentHeight);
+          pane.style.height = `${targetMax}px`;
           icon.innerText = 'expand_more';
         } else {
-          pane.classList.remove('h-80');
-          pane.classList.add('h-48');
+          const restoreH = Math.round(getClampedTerminalHeight(preMaximizeTerminalHeight || DEFAULT_TERMINAL_HEIGHT));
+          pane.style.height = `${restoreH}px`;
           icon.innerText = 'expand_less';
         }
+        layoutMonacoSafe();
       };
 
       // 11. Collaborators Presence Roster Rendering
@@ -1779,18 +2821,20 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         } else {
           peers.forEach(peer => {
             const fileName = (peer.activeFile || 'Main.java').split('/').pop();
+            const safePeerName = (peer.username && peer.username.trim()) ? peer.username.trim() : 'User';
+            const safePeerColor = /^#[0-9A-Fa-f]{6}$/.test(peer.color) ? peer.color : '#7138F5';
             html += `
               <div class="flex items-center justify-between p-2 rounded-xl hover:bg-[#201C31] transition-all">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="relative">
-                    <div class="h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style="background-color: ${peer.color}">
-                      ${peer.username.charAt(0).toUpperCase()}
+                    <div class="h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs text-white" style="background-color: ${safePeerColor}">
+                      ${escapeHtml(safePeerName[0].toUpperCase())}
                     </div>
                     <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#161324]"></span>
                   </div>
                   <div class="truncate">
-                    <div class="text-[13px] font-semibold text-[#E2DEFA]">${escapeHtml(peer.username)}</div>
-                    <div class="text-[11px] text-[#8E89AD] truncate font-mono">Editing ${fileName}</div>
+                    <div class="text-[13px] font-semibold text-[#E2DEFA]">${escapeHtml(safePeerName)}</div>
+                    <div class="text-[11px] text-[#8E89AD] truncate font-mono">Editing ${escapeHtml(fileName)}</div>
                   </div>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-medium">Active</span>
@@ -1807,6 +2851,9 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       // 12. Room Chat Handlers
       function renderChatMessage(author, text, color, isSelf) {
         if (!chatMessages) return;
+        const safeAuthor = (author && author.trim()) ? author.trim() : 'User';
+        const safeInitial = escapeHtml(safeAuthor[0].toUpperCase());
+        const safeColor = /^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#7138F5';
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const msgNode = document.createElement('div');
 
@@ -1814,12 +2861,12 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           msgNode.className = 'flex items-start gap-2.5 flex-row-reverse';
           msgNode.innerHTML = `
             <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
-              ${author[0].toUpperCase()}
+              ${safeInitial}
             </div>
             <div class="flex-1 min-w-0 text-right">
               <div class="flex items-baseline justify-end gap-1.5 mb-0.5">
                 <span class="text-[10px] text-[#7B7699]">${time}</span>
-                <span class="font-bold text-[12px] text-primary-fixed">${escapeHtml(author)}</span>
+                <span class="font-bold text-[12px] text-primary-fixed">${escapeHtml(safeAuthor)}</span>
               </div>
               <div class="inline-block p-2.5 rounded-xl rounded-tr-sm bg-gradient-to-r from-primary to-secondary text-white text-[12px] leading-relaxed text-left shadow-sm">
                 ${escapeHtml(text)}
@@ -1829,12 +2876,12 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         } else {
           msgNode.className = 'flex items-start gap-2.5';
           msgNode.innerHTML = `
-            <div class="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 mt-0.5" style="background-color: ${color || '#7138F5'}">
-              ${author[0].toUpperCase()}
+            <div class="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 mt-0.5" style="background-color: ${safeColor}">
+              ${safeInitial}
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-baseline justify-between gap-1 mb-0.5">
-                <span class="font-bold text-[12px]" style="color: ${color || '#38BDF8'}">${escapeHtml(author)}</span>
+                <span class="font-bold text-[12px]" style="color: ${safeColor}">${escapeHtml(safeAuthor)}</span>
                 <span class="text-[10px] text-[#7B7699]">${time}</span>
               </div>
               <div class="p-2.5 rounded-xl rounded-tl-sm bg-[#1F1B30] text-[#D8D4EE] text-[12px] leading-relaxed shadow-sm">
@@ -1855,13 +2902,14 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           if (!text) return;
 
           const curUser = AuthManager.getUser();
-          const username = curUser ? curUser.username : 'Nikhil';
+          const username = curUser ? curUser.username : 'User';
 
           renderChatMessage(username, text, '#7138F5', true);
-          if (collabEngine) {
+          if (collabEngine && collabEngine.socket && collabEngine.socket.readyState === WebSocket.OPEN) {
             collabEngine.sendChat(text);
+          } else {
+            CodeSyncAPI.sendChatMessage(roomCode, text);
           }
-          CodeSyncAPI.sendChatMessage(roomCode, text);
 
           chatInput.value = '';
         });
@@ -1956,109 +3004,32 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
       };
 
-      // 14. File CRUD Modals Handlers
+      // 14. Inline Explorer Creation Triggers (VS Code Style)
       window.openNewFileModal = function(defaultPath = '') {
-        const modal = document.getElementById('new-file-modal');
-        const input = document.getElementById('new-file-path-input');
-        if (input) {
-          if (defaultPath) {
-            input.value = defaultPath.endsWith('/') ? `${defaultPath}NewClass.java` : `${defaultPath}/NewClass.java`;
-          } else {
-            input.value = 'src/main/java/com/codesync/student/NewClass.java';
-          }
-        }
-        if (modal) modal.classList.remove('hidden');
+        startInlineCreate('file', defaultPath || '');
       };
 
       window.closeNewFileModal = function() {
-        const modal = document.getElementById('new-file-modal');
-        if (modal) modal.classList.add('hidden');
+        cancelInlineCreate();
       };
 
       window.promptNewFileInFolder = function(folderPath, event) {
         if (event) event.stopPropagation();
-        openNewFileModal(folderPath);
+        startInlineCreate('file', folderPath || '');
       };
 
-      const newFileForm = document.getElementById('newFileForm');
-      if (newFileForm) {
-        newFileForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          let path = document.getElementById('new-file-path-input').value.trim();
-          const template = document.getElementById('new-file-template-select').value;
-          if (!path) return;
+      window.promptNewFolderInFolder = function(folderPath, event) {
+        if (event) event.stopPropagation();
+        startInlineCreate('folder', folderPath || '');
+      };
 
-          if (!path.includes('/')) {
-            path = 'src/main/java/com/codesync/student/' + path;
-          }
-          if (!path.includes('.')) {
-            path += '.java';
-          }
-
-          const fileName = path.split('/').pop();
-          const className = fileName.replace(/\.[^/.]+$/, "");
-          let starterCode = '';
-
-          if (template === 'class') {
-            starterCode = `package com.codesync.student;\n\npublic class ${className} {\n    public ${className}() {\n        // Constructor\n    }\n}\n`;
-          } else if (template === 'record') {
-            starterCode = `package com.codesync.student;\n\npublic record ${className}(int id, String name) {\n}\n`;
-          } else if (template === 'interface') {
-            starterCode = `package com.codesync.student;\n\npublic interface ${className} {\n    void execute();\n}\n`;
-          }
-
-          projectFiles[path] = starterCode;
-          if (!openTabs.includes(path)) openTabs.push(path);
-          persistFilesLocally();
-          try {
-            await CodeSyncAPI.saveFileByPath(projectId, path, starterCode);
-          } catch (err) {
-            console.warn('Backend saveFileByPath note:', err);
-          }
-
-          closeNewFileModal();
-          renderTabs();
-          renderFileTree();
-          openFileByPath(path);
-        });
-      }
-
-      // New Folder Modal
-      window.openNewFolderModal = function() {
-        const modal = document.getElementById('new-folder-modal');
-        const input = document.getElementById('new-folder-path-input');
-        if (input) input.value = 'src/main/java/com/codesync/student/utils';
-        if (modal) modal.classList.remove('hidden');
+      window.openNewFolderModal = function(defaultPath = '') {
+        startInlineCreate('folder', defaultPath || '');
       };
 
       window.closeNewFolderModal = function() {
-        const modal = document.getElementById('new-folder-modal');
-        if (modal) modal.classList.add('hidden');
+        cancelInlineCreate();
       };
-
-      const newFolderForm = document.getElementById('newFolderForm');
-      if (newFolderForm) {
-        newFolderForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          let folderPath = document.getElementById('new-folder-path-input').value.trim();
-          if (!folderPath) return;
-
-          if (!folderPath.includes('/')) {
-            folderPath = 'src/main/java/com/codesync/student/' + folderPath;
-          }
-          const keepFilePath = folderPath.endsWith('/') ? `${folderPath}.gitkeep` : `${folderPath}/.gitkeep`;
-          projectFiles[keepFilePath] = '';
-          persistFilesLocally();
-          try {
-            await CodeSyncAPI.createFile(projectId, folderPath, folderPath.split('/').pop(), true);
-          } catch (err) {
-            console.warn('Backend createFile note:', err);
-          }
-
-          closeNewFolderModal();
-          renderFileTree();
-        });
-      }
 
       // Rename Modal
       window.openRenameModal = function(path, event) {
@@ -2083,7 +3054,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         renameFileForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const oldPath = document.getElementById('rename-old-path').value;
-          const newPath = document.getElementById('rename-new-path').value.trim();
+          const newPath = document.getElementById('rename-new-path').value.trim().replace(/\\/g, '/');
           if (!oldPath || !newPath || oldPath === newPath) {
             closeRenameModal();
             return;
@@ -2095,17 +3066,53 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
             console.warn('Backend rename note:', err);
           }
 
+          const oldLang = getLanguageForFile(oldPath);
+          const newLang = getLanguageForFile(newPath);
+
           projectFiles[newPath] = projectFiles[oldPath];
           delete projectFiles[oldPath];
 
+          if (dirtyFiles.has(oldPath)) {
+            dirtyFiles.delete(oldPath);
+            dirtyFiles.add(newPath);
+          }
+          if (fileViewStates.has(oldPath)) {
+            fileViewStates.set(newPath, fileViewStates.get(oldPath));
+            fileViewStates.delete(oldPath);
+          }
+
+          if (fileModels.has(oldPath)) {
+            const existingModel = fileModels.get(oldPath);
+            fileModels.delete(oldPath);
+            if (existingModel && window.monaco) {
+              monaco.editor.setModelLanguage(existingModel, newLang);
+              fileModels.set(newPath, existingModel);
+            }
+          }
+
+          if (collabEngine && collabEngine.renameFileDoc) {
+            collabEngine.renameFileDoc(oldPath, newPath, projectFiles[newPath]);
+          }
+
           const idx = openTabs.indexOf(oldPath);
           if (idx !== -1) openTabs[idx] = newPath;
+          if (activeFilePath === oldPath) {
+            activeFilePath = newPath;
+          }
 
           persistFilesLocally();
           closeRenameModal();
           renderTabs();
           renderFileTree();
           openFileByPath(newPath);
+
+          if (oldLang !== newLang) {
+            const newDef = languageRegistry.find(l => l.monacoLanguage === newLang || l.id === newLang);
+            const targetName = newDef ? newDef.displayName : newLang;
+            showIdeToast(`Renamed to ${newPath.split('/').pop()} (switched to ${targetName} mode). Check package, entry point, or run configuration if needed.`, 'warning');
+          } else {
+            showIdeToast(`Renamed to ${newPath.split('/').pop()}. Verify imports or entry path if referenced elsewhere.`, 'info');
+          }
         });
       }
 
@@ -2136,14 +3143,38 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           } catch (err) {
             console.warn('Backend delete note:', err);
           }
-          delete projectFiles[path];
-          openTabs = openTabs.filter(p => p !== path);
-          if (openTabs.length === 0) openTabs = ['src/main/java/com/codesync/student/Main.java'];
+
+          const isFolderPrefix = !projectFiles.hasOwnProperty(path);
+          const deletedPaths = Object.keys(projectFiles).filter(p =>
+            p === path || (isFolderPrefix && p.startsWith(path.endsWith('/') ? path : path + '/'))
+          );
+
+          deletedPaths.forEach(p => {
+            delete projectFiles[p];
+            dirtyFiles.delete(p);
+            fileViewStates.delete(p);
+            if (fileModels.has(p)) {
+              const m = fileModels.get(p);
+              fileModels.delete(p);
+              if (monacoEditor && monacoEditor.getModel() === m) {
+                monacoEditor.setModel(null);
+              }
+              try { if (m && typeof m.dispose === 'function') m.dispose(); } catch (e) {}
+            }
+          });
+
+          openTabs = openTabs.filter(p => !deletedPaths.includes(p));
+          const remaining = Object.keys(projectFiles);
+          if (openTabs.length === 0 && remaining.length > 0) {
+            openTabs = [remaining[0]];
+          }
           persistFilesLocally();
           closeDeleteModal();
           renderTabs();
           renderFileTree();
-          openFileByPath(openTabs[0]);
+          if (openTabs.length > 0) {
+            openFileByPath(openTabs[0]);
+          }
         });
       }
 
@@ -2164,25 +3195,89 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         try {
           const res = await CodeSyncAPI.getFiles(projectId);
           if (res && res.data && res.data.length > 0) {
+            const serverPaths = new Set(res.data.filter(f => !f.isDirectory).map(f => f.path));
+            // Remove offline seed files that don't belong to this backend project (unless locally dirty)
+            Object.keys(projectFiles).forEach(existingPath => {
+              if (!serverPaths.has(existingPath) && !dirtyFiles.has(existingPath)) {
+                delete projectFiles[existingPath];
+                fileViewStates.delete(existingPath);
+                if (fileModels.has(existingPath)) {
+                  const staleModel = fileModels.get(existingPath);
+                  fileModels.delete(existingPath);
+                  if (monacoEditor && monacoEditor.getModel() === staleModel) {
+                    monacoEditor.setModel(null);
+                  }
+                  try { if (staleModel && typeof staleModel.dispose === 'function') staleModel.dispose(); } catch (e) {}
+                }
+              }
+            });
+
             let filesChanged = false;
             res.data.forEach(f => {
               if (!f.isDirectory) {
-                // If not locally dirty, accept server version
                 if (!dirtyFiles.has(f.path)) {
-                  projectFiles[f.path] = f.content || '';
+                  const nextText = f.content || '';
+                  projectFiles[f.path] = nextText;
+                  if (fileModels.has(f.path) && window.monaco) {
+                    const cachedModel = fileModels.get(f.path);
+                    if (cachedModel && cachedModel.getValue() !== nextText) {
+                      if (collabEngine && collabEngine._beginRemoteApply) collabEngine._beginRemoteApply();
+                      try {
+                        cachedModel.setValue(nextText);
+                      } finally {
+                        if (collabEngine && collabEngine._endRemoteApply) collabEngine._endRemoteApply();
+                      }
+                    }
+                  }
                   filesChanged = true;
                 }
               }
             });
 
+            // Reconcile openTabs and activeFilePath with actual project files
+            const availablePaths = Object.keys(projectFiles);
+            openTabs = openTabs.filter(p => availablePaths.includes(p));
+            if (!availablePaths.includes(activeFilePath)) {
+              const preferredEntryFiles = [
+                'src/main/java/com/codesync/student/Main.java',
+                'Main.java',
+                'main.cpp',
+                'main.c',
+                'main.py',
+                'Program.cs',
+                'main.go',
+                'src/main.rs',
+                'main.rs'
+              ];
+              const codeExts = ['.java', '.cpp', '.cc', '.cxx', '.c', '.py', '.cs', '.go', '.rs'];
+              const preferredMatch = preferredEntryFiles.find(p => availablePaths.includes(p));
+              const entryMatch = preferredMatch || availablePaths.find(p => codeExts.some(ext => p.toLowerCase().endsWith(ext)));
+              activeFilePath = entryMatch || availablePaths[0] || activeFilePath;
+            }
+            if (activeFilePath && !openTabs.includes(activeFilePath)) {
+              openTabs = [activeFilePath, ...openTabs];
+            }
+            syncRunConfigsFromLaunchJson();
+
             if (filesChanged) {
               renderTabs();
               renderFileTree();
-              if (monacoEditor && !dirtyFiles.has(activeFilePath)) {
-                monacoEditor.setValue(projectFiles[activeFilePath] || '');
-              }
-              if (fallbackEditor && !dirtyFiles.has(activeFilePath)) {
-                fallbackEditor.value = projectFiles[activeFilePath] || '';
+              if (typeof openFileByPath === 'function' && activeFilePath) {
+                if (monacoEditor && window.getOrCreateFileModel && !dirtyFiles.has(activeFilePath)) {
+                  const targetModel = window.getOrCreateFileModel(activeFilePath, projectFiles[activeFilePath] || '');
+                  if (targetModel) {
+                    monaco.editor.setModelLanguage(targetModel, getLanguageForFile(activeFilePath));
+                    if (monacoEditor.getModel() !== targetModel) {
+                      monacoEditor.setModel(targetModel);
+                    }
+                  }
+                }
+                if (fallbackEditor && !dirtyFiles.has(activeFilePath)) {
+                  fallbackEditor.value = projectFiles[activeFilePath] || '';
+                }
+                if (breadcrumbFile) breadcrumbFile.innerText = activeFilePath;
+                updateStatusBarForFile(activeFilePath);
+                updateOutline(projectFiles[activeFilePath] || '');
               }
             }
           }
@@ -2254,6 +3349,8 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       };
 
       // Immediate synchronous render of UI so no waiting or frozen loading screens
+      initWorkspaceResizers();
+      updateStatusBarForFile(activeFilePath);
       renderTabs();
       renderFileTree();
       renderCollaboratorsRoster();
@@ -2274,6 +3371,10 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       });
 
       window.switchTabUser = async function(uname) {
+        if (!window.location.search.includes('devDemo=true') && sessionStorage.getItem('codesync_dev_mode') !== 'true') {
+          window.location.href = 'login.html';
+          return;
+        }
         try {
           const res = await CodeSyncAPI.login(uname, 'password123');
           if (res && res.success && res.data) {
@@ -2301,38 +3402,20 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
       }
 
-      // Background asynchronous sync with backend + auto-auth
+      // Require valid authenticated session before syncing IDE workspace
       (async function boot() {
-        // If a specific ?user= parameter was supplied (e.g. ?user=rahul), authenticate this tab as that user
-        const targetUserParam = urlParams.get('user');
-        if (targetUserParam) {
-          try {
-            const lr = await CodeSyncAPI.login(targetUserParam, 'password123');
-            if (lr && lr.data && lr.data.token) {
-              AuthManager.setToken(lr.data.token);
-              if (lr.data.refreshToken) AuthManager.setRefreshToken(lr.data.refreshToken);
-              AuthManager.setUser(lr.data.user);
-            }
-          } catch(e) {
-            console.warn('User param auth note:', e);
-          }
-        } else if (!AuthManager.isAuthenticated()) {
-          // If unauthenticated in this tab, default to nikhil for initial test tab
-          try {
-            const lr = await CodeSyncAPI.login('nikhil', 'password123');
-            if (lr && lr.data && lr.data.token) {
-              AuthManager.setToken(lr.data.token);
-              if (lr.data.refreshToken) AuthManager.setRefreshToken(lr.data.refreshToken);
-              AuthManager.setUser(lr.data.user);
-            }
-          } catch(e) {
-            console.warn('Auto-login note:', e);
-          }
+        if (!AuthManager.isAuthenticated()) {
+          AuthManager.requireAuth();
+          return;
         }
 
         updateTabUserUI();
         renderCollaboratorsRoster();
-        await fetchProjectFiles();
+        await Promise.all([
+          loadLanguageRegistry(),
+          fetchProjectFiles()
+        ]);
+        await loadRunConfigurations();
       })();
     })();
   </script>

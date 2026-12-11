@@ -1,58 +1,60 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "coding_rooms")
+@Document(collection = "coding_rooms")
 public class CodingRoom {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "room_code", nullable = false, unique = true, length = 32)
+    @Indexed(unique = true)
+    @Field("room_code")
     private String roomCode;
 
-    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(length = 255)
     private String description;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "project_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "host_user_id", nullable = false)
+    @DocumentReference
+    @Field("host_user")
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User hostUser;
 
-    @Column(name = "is_active", nullable = false)
+    @Field("is_active")
     private Boolean isActive = true;
 
-    @Column(name = "max_members", nullable = false)
+    @Field("max_members")
     private Integer maxMembers = 10;
 
-    @Column(name = "invite_token", unique = true, length = 64)
+    @Indexed(unique = true, sparse = true)
+    @Field("invite_token")
     private String inviteToken;
 
-    @Column(name = "active_file", length = 255)
+    @Field("active_file")
     private String activeFile = "src/main/java/Main.java";
 
-    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Transient
     @JsonIgnoreProperties("room")
     private List<RoomMember> members = new ArrayList<>();
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = "updated_at")
+    @Field("updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     public CodingRoom() {}
@@ -63,17 +65,6 @@ public class CodingRoom {
         this.description = description;
         this.project = project;
         this.hostUser = hostUser;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

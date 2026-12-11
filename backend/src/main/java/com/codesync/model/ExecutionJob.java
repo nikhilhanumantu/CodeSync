@@ -1,55 +1,53 @@
 package com.codesync.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "execution_jobs")
+@Document(collection = "execution_jobs")
 public class ExecutionJob {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "members", "files"})
+    @DocumentReference
+    @JsonIgnore
     private Project project;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Column(name = "entry_file", nullable = false, length = 255)
+    @Field("entry_file")
     private String entryFile = "src/main/java/Main.java";
 
-    @Column(nullable = false, length = 20)
     private String status = "QUEUED"; // QUEUED, RUNNING, COMPLETED, FAILED, TIMED_OUT, CANCELLED
 
-    @Column(name = "exit_code")
+    @Field("exit_code")
     private Integer exitCode;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
     private String stdout;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
     private String stderr;
 
-    @Column(name = "execution_duration_ms")
+    @Field("execution_duration_ms")
     private Long executionDurationMs;
 
-    @Column(name = "runner_type", length = 30)
-    private String runnerType = "LOCAL_SANDBOX"; // DOCKER, LOCAL_SANDBOX
+    @Field("runner_type")
+    private String runnerType = "LOCAL_SANDBOX"; // WANDBOX, DOCKER, LOCAL_SANDBOX
 
-    @Column(name = "started_at")
+    @Field("started_at")
     private LocalDateTime startedAt;
 
-    @Column(name = "completed_at")
+    @Field("completed_at")
     private LocalDateTime completedAt;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public ExecutionJob() {}
@@ -61,19 +59,14 @@ public class ExecutionJob {
         this.runnerType = runnerType != null ? runnerType : "LOCAL_SANDBOX";
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
-
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    @com.fasterxml.jackson.annotation.JsonIgnore
+    @JsonIgnore
     public Project getProject() { return project; }
     public void setProject(Project project) { this.project = project; }
 
-    @com.fasterxml.jackson.annotation.JsonProperty("projectId")
+    @JsonProperty("projectId")
     public Long getProjectId() { return project != null ? project.getId() : null; }
 
     public User getUser() { return user; }

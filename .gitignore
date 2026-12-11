@@ -18,6 +18,9 @@ scratch/
 # Logs & temp files
 *.log
 *.tmp
+.env
+.env.*
+**/application-secrets.yml
 
 # IDE & Editor files
 .idea/

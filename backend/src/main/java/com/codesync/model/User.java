@@ -1,47 +1,45 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "users")
+@Document(collection = "users")
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 50)
+    @Indexed(unique = true)
     private String username;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Indexed(unique = true)
     private String email;
 
     @JsonIgnore
-    @Column(name = "password_hash", nullable = false)
+    @Field("password_hash")
     private String passwordHash;
 
-    @Column(name = "full_name", nullable = false, length = 100)
+    @Field("full_name")
     private String fullName;
 
-    @Column(name = "avatar_url", length = 500)
+    @Field("avatar_url")
     private String avatarUrl;
 
-    @Column(length = 255)
     private String bio;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private Role role = Role.EDITOR;
 
-    @Column(name = "is_active", nullable = false)
+    @Field("is_active")
     private Boolean isActive = true;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = "updated_at")
+    @Field("updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     public User() {}
@@ -52,17 +50,6 @@ public class User {
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.role = role != null ? role : Role.EDITOR;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

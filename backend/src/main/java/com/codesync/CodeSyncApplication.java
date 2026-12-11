@@ -61,6 +61,8 @@ public class CodeSyncApplication {
                 authService.register(u3);
 
                 User nikhil = userRepository.findByUsername("nikhil").orElseThrow();
+                nikhil.setRole(Role.OWNER);
+                nikhil = userRepository.save(nikhil);
                 User rahul = userRepository.findByUsername("rahul").orElseThrow();
                 User kiran = userRepository.findByUsername("kiran").orElseThrow();
 

@@ -1,34 +1,31 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "project_members", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"project_id", "user_id"})
-})
+@Document(collection = "project_members")
+@CompoundIndex(name = "project_user_idx", def = "{'project': 1, 'user': 1}", unique = true)
 public class ProjectMember {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private Role role = Role.EDITOR;
 
-    @Column(name = "joined_at", updatable = false)
+    @Field("joined_at")
     private LocalDateTime joinedAt = LocalDateTime.now();
 
     public ProjectMember() {}
@@ -37,11 +34,6 @@ public class ProjectMember {
         this.project = project;
         this.user = user;
         this.role = role != null ? role : Role.EDITOR;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        joinedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

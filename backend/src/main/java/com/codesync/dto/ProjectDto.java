@@ -13,6 +13,7 @@ public class ProjectDto {
         private String description;
         private String visibility = "PRIVATE";
         private String template = "JAVA_STANDARD"; // JAVA_STANDARD, SPRING_BOOT, EMPTY
+        private String language = "java";
 
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
@@ -25,6 +26,9 @@ public class ProjectDto {
 
         public String getTemplate() { return template; }
         public void setTemplate(String template) { this.template = template; }
+
+        public String getLanguage() { return language; }
+        public void setLanguage(String language) { this.language = language; }
     }
 
     public static class UpdateProjectRequest {
@@ -56,6 +60,7 @@ public class ProjectDto {
         private String defaultBranch;
         private Integer memberCount;
         private Integer activeRoomCount;
+        private String primaryLanguage;
         private List<AuthDto.UserSummary> activeCollaborators;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
@@ -86,6 +91,9 @@ public class ProjectDto {
 
         public Integer getActiveRoomCount() { return activeRoomCount; }
         public void setActiveRoomCount(Integer activeRoomCount) { this.activeRoomCount = activeRoomCount; }
+
+        public String getPrimaryLanguage() { return primaryLanguage; }
+        public void setPrimaryLanguage(String primaryLanguage) { this.primaryLanguage = primaryLanguage; }
 
         public List<AuthDto.UserSummary> getActiveCollaborators() { return activeCollaborators; }
         public void setActiveCollaborators(List<AuthDto.UserSummary> activeCollaborators) { this.activeCollaborators = activeCollaborators; }

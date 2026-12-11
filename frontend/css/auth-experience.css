@@ -1,0 +1,659 @@
+/* ==========================================================================
+   CodeSync Animated Authentication Experience
+   Clean Cosmic Motion System, 3D Multi-Frame Rigging & Responsive Layout
+   ========================================================================== */
+
+:root {
+  --cs-bg-deep: #070415;
+  --cs-bg-navy: #0e0726;
+  --cs-bg-indigo: #1a0e3d;
+  --cs-purple: #7138f5;
+  --cs-purple-glow: #9b6dfb;
+  --cs-cyan: #38bdf8;
+  --cs-pink: #ec4899;
+}
+
+@keyframes authPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-shell-enter {
+  animation: authPageEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-page-leaving {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.995);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+/* ==========================================================================
+   Layer C: Cosmic Environment Atmosphere & Orbit Animations
+   ========================================================================== */
+
+.cosmic-universe {
+  background:
+    radial-gradient(circle at 22% 16%, rgba(113, 56, 245, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.16) 0%, transparent 40%),
+    linear-gradient(155deg, #070316 0%, #0e0624 55%, #070316 100%);
+}
+
+.cosmic-grid-overlay {
+  background-image:
+    linear-gradient(rgba(155, 109, 251, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(155, 109, 251, 0.07) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.78) 18%, transparent 76%);
+}
+
+@keyframes auraDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.48; }
+  50% { transform: translate3d(12px, -14px, 0) scale(1.08); opacity: 0.78; }
+}
+
+.animate-aura-drift {
+  animation: auraDrift 8.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes orbitRotateSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbitCounterRotate {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes orbitPulseGlow {
+  0%, 100% { opacity: 0.42; stroke-opacity: 0.38; }
+  50% { opacity: 0.88; stroke-opacity: 0.78; }
+}
+
+.orbit-ring-cw {
+  transform-origin: center;
+  animation: orbitRotateSlow 40s linear infinite;
+}
+
+.orbit-ring-ccw {
+  transform-origin: center;
+  animation: orbitCounterRotate 56s linear infinite;
+}
+
+.orbit-pulse-stroke {
+  animation: orbitPulseGlow 4.5s ease-in-out infinite;
+}
+
+@keyframes iconShimmerPulse {
+  0%, 100% { opacity: 0.18; transform: scale(0.94); }
+  50% { opacity: 0.62; transform: scale(1.08); }
+}
+
+.orbit-icon-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iconShimmerPulse 4.4s ease-in-out infinite;
+}
+
+@keyframes particleFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.32; }
+  50% { transform: translate3d(6px, -14px, 0) scale(1.15); opacity: 0.88; }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.28; }
+  50% { transform: scale(1.2) rotate(20deg); opacity: 0.95; }
+}
+
+.particle-item {
+  animation: particleFloat var(--p-dur, 6s) ease-in-out infinite var(--p-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.particle-sparkle {
+  animation: sparkleTwinkle var(--p-dur, 4.2s) ease-in-out infinite var(--p-delay, 0s);
+  will-change: transform, opacity;
+}
+
+@keyframes holoPanelFloat {
+  0%, 100% { transform: perspective(900px) rotateY(-8deg) rotateX(4deg) translate3d(0, 0, 0); }
+  50% { transform: perspective(900px) rotateY(-4deg) rotateX(6deg) translate3d(0, -7px, 0); }
+}
+
+@keyframes cursorBlink {
+  0%, 48% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes codeScanShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+@keyframes codeHighlightCycle {
+  0%, 100% { background: rgba(139, 92, 246, 0.22); }
+  50% { background: rgba(56, 189, 248, 0.26); }
+}
+
+.holo-panel {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(155deg, rgba(24, 15, 58, 0.84), rgba(13, 8, 34, 0.92));
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 20px 44px -10px rgba(7, 3, 24, 0.8),
+    0 0 28px rgba(113, 56, 245, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: holoPanelFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.holo-cursor {
+  animation: cursorBlink 0.95s step-end infinite;
+}
+
+.holo-scanline {
+  background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.22), rgba(56, 189, 248, 0.22), transparent);
+  animation: codeScanShimmer 5.5s ease-in-out infinite;
+}
+
+.holo-active-line {
+  border-radius: 4px;
+  padding-inline: 4px;
+  animation: codeHighlightCycle 3.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Layer A & B: 3D Scene Breathing, Frame Crossfades & Exact Eye Overlays
+   ========================================================================== */
+
+.mascot-stage {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1024 / 682;
+  margin-inline: auto;
+  user-select: none;
+  padding-top: 26px;
+}
+
+@keyframes mascotSceneBreathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -3.5px, 0) scale(1.007); }
+}
+
+.mascot-scene-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: mascotSceneBreathe 4.9s ease-in-out infinite;
+  transform-origin: 48% 66%;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+  will-change: transform;
+}
+
+.mascot-stage[data-fsm-state="LOOKING_AT_ROBOT"] .mascot-scene-wrapper,
+.mascot-stage[data-fsm-state="THINKING"] .mascot-scene-wrapper {
+  transform: translate3d(3px, -2px, 0) rotate(0.55deg) scale(1.012);
+}
+
+.mascot-stage[data-fsm-state="TALKING"] .mascot-scene-wrapper,
+.mascot-stage[data-fsm-state="ROBOT_REPLYING"] .mascot-scene-wrapper,
+.mascot-stage[data-fsm-state="ROBOT_WAVING"] .mascot-scene-wrapper,
+.mascot-stage[data-fsm-state="GREETING"] .mascot-scene-wrapper {
+  transform: translate3d(2px, -3px, 0) scale(1.012);
+}
+
+.mascot-stage[data-fsm-state="SUCCESS"] .mascot-scene-wrapper {
+  transform: translate3d(0, -6px, 0) scale(1.025);
+  filter: drop-shadow(0 0 32px rgba(16, 185, 129, 0.48));
+}
+
+.mascot-artwork {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 34px rgba(5, 2, 20, 0.65));
+}
+
+.mascot-artwork--register {
+  -webkit-mask-image: radial-gradient(ellipse 88% 84% at 48% 52%, #000 58%, rgba(0, 0, 0, 0.38) 80%, transparent 98%);
+  mask-image: radial-gradient(ellipse 88% 84% at 48% 52%, #000 58%, rgba(0, 0, 0, 0.38) 80%, transparent 98%);
+}
+
+/* Smooth 3D Frame Crossfades (Zero Double-Limbs, Zero Detached Shapes) */
+.mascot-artwork-chat-layer,
+.mascot-artwork-wave-layer,
+.mascot-artwork-robot-wave-layer,
+.mascot-artwork-forgot-send-layer,
+.mascot-artwork-forgot-sent-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Forgot Password: Pointing & Sending Mail Pose vs Celebrate / Sent Pose */
+.mascot-stage[data-fsm-state="INITIATE_SEND"] .mascot-artwork-forgot-send-layer,
+.mascot-stage[data-fsm-state="SENDING"] .mascot-artwork-forgot-send-layer,
+.mascot-stage[data-fsm-state="OTP_VERIFY"] .mascot-artwork-forgot-send-layer {
+  opacity: 1;
+}
+
+.mascot-stage[data-fsm-state="SENT"] .mascot-artwork-forgot-sent-layer,
+.mascot-stage[data-fsm-state="RESET_PASSWORD"] .mascot-artwork-forgot-sent-layer,
+.mascot-stage[data-fsm-state="SUCCESS"] .mascot-artwork-forgot-sent-layer {
+  opacity: 1;
+}
+
+.mascot-stage[data-fsm-state="SENT"] .mascot-eyelid,
+.mascot-stage[data-fsm-state="SUCCESS"] .mascot-eyelid {
+  display: none;
+}
+
+/* Live Glassmorphic Mail Status Panel (mirrors Storyboard Frames 4-7 cleanly) */
+.forgot-mail-widget {
+  position: absolute;
+  right: 3%;
+  top: 41%;
+  width: 41%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(28, 18, 72, 0.86), rgba(19, 13, 52, 0.92));
+  border: 1px solid rgba(167, 139, 250, 0.48);
+  box-shadow: 0 12px 28px rgba(7, 4, 24, 0.65), 0 0 22px rgba(113, 56, 245, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.95);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.mascot-stage[data-fsm-state="INITIATE_SEND"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="SENDING"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="SENT"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="OTP_VERIFY"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="RESET_PASSWORD"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="SUCCESS"] .forgot-mail-widget {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.mascot-stage[data-fsm-state="SENT"] .forgot-mail-widget,
+.mascot-stage[data-fsm-state="SUCCESS"] .forgot-mail-widget {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 12px 28px rgba(7, 4, 24, 0.65), 0 0 24px rgba(16, 185, 129, 0.34);
+}
+
+.forgot-mail-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(196, 181, 253, 0.25);
+}
+
+@keyframes mailProgressSweep {
+  0% { width: 16%; }
+  65% { width: 84%; }
+  100% { width: 92%; }
+}
+
+.forgot-mail-progress-fill {
+  height: 100%;
+  width: 24%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7, #ec4899, #38bdf8);
+  transition: width 0.45s ease, background 0.35s ease;
+}
+
+.mascot-stage[data-fsm-state="SENDING"] .forgot-mail-progress-fill,
+.mascot-stage[data-fsm-state="RESET_PASSWORD"] .forgot-mail-progress-fill {
+  animation: mailProgressSweep 1.6s ease-in-out infinite alternate;
+}
+
+.mascot-stage[data-fsm-state="SENT"] .forgot-mail-progress-fill,
+.mascot-stage[data-fsm-state="OTP_VERIFY"] .forgot-mail-progress-fill,
+.mascot-stage[data-fsm-state="SUCCESS"] .forgot-mail-progress-fill {
+  animation: none;
+  width: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+@keyframes envelopeHaloPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50% { opacity: 0.85; transform: scale(1.06); }
+}
+
+.forgot-envelope-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: envelopeHaloPulse 2.4s ease-in-out infinite;
+}
+
+/* Login: Syncy looking & smiling at CodeBot while CodeBot floats + waves */
+.mascot-stage[data-fsm-state="LOOKING_AT_ROBOT"] .mascot-artwork-chat-layer,
+.mascot-stage[data-fsm-state="TALKING"] .mascot-artwork-chat-layer,
+.mascot-stage[data-fsm-state="ROBOT_REPLYING"] .mascot-artwork-chat-layer,
+.mascot-stage[data-fsm-state="SUCCESS"] .mascot-artwork-chat-layer {
+  opacity: 1;
+}
+
+/* Register: Syncy 3D waving pose */
+.mascot-stage[data-fsm-state="RAISING_HAND"] .mascot-artwork-wave-layer,
+.mascot-stage[data-fsm-state="WAVING"] .mascot-artwork-wave-layer,
+.mascot-stage[data-fsm-state="GREETING"] .mascot-artwork-wave-layer {
+  opacity: 1;
+}
+
+/* Register: CodeBot 3D waving pose (holding checklist + waving free arm + happy eyes) */
+.mascot-stage[data-fsm-state="ROBOT_WAVING"] .mascot-artwork-robot-wave-layer,
+.mascot-stage[data-fsm-state="SUCCESS"] .mascot-artwork-robot-wave-layer {
+  opacity: 1;
+}
+
+@keyframes subtleWavePulse {
+  0%, 100% { opacity: 0.3; transform: rotate(-4deg) scale(0.96); }
+  50% { opacity: 0.92; transform: rotate(8deg) scale(1.06); }
+}
+
+.wave-joy-arcs {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.3s ease;
+}
+
+.mascot-stage[data-fsm-state="WAVING"] .wave-joy-arcs,
+.mascot-stage[data-fsm-state="SUCCESS"] .wave-joy-arcs {
+  opacity: 1;
+  animation: subtleWavePulse 0.85s ease-in-out infinite;
+}
+
+.mascot-rig-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+@keyframes mascotEyeBlink {
+  0%, 92%, 100% { transform: scaleY(0.05); opacity: 0; }
+  95%, 97% { transform: scaleY(1); opacity: 0.9; }
+}
+
+.mascot-eyelid {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: mascotEyeBlink 4.6s ease-in-out infinite;
+}
+
+.glasses-privacy-glint {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.mascot-stage[data-form-focus="password"] .glasses-privacy-glint,
+.mascot-stage[data-fsm-state="THINKING"] .glasses-privacy-glint {
+  opacity: 0.58;
+}
+
+@keyframes laptopScreenPulse {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.72; }
+}
+
+@keyframes typingSparkFloat {
+  0% { transform: translate3d(0, 4px, 0) scale(0.65); opacity: 0; }
+  25% { opacity: 0.92; }
+  100% { transform: translate3d(var(--tx, 6px), -26px, 0) scale(1.04); opacity: 0; }
+}
+
+.laptop-aura-glow {
+  animation: laptopScreenPulse 3.1s ease-in-out infinite;
+}
+
+.mascot-stage[data-fsm-state="TYPING"] .laptop-aura-glow,
+.mascot-stage[data-fsm-state="THINKING"] .laptop-aura-glow {
+  animation-duration: 1.25s;
+  opacity: 0.85;
+}
+
+.typing-spark-1 { animation: typingSparkFloat 2s ease-out infinite 0s; --tx: -8px; }
+.typing-spark-2 { animation: typingSparkFloat 2.2s ease-out infinite 0.65s; --tx: 8px; }
+
+@keyframes coffeeSteamRise {
+  0% { transform: translate3d(0, 6px, 0) scaleX(0.85); opacity: 0; }
+  30% { opacity: 0.62; }
+  100% { transform: translate3d(4px, -22px, 0) scaleX(1.2); opacity: 0; }
+}
+
+.steam-wisp-1 { animation: coffeeSteamRise 3.3s ease-out infinite; }
+.steam-wisp-2 { animation: coffeeSteamRise 3.7s ease-out infinite 1.3s; }
+
+@keyframes catZzzFloat {
+  0% { transform: translate3d(0, 4px, 0) scale(0.75); opacity: 0; }
+  30% { opacity: 0.88; }
+  100% { transform: translate3d(8px, -22px, 0) scale(1.08); opacity: 0; }
+}
+
+.cat-zzz-1 { animation: catZzzFloat 3.4s ease-out infinite 0s; }
+.cat-zzz-2 { animation: catZzzFloat 3.4s ease-out infinite 1.2s; }
+
+/* CodeBot Ambient Halo & Checklist Backlight (Locked cleanly to scene — no eye ghosting) */
+@keyframes robotGlowPulse {
+  0%, 100% { opacity: 0.28; transform: scale(0.96); }
+  50% { opacity: 0.72; transform: scale(1.06); }
+}
+
+.robot-ambient-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robotGlowPulse 3.2s ease-in-out infinite;
+}
+
+.mascot-stage[data-fsm-state="ROBOT_REPLYING"] .robot-ambient-aura,
+.mascot-stage[data-fsm-state="ROBOT_WAVING"] .robot-ambient-aura,
+.mascot-stage[data-fsm-state="SUCCESS"] .robot-ambient-aura {
+  animation-duration: 1.35s;
+  opacity: 0.9;
+}
+
+.robot-checklist-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robotGlowPulse 3.2s ease-in-out infinite;
+}
+
+.mascot-stage[data-form-focus="confirm"] .robot-checklist-aura {
+  animation-duration: 1s;
+  opacity: 0.95;
+}
+
+/* ==========================================================================
+   Animated Speech Bubbles
+   ========================================================================== */
+
+.speech-bubble-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.speech-bubble {
+  position: absolute;
+  max-width: 215px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.95);
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 26px -6px rgba(6, 3, 20, 0.72);
+}
+
+.speech-bubble.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.speech-bubble--programmer {
+  background: linear-gradient(135deg, rgba(113, 56, 245, 0.94), rgba(79, 70, 229, 0.94));
+  border: 1px solid rgba(216, 180, 254, 0.58);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.speech-bubble--robot {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(67, 56, 202, 0.92));
+  border: 1px solid rgba(103, 232, 249, 0.6);
+  color: #ecfeff;
+  border-bottom-left-radius: 4px;
+}
+
+.speech-bubble-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+/* ==========================================================================
+   Celebration Confetti & CTA Buttons
+   ========================================================================== */
+
+@keyframes confettiFall {
+  0% { transform: translate3d(0, -10px, 0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate3d(var(--cx, 20px), var(--cy, 150px), 0) rotate(var(--cr, 320deg)) scale(0.75); opacity: 0; }
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: confettiFall 1.45s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.success-welcome-pill {
+  opacity: 0;
+  transform: translate3d(-50%, 10px, 0) scale(0.9);
+  transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.success-welcome-pill.is-active {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+.btn-auth-glow {
+  position: relative;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 10px 26px -4px rgba(113, 56, 245, 0.45), 0 4px 0 #4d1eb8;
+}
+
+.btn-auth-glow:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -3px rgba(113, 56, 245, 0.58), 0 6px 0 #4d1eb8;
+}
+
+.btn-auth-glow:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 4px 12px -2px rgba(113, 56, 245, 0.4), 0 1px 0 #4d1eb8;
+}
+
+.btn-auth-glow:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: authShake 0.4s ease-in-out;
+}
+
+@media (max-width: 1023px) {
+  .mascot-stage { max-width: 420px; }
+  .speech-bubble { max-width: 170px; font-size: 10.5px; padding: 6px 10px; }
+  .holo-panel-desktop-only { display: none; }
+}
+
+@media (max-width: 639px) {
+  .mascot-stage { max-width: 320px; padding-top: 22px; }
+  .floating-tech-mobile-hide { display: none; }
+  .particle-item, .particle-sparkle { animation-duration: 9s; }
+  .forgot-mail-widget { width: 48%; padding: 6px 8px; border-radius: 10px; right: 1%; top: 39%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell-enter,
+  .animate-aura-drift,
+  .orbit-ring-cw,
+  .orbit-ring-ccw,
+  .orbit-pulse-stroke,
+  .orbit-icon-halo,
+  .particle-item,
+  .particle-sparkle,
+  .holo-panel,
+  .holo-cursor,
+  .holo-scanline,
+  .holo-active-line,
+  .mascot-scene-wrapper,
+  .mascot-artwork-chat-layer,
+  .mascot-artwork-wave-layer,
+  .mascot-artwork-robot-wave-layer,
+  .mascot-artwork-forgot-send-layer,
+  .mascot-artwork-forgot-sent-layer,
+  .forgot-mail-widget,
+  .forgot-mail-progress-fill,
+  .forgot-envelope-aura,
+  .wave-joy-arcs,
+  .mascot-eyelid,
+  .laptop-aura-glow,
+  .typing-spark-1,
+  .typing-spark-2,
+  .steam-wisp-1,
+  .steam-wisp-2,
+  .cat-zzz-1,
+  .cat-zzz-2,
+  .robot-ambient-aura,
+  .robot-checklist-aura,
+  .confetti-piece {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .mascot-eyelid {
+    display: none !important;
+  }
+}

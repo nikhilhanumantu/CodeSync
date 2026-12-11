@@ -5,10 +5,7 @@ import com.codesync.dto.ProjectDto;
 import com.codesync.model.*;
 import com.codesync.repository.*;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 @Service
 public class ProjectService {
@@ -49,7 +46,6 @@ public class ProjectService {
         this.notificationService = notificationService;
     }
 
-    @Transactional
     public Project createProject(ProjectDto.CreateProjectRequest request, User owner) {
         Project project = new Project(request.getName(), request.getDescription(), owner, request.getVisibility());
         project = projectRepository.save(project);
@@ -58,31 +54,63 @@ public class ProjectService {
         ProjectMember ownerMember = new ProjectMember(project, owner, Role.OWNER);
         memberRepository.save(ownerMember);
 
-        // Initialize template files
-        fileService.initializeStandardJavaProject(project);
+        // Initialize template files based on selected language (defaults to Java 21)
+        fileService.initializeProjectTemplate(project, request.getLanguage());
 
         activityLogService.logActivity(project, owner, "PROJECT_CREATED", "Created project " + project.getName());
 
         return project;
     }
 
-    @Transactional(readOnly = true)
     public Project getProjectById(Long id) {
         return projectRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Project not found with id: " + id));
     }
 
-    @Transactional(readOnly = true)
     public List<Project> getAccessibleProjects(User user) {
-        return projectRepository.findAccessibleProjects(user.getId());
+        Map<Long, Project> byId = new LinkedHashMap<>();
+        for (Project p : projectRepository.findByOwnerAndIsArchivedFalseOrderByUpdatedAtDesc(user)) {
+            if (p.getId() != null) byId.put(p.getId(), p);
+        }
+        Set<Long> memberProjectIds = new LinkedHashSet<>();
+        for (ProjectMember pm : memberRepository.findByUser(user)) {
+            if (pm.getProject() != null && pm.getProject().getId() != null) {
+                memberProjectIds.add(pm.getProject().getId());
+            }
+        }
+        if (!memberProjectIds.isEmpty()) {
+            for (Project p : projectRepository.findByIsArchivedFalseAndIdInOrderByUpdatedAtDesc(memberProjectIds)) {
+                if (p.getId() != null) byId.putIfAbsent(p.getId(), p);
+            }
+        }
+        List<Project> result = new ArrayList<>(byId.values());
+        result.sort((a, b) -> {
+            if (b.getUpdatedAt() == null) return -1;
+            if (a.getUpdatedAt() == null) return 1;
+            return b.getUpdatedAt().compareTo(a.getUpdatedAt());
+        });
+        return result;
     }
 
-    @Transactional(readOnly = true)
     public List<Project> getSharedWithMeProjects(User user) {
-        return projectRepository.findSharedWithMeProjects(user.getId());
+        Set<Long> memberProjectIds = new LinkedHashSet<>();
+        for (ProjectMember pm : memberRepository.findByUser(user)) {
+            if (pm.getProject() != null && pm.getProject().getId() != null) {
+                memberProjectIds.add(pm.getProject().getId());
+            }
+        }
+        if (memberProjectIds.isEmpty()) {
+            return List.of();
+        }
+        List<Project> result = new ArrayList<>();
+        for (Project p : projectRepository.findByIsArchivedFalseAndIdInOrderByUpdatedAtDesc(memberProjectIds)) {
+            if (p.getOwner() != null && !p.getOwner().getId().equals(user.getId())) {
+                result.add(p);
+            }
+        }
+        return result;
     }
 
-    @Transactional
     public Project updateProject(Long id, ProjectDto.UpdateProjectRequest request, User user) {
         Project project = getProjectById(id);
         checkPermission(project, user, Role.OWNER);
@@ -104,7 +132,6 @@ public class ProjectService {
         return saved;
     }
 
-    @Transactional
     public Project archiveProject(Long id, Boolean archive, User user) {
         Project project = getProjectById(id);
         checkPermission(project, user, Role.OWNER);
@@ -115,7 +142,6 @@ public class ProjectService {
         return saved;
     }
 
-    @Transactional
     public void deleteProject(Long id, User user) {
         Project project = getProjectById(id);
         checkPermission(project, user, Role.OWNER);
@@ -154,7 +180,6 @@ public class ProjectService {
         activityLogService.logActivity(null, user, "PROJECT_DELETED", "Deleted project " + projName);
     }
 
-    @Transactional
     public void addCollaborator(Long projectId, ProjectDto.AddMemberRequest request, User caller) {
         Project project = getProjectById(projectId);
         checkPermission(project, caller, Role.OWNER);
@@ -182,7 +207,6 @@ public class ProjectService {
                 "INVITATION", "editor.html?project=" + project.getId());
     }
 
-    @Transactional
     public void updateCollaboratorRole(Long projectId, Long targetUserId, Role newRole, User caller) {
         Project project = getProjectById(projectId);
         checkPermission(project, caller, Role.OWNER);
@@ -207,7 +231,6 @@ public class ProjectService {
                 "ROLE_CHANGE", "editor.html?project=" + project.getId());
     }
 
-    @Transactional
     public void removeCollaborator(Long projectId, Long targetUserId, User caller) {
         Project project = getProjectById(projectId);
         checkPermission(project, caller, Role.OWNER);

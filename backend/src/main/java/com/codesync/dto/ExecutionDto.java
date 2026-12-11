@@ -9,6 +9,7 @@ public class ExecutionDto {
         private Long projectId;
         @NotBlank(message = "Entry file is required")
         private String entryFile = "src/main/java/Main.java";
+        private String language; // optional: auto-detected from entryFile if omitted
         private String sourceCode; // optional override for current active editor buffer
         private String standardInput; // optional stdin
         private java.util.Map<String, String> projectFiles; // all active editor buffers
@@ -18,6 +19,9 @@ public class ExecutionDto {
 
         public String getEntryFile() { return entryFile; }
         public void setEntryFile(String entryFile) { this.entryFile = entryFile; }
+
+        public String getLanguage() { return language; }
+        public void setLanguage(String language) { this.language = language; }
 
         public String getSourceCode() { return sourceCode; }
         public void setSourceCode(String sourceCode) { this.sourceCode = sourceCode; }
@@ -37,6 +41,7 @@ public class ExecutionDto {
         private String stderr;
         private Long executionDurationMs;
         private String runnerType; // DOCKER or LOCAL_SANDBOX
+        private String language;
         private String securityNotice;
         private LocalDateTime completedAt;
 
@@ -74,6 +79,9 @@ public class ExecutionDto {
 
         public String getRunnerType() { return runnerType; }
         public void setRunnerType(String runnerType) { this.runnerType = runnerType; }
+
+        public String getLanguage() { return language; }
+        public void setLanguage(String language) { this.language = language; }
 
         public String getSecurityNotice() { return securityNotice; }
         public void setSecurityNotice(String securityNotice) { this.securityNotice = securityNotice; }

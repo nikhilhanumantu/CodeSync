@@ -1,24 +1,31 @@
 package com.codesync.execution;
 
+import com.codesync.execution.adapter.LanguageAdapter;
+import com.codesync.execution.adapter.LanguageAdapterRegistry;
+import com.codesync.execution.adapter.SandboxCommandSpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Component
 public class SafeLocalExecutionEngine implements JavaExecutionEngine {
 
     private static final Logger log = LoggerFactory.getLogger(SafeLocalExecutionEngine.class);
-    private static final int MAX_OUTPUT_BYTES = 200 * 1024; // 200 KB limit
+    private final LanguageAdapterRegistry adapterRegistry;
+
+    public SafeLocalExecutionEngine(LanguageAdapterRegistry adapterRegistry) {
+        this.adapterRegistry = adapterRegistry;
+    }
 
     @Override
     public String getRunnerName() {
@@ -26,18 +33,26 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
     }
 
     @Override
+    public boolean supportsLanguage(String languageId) {
+        try {
+            return adapterRegistry.getRequiredAdapter(languageId).isLocallySupported();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    @Override
     public boolean isAvailable() {
         try {
-            Process process = new ProcessBuilder("javac", "-version").start();
-            return process.waitFor(3, TimeUnit.SECONDS) && process.exitValue() == 0;
+            return adapterRegistry.getRequiredAdapter("java").isLocallySupported();
         } catch (Exception e) {
             return false;
         }
     }
 
     @Override
-    public ExecutionResult runJavaProject(Long jobId, String workDir, String entryFile, String standardInput,
-                                         long timeoutSeconds, Consumer<Process> onProcessStart) {
+    public ExecutionResult runProject(Long jobId, String workDir, String entryFile, String languageId,
+                                      String standardInput, long timeoutSeconds, Consumer<Process> onProcessStart) {
         long startTime = System.currentTimeMillis();
         Path rootPath = Paths.get(workDir);
 
@@ -47,99 +62,59 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
         }
 
         try {
-            // 1. Discover all .java files in the project directory
-            List<String> javaFiles;
-            try (Stream<Path> stream = Files.walk(rootPath)) {
-                javaFiles = stream.filter(p -> p.toString().endsWith(".java"))
-                        .map(p -> rootPath.relativize(p).toString())
-                        .collect(Collectors.toList());
-            }
-
-            if (javaFiles.isEmpty()) {
-                return new ExecutionResult("FAILED", 1, "", "No Java source files found to compile.",
+            LanguageAdapter adapter = adapterRegistry.getRequiredAdapter(languageId);
+            if (!adapter.isLocallySupported()) {
+                return new ExecutionResult("FAILED", 1, "",
+                        "Local compiler/runtime for " + adapter.getDefinition().getDisplayName() + " is not installed on host.",
                         System.currentTimeMillis() - startTime, getRunnerName(), "Safe Local Sandbox");
             }
 
-            // 2. Compile via javac in an isolated child process
-            Path binDir = rootPath.resolve("bin");
-            Files.createDirectories(binDir);
+            SandboxCommandSpec spec = adapter.buildLocalCommand(rootPath, entryFile);
 
-            List<String> compileCmd = new ArrayList<>();
-            compileCmd.add("javac");
-            compileCmd.add("-d");
-            compileCmd.add(binDir.toString());
-            compileCmd.add("-sourcepath");
-            compileCmd.add(rootPath.toString() + File.pathSeparator + rootPath.resolve("src/main/java").toString());
-            compileCmd.add("-encoding");
-            compileCmd.add("UTF-8");
-            compileCmd.addAll(javaFiles);
+            // 1. Optional compile step
+            if (spec.hasCompileStep()) {
+                ProcessBuilder compilePb = new ProcessBuilder(spec.getCompileCommand());
+                compilePb.directory(rootPath.toFile());
+                applySafeEnv(compilePb, spec);
+                Process compileProcess = compilePb.start();
 
-            ProcessBuilder compilePb = new ProcessBuilder(compileCmd);
-            compilePb.directory(rootPath.toFile());
-            for (String varName : new String[]{"TEMP", "TMP", "USERPROFILE", "SystemDrive", "LOCALAPPDATA", "APPDATA"}) {
-                if (System.getenv(varName) != null) {
-                    compilePb.environment().put(varName, System.getenv(varName));
+                if (onProcessStart != null) {
+                    onProcessStart.accept(compileProcess);
+                }
+
+                CompletableFuture<String> compileOutFuture = JavaSourceUtils.readStreamAsync(compileProcess.getInputStream());
+                CompletableFuture<String> compileErrFuture = JavaSourceUtils.readStreamAsync(compileProcess.getErrorStream());
+                boolean compiled = compileProcess.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+
+                if (!compiled) {
+                    compileProcess.destroyForcibly();
+                    compileProcess.waitFor(1, TimeUnit.SECONDS);
+                    JavaSourceUtils.collectStream(compileOutFuture);
+                    JavaSourceUtils.collectStream(compileErrFuture);
+                    return new ExecutionResult("TIMED_OUT", -1, "",
+                            "Compilation timed out after " + timeoutSeconds + " seconds.",
+                            System.currentTimeMillis() - startTime, getRunnerName(), "Safe Local Sandbox (Process Terminated)");
+                }
+
+                JavaSourceUtils.collectStream(compileOutFuture);
+                String compileErrors = JavaSourceUtils.collectStream(compileErrFuture);
+
+                if (compileProcess.exitValue() != 0) {
+                    return new ExecutionResult("FAILED", compileProcess.exitValue(), "", compileErrors,
+                            System.currentTimeMillis() - startTime, getRunnerName(), "Safe Local Sandbox (Compilation Error)");
                 }
             }
-            Process compileProcess = compilePb.start();
 
-            if (onProcessStart != null) {
-                onProcessStart.accept(compileProcess);
-            }
-
-            String compileErrors = readStream(compileProcess.getErrorStream());
-            boolean compiled = compileProcess.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-
-            if (!compiled) {
-                compileProcess.destroyForcibly();
-                return new ExecutionResult("TIMED_OUT", -1, "", "Compilation timed out after " + timeoutSeconds + " seconds.",
-                        System.currentTimeMillis() - startTime, getRunnerName(), "Safe Local Sandbox (Process Terminated)");
-            }
-
-            if (compileProcess.exitValue() != 0) {
-                return new ExecutionResult("FAILED", compileProcess.exitValue(), "", compileErrors,
-                        System.currentTimeMillis() - startTime, getRunnerName(), "Safe Local Sandbox (Compilation Error)");
-            }
-
-            // 3. Find main class name
-            String mainClassName = detectMainClass(rootPath, entryFile);
-
-            // 4. Run Java program strictly OUTSIDE the Spring Boot JVM in an isolated child process
-            List<String> runCmd = new ArrayList<>();
-            runCmd.add("java");
-            runCmd.add("-cp");
-            runCmd.add(binDir.toString() + File.pathSeparator + ".");
-            runCmd.add("-Xmx256m"); // Enforce 256MB memory ceiling
-            runCmd.add(mainClassName);
-
-            ProcessBuilder runPb = new ProcessBuilder(runCmd);
+            // 2. Run step strictly outside Spring Boot JVM
+            ProcessBuilder runPb = new ProcessBuilder(spec.getRunCommand());
             runPb.directory(rootPath.toFile());
-
-            // Sanitize environment variables to isolate from host secrets
-            runPb.environment().clear();
-            runPb.environment().put("PATH", System.getenv("PATH") != null ? System.getenv("PATH") : "");
-            if (System.getenv("JAVA_HOME") != null) {
-                runPb.environment().put("JAVA_HOME", System.getenv("JAVA_HOME"));
-            }
-            if (System.getenv("SystemRoot") != null) {
-                runPb.environment().put("SystemRoot", System.getenv("SystemRoot"));
-            }
-            if (System.getenv("WINDIR") != null) {
-                runPb.environment().put("WINDIR", System.getenv("WINDIR"));
-            }
-            for (String varName : new String[]{"TEMP", "TMP", "USERPROFILE", "SystemDrive", "LOCALAPPDATA", "APPDATA"}) {
-                if (System.getenv(varName) != null) {
-                    runPb.environment().put(varName, System.getenv(varName));
-                }
-            }
+            applySafeEnv(runPb, spec);
 
             Process runProcess = runPb.start();
-
             if (onProcessStart != null) {
                 onProcessStart.accept(runProcess);
             }
 
-            // Pipe optional standard input
             if (standardInput != null && !standardInput.isEmpty()) {
                 try (OutputStream os = runProcess.getOutputStream()) {
                     os.write(standardInput.getBytes(StandardCharsets.UTF_8));
@@ -147,18 +122,24 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
                 } catch (IOException ignored) {}
             }
 
-            String stdout = readStream(runProcess.getInputStream());
-            String stderr = readStream(runProcess.getErrorStream());
+            CompletableFuture<String> stdoutFuture = JavaSourceUtils.readStreamAsync(runProcess.getInputStream());
+            CompletableFuture<String> stderrFuture = JavaSourceUtils.readStreamAsync(runProcess.getErrorStream());
 
             boolean finished = runProcess.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             long duration = System.currentTimeMillis() - startTime;
 
             if (!finished) {
                 runProcess.destroyForcibly();
+                runProcess.waitFor(2, TimeUnit.SECONDS);
+                String stdout = JavaSourceUtils.collectStream(stdoutFuture);
+                String stderr = JavaSourceUtils.collectStream(stderrFuture);
                 return new ExecutionResult("TIMED_OUT", -1, stdout,
                         "Execution timed out after " + timeoutSeconds + " seconds.\n" + stderr,
                         duration, getRunnerName(), "Execution Timeout Enforced (Safe Local Sandbox)");
             }
+
+            String stdout = JavaSourceUtils.collectStream(stdoutFuture);
+            String stderr = JavaSourceUtils.collectStream(stderrFuture);
 
             int exitCode = runProcess.exitValue();
             String status = exitCode == 0 ? "COMPLETED" : "FAILED";
@@ -170,7 +151,7 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
                     stderr,
                     duration,
                     getRunnerName(),
-                    "Executed in Process-Isolated Java Sandbox (Memory: 256MB limit, Non-JVM Child Process, Timeout: " + timeoutSeconds + "s)"
+                    "Executed in Process-Isolated Sandbox (" + adapter.getDefinition().getDisplayName() + ", Non-JVM Child Process, Timeout: " + timeoutSeconds + "s)"
             );
 
         } catch (Exception e) {
@@ -180,64 +161,16 @@ public class SafeLocalExecutionEngine implements JavaExecutionEngine {
         }
     }
 
-    private String detectMainClass(Path rootPath, String entryFile) {
-        try {
-            Path file = entryFile != null ? rootPath.resolve(entryFile) : null;
-            boolean hasMain = false;
-            if (file != null && Files.exists(file)) {
-                String code = Files.readString(file);
-                if (code.contains("public static void main")) {
-                    hasMain = true;
-                }
-            }
-
-            // If entryFile doesn't exist or doesn't have a main method, search project for a file with main()
-            if (!hasMain) {
-                try (Stream<Path> stream = Files.walk(rootPath)) {
-                    List<Path> mains = stream.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList());
-                    for (Path p : mains) {
-                        String code = Files.readString(p);
-                        if (code.contains("public static void main")) {
-                            file = p;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (file != null && Files.exists(file)) {
-                String code = Files.readString(file);
-                String packageName = "";
-                for (String line : code.split("\n")) {
-                    line = line.trim();
-                    if (line.startsWith("package ") && line.endsWith(";")) {
-                        packageName = line.substring(8, line.length() - 1).trim();
-                        break;
-                    }
-                }
-                String className = file.getFileName().toString().replace(".java", "");
-                return packageName.isEmpty() ? className : packageName + "." + className;
-            }
-        } catch (Exception ignored) {}
-
-        return "Main";
-    }
-
-    private String readStream(InputStream inputStream) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] data = new byte[1024];
-        int nRead;
-        int totalBytes = 0;
-        while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
-            if (totalBytes < MAX_OUTPUT_BYTES) {
-                int toWrite = Math.min(nRead, MAX_OUTPUT_BYTES - totalBytes);
-                buffer.write(data, 0, toWrite);
-                totalBytes += toWrite;
-            } else {
-                buffer.write("\n... [Output truncated at 200KB limit]".getBytes(StandardCharsets.UTF_8));
-                break;
+    private void applySafeEnv(ProcessBuilder pb, SandboxCommandSpec spec) {
+        pb.environment().clear();
+        for (String varName : new String[]{"PATH", "JAVA_HOME", "SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "SystemDrive", "LOCALAPPDATA", "APPDATA"}) {
+            String val = System.getenv(varName);
+            if (val != null) {
+                pb.environment().put(varName, val);
             }
         }
-        return buffer.toString(StandardCharsets.UTF_8);
+        if (spec.getExtraEnv() != null && !spec.getExtraEnv().isEmpty()) {
+            pb.environment().putAll(spec.getExtraEnv());
+        }
     }
 }

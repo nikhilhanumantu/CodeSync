@@ -1,49 +1,45 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "invitations")
+@Document(collection = "invitations")
 public class Invitation {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 64)
+    @Indexed(unique = true)
     private String token;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id")
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id")
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private CodingRoom room;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "inviter_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User inviter;
 
-    @Column(name = "invitee_email", nullable = false, length = 100)
+    @Field("invitee_email")
     private String inviteeEmail;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private Role role = Role.EDITOR;
 
-    @Column(nullable = false, length = 20)
     private String status = "PENDING"; // PENDING, ACCEPTED, EXPIRED, REVOKED
 
-    @Column(name = "expires_at", nullable = false)
+    @Field("expires_at")
     private LocalDateTime expiresAt;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Invitation() {}
@@ -56,14 +52,6 @@ public class Invitation {
         this.inviteeEmail = inviteeEmail;
         this.role = role != null ? role : Role.EDITOR;
         this.expiresAt = expiresAt != null ? expiresAt : LocalDateTime.now().plusDays(7);
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        if (expiresAt == null) {
-            expiresAt = LocalDateTime.now().plusDays(7);
-        }
     }
 
     public Long getId() { return id; }

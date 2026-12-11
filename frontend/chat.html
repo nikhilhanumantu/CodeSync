@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta content="web_dashboard" name="shell-type"/>
+  <title>CodeSync - Direct Messages</title>
+
+  <link rel="stylesheet" href="css/fonts.css"/>
+  <style>
+    @layer base {
+      html, body { margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+      body { overscroll-behavior: none; }
+      main > :first-child { margin-top: 0 !important; }
+      main > :last-child { margin-bottom: 0 !important; }
+    }
+    .tg-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .tg-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .tg-scrollbar::-webkit-scrollbar-thumb { background: rgba(113, 56, 245, 0.22); border-radius: 9999px; }
+    .tg-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(113, 56, 245, 0.42); }
+    .tg-wallpaper {
+      background-color: #f3eeff;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(113, 56, 245, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(123, 31, 226, 0.08) 0%, transparent 45%),
+        radial-gradient(rgba(113, 56, 245, 0.11) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot { animation: typingBounce 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+  </style>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-tertiary-fixed-variant": "#004494",
+            "surface-container-highest": "#e4dfff",
+            "on-primary": "#ffffff",
+            "secondary-fixed": "#eddcff",
+            "inverse-primary": "#cebdff",
+            "on-primary-container": "#e8deff",
+            "on-primary-fixed-variant": "#5100ce",
+            "on-secondary-fixed": "#290055",
+            "on-tertiary": "#ffffff",
+            "tertiary-container": "#0061ce",
+            "inverse-surface": "#302e47",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#5803dd",
+            "surface-dim": "#dbd6f7",
+            "surface-bright": "#fcf8ff",
+            "on-primary-fixed": "#21005e",
+            "tertiary": "#004aa0",
+            "on-tertiary-container": "#d9e3ff",
+            "tertiary-fixed": "#d8e2ff",
+            "secondary": "#7b1fe2",
+            "on-tertiary-fixed": "#001a41",
+            "surface-container-high": "#eae5ff",
+            "inverse-on-surface": "#f3eeff",
+            "primary-fixed-dim": "#cebdff",
+            "on-background": "#1b1931",
+            "outline-variant": "#cbc3d9",
+            "surface": "#fcf8ff",
+            "on-secondary-fixed-variant": "#6100bd",
+            "secondary-fixed-dim": "#d7baff",
+            "on-surface": "#1b1931",
+            "surface-tint": "#6a2eee",
+            "on-secondary": "#ffffff",
+            "surface-container": "#f0ebff",
+            "on-error": "#ffffff",
+            "tertiary-fixed-dim": "#adc6ff",
+            "primary-fixed": "#e8ddff",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#fffbff",
+            "primary-container": "#7138f5",
+            "outline": "#7a7487",
+            "background": "#fcf8ff",
+            "secondary-container": "#9544fd",
+            "on-surface-variant": "#494456",
+            "surface-variant": "#e4dfff",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f6f1ff"
+          },
+          spacing: {
+            "space-lg": "1rem", "space-2xl": "2rem", "margin-mobile": "1rem",
+            "space-sm": "0.5rem", "gutter": "1rem", "space-md": "0.75rem",
+            "space-2xs": "0.25rem", "space-3xl": "3rem", "space-xs": "0.375rem",
+            "margin": "1.5rem", "gutter-lg": "1.5rem", "space-xl": "1.5rem"
+          },
+          fontFamily: {
+            "code-terminal": ["JetBrains Mono", "monospace"],
+            "headline-lg": ["Inter", "system-ui", "sans-serif"],
+            "headline-md": ["Inter", "system-ui", "sans-serif"],
+            "body-md": ["Inter", "system-ui", "sans-serif"],
+            "body-sm": ["Inter", "system-ui", "sans-serif"],
+            "label-md": ["Inter", "system-ui", "sans-serif"],
+            "label-sm": ["Inter", "system-ui", "sans-serif"],
+            "badge-cursor": ["Inter", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-on-surface h-screen overflow-hidden flex flex-col">
+
+  <!-- Left Persistent Navigation Sidebar -->
+  <aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 hidden lg:flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="flex flex-col">
+      <div class="h-16 px-space-xl flex items-center gap-space-sm">
+        <a href="dashboard.html" class="flex items-center gap-space-sm">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary-container to-secondary flex items-center justify-center text-white shadow-sm">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.4 16.6L4.8 12L9.4 7.4L8 6L2 12L8 18L9.4 16.6ZM14.6 16.6L19.2 12L14.6 7.4L16 6L22 12L16 18L14.6 16.6Z"/>
+              <path d="M14.1 4L8.1 20H9.9L15.9 4H14.1Z"/>
+            </svg>
+          </div>
+          <span class="font-headline-md text-[18px] font-bold tracking-tight text-on-surface">CodeSync</span>
+        </a>
+        <span class="px-space-xs py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-bold uppercase tracking-wider">PRO</span>
+      </div>
+
+      <nav class="flex flex-col gap-space-2xs px-space-md mt-space-md">
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="dashboard.html">
+          <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          <span class="text-[13px] font-semibold">Dashboard</span>
+        </a>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="projectmanagement.html">
+          <span class="material-symbols-outlined text-[20px]">folder_code</span>
+          <span class="text-[13px] font-semibold">Projects</span>
+        </a>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="rooms.html">
+          <span class="material-symbols-outlined text-[20px]">group_work</span>
+          <span class="text-[13px] font-semibold">Rooms</span>
+        </a>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="shared-projects.html">
+          <span class="material-symbols-outlined text-[20px]">share</span>
+          <span class="text-[13px] font-semibold">Shared with Me</span>
+        </a>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="editor.html">
+          <span class="material-symbols-outlined text-[20px]">terminal</span>
+          <span class="text-[13px] font-semibold">IDE</span>
+        </a>
+        <a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary font-semibold shadow-[0_4px_14px_rgba(113,56,245,0.30)]" href="chat.html">
+          <span class="material-symbols-outlined text-[20px]">forum</span>
+          <span class="text-[13px] font-semibold">Messages</span>
+        </a>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="projectmanagement.html?filter=trash">
+          <span class="material-symbols-outlined text-[20px]">delete</span>
+          <span class="text-[13px] font-semibold">Trash</span>
+        </a>
+        <div class="my-space-sm mx-space-sm h-[1px] bg-surface-container-highest"></div>
+        <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" href="profile.html">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span class="text-[13px] font-semibold">Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-space-md m-space-md rounded-xl bg-surface-container flex flex-col gap-space-2xs">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] text-on-surface-variant font-medium">Messenger Socket</span>
+        <div class="flex items-center gap-1.5">
+          <span id="sidebar-ws-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+          <span id="sidebar-ws-text" class="text-[11px] text-on-surface font-semibold">Connecting...</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-space-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-[15px] text-primary">alternate_email</span>
+        <span id="sidebar-my-handle" class="font-code-terminal text-[12px] truncate">@developer</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="lg:pl-64 flex flex-col flex-1 h-screen overflow-hidden">
+
+    <!-- Top Header -->
+    <header class="h-16 bg-surface/90 backdrop-blur-xl px-4 lg:px-6 flex items-center justify-between border-b border-outline-variant/40 shrink-0 z-30">
+      <div class="flex items-center gap-3">
+        <a href="dashboard.html" class="lg:hidden p-2 rounded-xl bg-surface-container text-on-surface">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <div class="flex items-center gap-2.5">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-primary-container to-secondary text-white flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined text-[20px]">send</span>
+          </div>
+          <div>
+            <h1 class="text-[16px] font-bold text-on-surface leading-tight">CodeSync Messenger</h1>
+            <p class="text-[11px] text-on-surface-variant">Real-time direct chat by <span class="font-code-terminal text-primary font-semibold">@username</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button aria-label="Notifications" onclick="window.location.href='notifications.html'" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer" type="button">
+          <span class="material-symbols-outlined text-[20px]">notifications</span>
+        </button>
+        <div onclick="window.location.href='profile.html'" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full hover:bg-surface-container-high cursor-pointer transition-colors">
+          <img id="header-avatar" alt="Profile" class="w-8 h-8 rounded-full object-cover" src="assets/default-avatar.svg"/>
+          <span id="header-username" class="text-[13px] font-semibold text-on-surface hidden sm:inline">Developer</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Telegram Split-Pane Workspace -->
+    <main class="flex-1 flex min-h-0 bg-surface-container-lowest overflow-hidden">
+
+      <!-- LEFT PANE: Username Search + Conversations + Directory -->
+      <section id="chat-list-pane" class="w-full md:w-80 xl:w-96 border-r border-outline-variant/40 bg-surface-container-lowest flex flex-col shrink-0 min-h-0">
+        <!-- Search by Username Bar -->
+        <div class="p-3 border-b border-outline-variant/30 bg-surface-container-low/60 shrink-0">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-primary text-[19px] pointer-events-none">search</span>
+            <input
+              id="user-search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Search by @username or name..."
+              class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/60 text-[13px] text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+            />
+            <button id="clear-user-search-btn" type="button" class="hidden absolute right-2.5 p-0.5 rounded-full text-outline hover:text-on-surface hover:bg-surface-container cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between mt-2 px-1">
+            <span id="directory-mode-label" class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Chats & Contacts</span>
+            <span id="total-unread-badge" class="hidden px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold">0 unread</span>
+          </div>
+        </div>
+
+        <!-- Combined Conversations + Username Directory Results -->
+        <div id="sidebar-chat-scroll" class="flex-1 overflow-y-auto tg-scrollbar p-2 space-y-1">
+          <div class="p-6 text-center text-[12px] text-outline">Loading chats and developers...</div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANE: Telegram Active Thread -->
+      <section id="chat-thread-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 relative bg-surface">
+
+        <!-- Empty Welcome State -->
+        <div id="empty-chat-state" class="flex-1 tg-wallpaper flex items-center justify-center p-6">
+          <div class="max-w-md w-full bg-white/95 backdrop-blur-md border border-outline-variant/40 rounded-3xl p-8 text-center shadow-[0_12px_36px_rgba(88,3,221,0.10)]">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-primary-container to-secondary text-white flex items-center justify-center shadow-lg shadow-primary/25">
+              <span class="material-symbols-outlined text-[32px]">forum</span>
+            </div>
+            <h2 class="text-[20px] font-bold text-on-surface mb-2">Start a Direct Conversation</h2>
+            <p class="text-[13px] text-on-surface-variant leading-relaxed mb-5">
+              Search any developer by <span class="font-code-terminal text-primary font-semibold">@username</span> on the left (e.g. <code class="px-1.5 py-0.5 rounded bg-surface-container text-primary">@rahul</code> or <code class="px-1.5 py-0.5 rounded bg-surface-container text-primary">@kiran</code>) or click a contact below to chat in real time.
+            </p>
+            <div id="quick-suggested-users" class="flex flex-wrap items-center justify-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Active Conversation Container -->
+        <div id="active-chat-container" class="hidden flex-1 flex flex-col min-h-0">
+
+          <!-- Conversation Header -->
+          <div class="h-16 px-4 bg-white border-b border-outline-variant/40 flex items-center justify-between gap-3 shrink-0 z-10 shadow-[0_1px_4px_rgba(23,21,45,0.03)]">
+            <div class="flex items-center gap-3 min-w-0">
+              <button id="mobile-back-btn" type="button" class="md:hidden p-1.5 rounded-xl hover:bg-surface-container text-on-surface-variant cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+              </button>
+              <div class="relative shrink-0">
+                <div id="peer-avatar-box" class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary-container to-secondary text-white font-bold text-[14px] flex items-center justify-center shadow-sm">R</div>
+                <span id="peer-online-dot" class="hidden absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h2 id="peer-display-name" class="text-[15px] font-bold text-on-surface truncate">Developer</h2>
+                  <span id="peer-username-badge" class="font-code-terminal text-[11px] text-primary bg-primary-fixed px-2 py-0.5 rounded-full font-semibold truncate">@username</span>
+                </div>
+                <div id="peer-status-line" class="text-[12px] text-on-surface-variant truncate">last seen recently</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div id="thread-filter-wrap" class="hidden items-center bg-surface-container rounded-xl px-2.5 py-1">
+                <input id="thread-search-input" type="text" placeholder="Filter messages..." class="bg-transparent text-[12px] text-on-surface placeholder:text-outline focus:outline-none w-36"/>
+                <button id="thread-filter-close" type="button" class="text-outline hover:text-on-surface ml-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">close</span>
+                </button>
+              </div>
+              <button id="toggle-thread-search-btn" type="button" title="Search in this chat" class="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]">search</span>
+              </button>
+              <button id="toggle-peer-info-btn" type="button" title="Contact Info" class="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]">info</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Chat Body + Optional Peer Info Side Card -->
+          <div class="flex-1 flex min-h-0 overflow-hidden">
+            <div class="flex-1 flex flex-col min-w-0 min-h-0 tg-wallpaper relative">
+              <!-- Messages Timeline -->
+              <div id="chat-messages-scroll" class="flex-1 overflow-y-auto tg-scrollbar px-4 sm:px-8 py-5 space-y-2">
+                <!-- Bubbles injected dynamically -->
+              </div>
+
+              <!-- Live Typing Bubble Strip -->
+              <div id="typing-indicator-row" class="hidden px-4 sm:px-8 pb-2 shrink-0">
+                <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl rounded-bl-sm bg-white border border-outline-variant/40 shadow-sm text-[12px] text-primary font-medium">
+                  <span id="typing-peer-label">User</span>
+                  <span>is typing</span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Telegram-Style Composer Bar -->
+              <div class="p-3 sm:px-6 bg-white/95 backdrop-blur-md border-t border-outline-variant/40 shrink-0">
+                <!-- Code Snippet Toolbar (when toggled) -->
+                <div id="code-mode-bar" class="hidden mb-2 flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#1A1726] text-[#E2DEFA] text-[12px]">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-primary-fixed-dim">code</span>
+                    <span class="font-semibold">Code Snippet Mode</span>
+                    <select id="code-lang-select" class="bg-[#28243D] text-white text-[11px] rounded-lg px-2 py-0.5 focus:outline-none">
+                      <option value="java">Java</option>
+                      <option value="python">Python</option>
+                      <option value="cpp">C++</option>
+                      <option value="c">C</option>
+                      <option value="csharp">C#</option>
+                      <option value="go">Go</option>
+                      <option value="rust">Rust</option>
+                      <option value="plaintext">Plain Text</option>
+                    </select>
+                  </div>
+                  <button type="button" onclick="toggleCodeSnippetMode(false)" class="text-[#A6A2C2] hover:text-white text-[11px] cursor-pointer">Switch to Text</button>
+                </div>
+
+                <!-- Emoji Popover -->
+                <div id="emoji-popover" class="hidden mb-2 p-2 rounded-2xl bg-white border border-outline-variant/50 shadow-lg flex flex-wrap gap-1.5">
+                  <button type="button" onclick="insertEmoji('👋')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">👋</button>
+                  <button type="button" onclick="insertEmoji('🚀')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">🚀</button>
+                  <button type="button" onclick="insertEmoji('💻')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">💻</button>
+                  <button type="button" onclick="insertEmoji('🔥')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">🔥</button>
+                  <button type="button" onclick="insertEmoji('✅')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">✅</button>
+                  <button type="button" onclick="insertEmoji('👍')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">👍</button>
+                  <button type="button" onclick="insertEmoji('🐛')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">🐛</button>
+                  <button type="button" onclick="insertEmoji('🎉')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">🎉</button>
+                  <button type="button" onclick="insertEmoji('❤️')" class="px-2 py-1 rounded-lg hover:bg-surface-container text-[16px] cursor-pointer">❤️</button>
+                </div>
+
+                <form id="direct-message-form" class="flex items-end gap-2">
+                  <button type="button" id="emoji-toggle-btn" title="Emojis" class="h-10 w-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[21px]">mood</span>
+                  </button>
+                  <button type="button" id="code-toggle-btn" title="Send Code Snippet" class="h-10 w-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[21px]">code</span>
+                  </button>
+                  <div class="flex-1 bg-surface-container-low border border-outline-variant/50 rounded-2xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-primary/40 focus-within:bg-white transition-all">
+                    <textarea
+                      id="message-composer"
+                      rows="1"
+                      placeholder="Write a message..."
+                      class="w-full bg-transparent text-[13.5px] text-on-surface placeholder:text-outline resize-none focus:outline-none max-h-36 leading-relaxed"
+                    ></textarea>
+                  </div>
+                  <button id="send-message-btn" type="submit" title="Send (Enter)" class="h-10 w-10 rounded-full bg-gradient-to-tr from-primary-container to-secondary text-white flex items-center justify-center shadow-[0_4px_14px_rgba(113,56,245,0.35)] hover:brightness-110 active:scale-95 transition-all shrink-0 cursor-pointer">
+                    <span class="material-symbols-outlined text-[20px]">send</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Collapsible Peer Profile Drawer -->
+            <aside id="peer-info-drawer" class="hidden w-72 bg-white border-l border-outline-variant/40 p-5 flex-col gap-4 shrink-0 overflow-y-auto tg-scrollbar">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-bold uppercase tracking-wider text-on-surface-variant">User Info</h3>
+                <button type="button" onclick="togglePeerInfoDrawer(false)" class="p-1 rounded-lg hover:bg-surface-container text-outline cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+              <div class="text-center py-2">
+                <div id="drawer-avatar" class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-primary-container to-secondary text-white font-bold text-[22px] flex items-center justify-center shadow-md mb-3">R</div>
+                <div id="drawer-fullname" class="text-[16px] font-bold text-on-surface">Developer</div>
+                <div id="drawer-username" class="font-code-terminal text-[12px] text-primary font-semibold mt-0.5">@username</div>
+                <div id="drawer-presence" class="text-[12px] text-on-surface-variant mt-1">last seen recently</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">Bio</div>
+                <p id="drawer-bio" class="text-[12.5px] text-on-surface leading-relaxed">No bio provided yet.</p>
+              </div>
+              <div class="space-y-2 pt-2">
+                <a href="rooms.html" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold transition-colors">
+                  <span class="material-symbols-outlined text-[17px] text-primary">group_work</span>
+                  <span>Invite to Coding Room</span>
+                </a>
+                <a href="editor.html" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-primary-fixed hover:brightness-95 text-on-primary-fixed text-[12px] font-semibold transition-colors">
+                  <span class="material-symbols-outlined text-[17px]">terminal</span>
+                  <span>Open Workspace IDE</span>
+                </a>
+              </div>
+            </aside>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    (function initDirectMessenger() {
+      if (!AuthManager.isAuthenticated()) {
+        AuthManager.requireAuth();
+        return;
+      }
+
+      const currentUser = AuthManager.getUser() || {};
+      const myUsername = currentUser.username || 'developer';
+      const myDisplayName = currentUser.fullName || myUsername;
+
+      // Sync header/sidebar identity
+      const headerUname = document.getElementById('header-username');
+      if (headerUname) headerUname.innerText = myDisplayName.split(' ')[0];
+      const headerAvatar = document.getElementById('header-avatar');
+      if (headerAvatar && currentUser.avatarUrl) headerAvatar.src = currentUser.avatarUrl;
+      const sideHandle = document.getElementById('sidebar-my-handle');
+      if (sideHandle) sideHandle.innerText = '@' + myUsername;
+
+      // State
+      let conversations = [];
+      let searchResults = [];
+      let activePeer = null;
+      let activeMessages = [];
+      let threadFilterText = '';
+      let isCodeMode = false;
+      let directSocket = null;
+      let reconnectAttempts = 0;
+      let typingTimeout = null;
+      let peerTypingTimeout = null;
+      let searchDebounce = null;
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function initials(name) {
+        const clean = (name || 'U').trim();
+        const parts = clean.split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function formatClock(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatDayHeader(isoStr) {
+        if (!isoStr) return 'Today';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return 'Today';
+        const now = new Date();
+        const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        if (sameDay(d, now)) return 'Today';
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        if (sameDay(d, yesterday)) return 'Yesterday';
+        return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function formatSidebarTime(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        if (d.toDateString() === now.toDateString()) {
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      }
+
+      function setWsStatus(connected) {
+        const dot = document.getElementById('sidebar-ws-dot');
+        const txt = document.getElementById('sidebar-ws-text');
+        if (dot) dot.className = `h-2 w-2 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`;
+        if (txt) txt.innerText = connected ? 'Live' : 'Reconnecting';
+      }
+
+      function connectWebSocket() {
+        if (directSocket && (directSocket.readyState === WebSocket.OPEN || directSocket.readyState === WebSocket.CONNECTING)) {
+          return;
+        }
+        const token = AuthManager.getToken();
+        const wsBase = window.WS_BASE_URL
+          ? window.WS_BASE_URL.replace(/\/ws\/collaboration$/, '/ws/direct-chat')
+          : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/direct-chat`;
+        const url = `${wsBase}?token=${encodeURIComponent(token || '')}`;
+
+        try {
+          directSocket = new WebSocket(url);
+          directSocket.onopen = () => {
+            reconnectAttempts = 0;
+            setWsStatus(true);
+          };
+          directSocket.onmessage = (event) => {
+            try {
+              handleWsEvent(JSON.parse(event.data));
+            } catch (e) {}
+          };
+          directSocket.onclose = (ev) => {
+            setWsStatus(false);
+            if (ev && (ev.code === 1008 || ev.code === 1003)) return;
+            const delay = Math.min(1000 * Math.pow(1.5, reconnectAttempts++), 10000);
+            setTimeout(connectWebSocket, delay);
+          };
+        } catch (e) {
+          setWsStatus(false);
+        }
+      }
+
+      function sendTypingEvent(isTyping) {
+        if (!directSocket || directSocket.readyState !== WebSocket.OPEN || !activePeer) return;
+        try {
+          directSocket.send(JSON.stringify({
+            type: 'TYPING',
+            receiverId: activePeer.id,
+            isTyping: Boolean(isTyping)
+          }));
+        } catch (e) {}
+      }
+
+      function handleWsEvent(ev) {
+        if (!ev || !ev.type) return;
+
+        if (ev.type === 'DIRECT_MESSAGE' && ev.message) {
+          const msg = ev.message;
+          const isActiveThread = activePeer &&
+            ((msg.senderId === activePeer.id && msg.receiverId === currentUser.id) ||
+             (msg.senderId === currentUser.id && msg.receiverId === activePeer.id));
+
+          if (isActiveThread) {
+            if (!activeMessages.some(m => m.id === msg.id)) {
+              activeMessages.push(msg);
+              renderMessages(true);
+            }
+            if (msg.senderId === activePeer.id) {
+              hidePeerTyping();
+              CodeSyncAPI.markDirectChatRead(activePeer.id).catch(() => {});
+            }
+          }
+          refreshConversationsOnly();
+        } else if (ev.type === 'READ_RECEIPT') {
+          if (activePeer && ev.readerId === activePeer.id) {
+            activeMessages.forEach(m => {
+              if (m.senderId === currentUser.id) m.read = true;
+            });
+            renderMessages(false);
+          }
+        } else if (ev.type === 'TYPING') {
+          if (activePeer && ev.senderId === activePeer.id) {
+            if (ev.isTyping) {
+              showPeerTyping(activePeer.fullName || activePeer.username);
+            } else {
+              hidePeerTyping();
+            }
+          }
+        } else if (ev.type === 'PRESENCE') {
+          const online = Boolean(ev.online);
+          conversations.forEach(c => { if (c.peer && c.peer.id === ev.userId) c.peer.online = online; });
+          searchResults.forEach(u => { if (u.id === ev.userId) u.online = online; });
+          if (activePeer && activePeer.id === ev.userId) {
+            activePeer.online = online;
+            updatePeerHeader();
+          }
+          renderSidebarList();
+        }
+      }
+
+      function showPeerTyping(label) {
+        const row = document.getElementById('typing-indicator-row');
+        const lbl = document.getElementById('typing-peer-label');
+        const statusLine = document.getElementById('peer-status-line');
+        if (lbl) lbl.innerText = label || 'User';
+        if (row) row.classList.remove('hidden');
+        if (statusLine) {
+          statusLine.innerHTML = '<span class="text-primary font-semibold">typing...</span>';
+        }
+        clearTimeout(peerTypingTimeout);
+        peerTypingTimeout = setTimeout(hidePeerTyping, 3000);
+      }
+
+      function hidePeerTyping() {
+        const row = document.getElementById('typing-indicator-row');
+        if (row) row.classList.add('hidden');
+        updatePeerHeader();
+      }
+
+      function updatePeerHeader() {
+        if (!activePeer) return;
+        const name = activePeer.fullName || activePeer.username;
+        const dot = document.getElementById('peer-online-dot');
+        const statusLine = document.getElementById('peer-status-line');
+        const drawerPresence = document.getElementById('drawer-presence');
+
+        document.getElementById('peer-avatar-box').innerText = initials(name);
+        document.getElementById('peer-display-name').innerText = name;
+        document.getElementById('peer-username-badge').innerText = '@' + activePeer.username;
+
+        if (dot) dot.classList.toggle('hidden', !activePeer.online);
+        if (statusLine) {
+          statusLine.innerHTML = activePeer.online
+            ? '<span class="text-emerald-600 font-semibold">online</span>'
+            : '<span class="text-on-surface-variant">last seen recently</span>';
+        }
+
+        document.getElementById('drawer-avatar').innerText = initials(name);
+        document.getElementById('drawer-fullname').innerText = name;
+        document.getElementById('drawer-username').innerText = '@' + activePeer.username;
+        if (drawerPresence) drawerPresence.innerText = activePeer.online ? 'online now' : 'last seen recently';
+        document.getElementById('drawer-bio').innerText = activePeer.bio || 'CodeSync developer available for collaboration.';
+      }
+
+      async function loadInitialData() {
+        const [convRes, dirRes] = await Promise.all([
+          CodeSyncAPI.getDirectConversations().catch(() => null),
+          CodeSyncAPI.searchChatUsers('').catch(() => null)
+        ]);
+        if (convRes && convRes.success && Array.isArray(convRes.data)) {
+          conversations = convRes.data;
+        }
+        if (dirRes && dirRes.success && Array.isArray(dirRes.data)) {
+          searchResults = dirRes.data;
+        }
+        renderSidebarList();
+        renderQuickSuggestions();
+
+        const params = new URLSearchParams(window.location.search);
+        const requestedUser = params.get('user');
+        if (requestedUser) {
+          await openConversationByUsername(requestedUser);
+        }
+      }
+
+      async function refreshConversationsOnly() {
+        try {
+          const convRes = await CodeSyncAPI.getDirectConversations();
+          if (convRes && convRes.success && Array.isArray(convRes.data)) {
+            conversations = convRes.data;
+            renderSidebarList();
+          }
+        } catch (e) {}
+      }
+
+      function renderQuickSuggestions() {
+        const box = document.getElementById('quick-suggested-users');
+        if (!box) return;
+        const picks = searchResults.slice(0, 4);
+        if (picks.length === 0) {
+          box.innerHTML = '';
+          return;
+        }
+        box.innerHTML = picks.map(u => `
+          <button type="button" onclick="window.openDirectUser('${escapeHtml(u.username)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-primary-fixed text-[12px] font-semibold text-on-surface transition-colors cursor-pointer">
+            <span class="w-2 h-2 rounded-full ${u.online ? 'bg-emerald-500' : 'bg-outline'}"></span>
+            <span>@${escapeHtml(u.username)}</span>
+          </button>
+        `).join('');
+      }
+
+      function renderSidebarList() {
+        const container = document.getElementById('sidebar-chat-scroll');
+        const q = (document.getElementById('user-search-input')?.value || '').trim().toLowerCase().replace(/^@/, '');
+        const modeLabel = document.getElementById('directory-mode-label');
+        const totalBadge = document.getElementById('total-unread-badge');
+
+        const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+        if (totalBadge) {
+          totalBadge.classList.toggle('hidden', totalUnread === 0);
+          totalBadge.innerText = `${totalUnread} unread`;
+        }
+
+        if (q) {
+          if (modeLabel) modeLabel.innerText = `Search Results (@${q})`;
+          const convMap = new Map(conversations.map(c => [c.peer.id, c]));
+          if (searchResults.length === 0) {
+            container.innerHTML = `
+              <div class="p-8 text-center">
+                <span class="material-symbols-outlined text-[32px] text-outline mb-2 block">person_search</span>
+                <p class="text-[13px] font-semibold text-on-surface">No users matched "@${escapeHtml(q)}"</p>
+                <p class="text-[12px] text-outline mt-1">Try another username or full name.</p>
+              </div>
+            `;
+            return;
+          }
+          container.innerHTML = searchResults.map(u => {
+            const conv = convMap.get(u.id);
+            return buildUserRowHtml(u, conv);
+          }).join('');
+          return;
+        }
+
+        if (modeLabel) modeLabel.innerText = 'Direct Chats';
+        const convPeerIds = new Set(conversations.map(c => c.peer.id));
+        const otherDirectoryUsers = searchResults.filter(u => !convPeerIds.has(u.id));
+
+        let html = '';
+        if (conversations.length > 0) {
+          html += conversations.map(c => buildUserRowHtml(c.peer, c)).join('');
+        } else {
+          html += `
+            <div class="px-3 py-4 text-center rounded-2xl bg-surface-container-low/80 mb-2">
+              <p class="text-[12.5px] font-semibold text-on-surface">No direct messages yet</p>
+              <p class="text-[11px] text-on-surface-variant mt-0.5">Pick a teammate below or search by @username.</p>
+            </div>
+          `;
+        }
+
+        if (otherDirectoryUsers.length > 0) {
+          html += `<div class="px-2 pt-3 pb-1 text-[10.5px] font-bold uppercase tracking-wider text-outline">Start Chat by @username</div>`;
+          html += otherDirectoryUsers.map(u => buildUserRowHtml(u, null)).join('');
+        }
+        container.innerHTML = html;
+      }
+
+      function buildUserRowHtml(user, conv) {
+        const isSelected = activePeer && activePeer.id === user.id;
+        const name = user.fullName || user.username;
+        const unread = conv ? (conv.unreadCount || 0) : 0;
+        let preview = `@${user.username}`;
+        if (conv && conv.lastMessage) {
+          const prefix = conv.lastSenderId === currentUser.id ? 'You: ' : '';
+          preview = conv.lastMessageType === 'CODE' ? `${prefix}</> Code snippet` : `${prefix}${conv.lastMessage}`;
+        }
+        const timeStr = conv ? formatSidebarTime(conv.lastMessageAt) : '';
+
+        return `
+          <button
+            type="button"
+            onclick="window.openDirectUser('${escapeHtml(user.username)}')"
+            class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-2xl transition-all cursor-pointer ${
+              isSelected
+                ? 'bg-primary-fixed/80 ring-1 ring-primary/30'
+                : 'hover:bg-surface-container-low'
+            }"
+          >
+            <div class="relative shrink-0">
+              <div class="w-11 h-11 rounded-full ${isSelected ? 'bg-primary text-white' : 'bg-gradient-to-tr from-primary-container to-secondary text-white'} font-bold text-[13px] flex items-center justify-center shadow-sm">
+                ${escapeHtml(initials(name))}
+              </div>
+              ${user.online ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>' : ''}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[13.5px] font-bold text-on-surface truncate">${escapeHtml(name)}</span>
+                <span class="text-[11px] text-outline shrink-0">${escapeHtml(timeStr)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <span class="text-[12px] ${conv ? 'text-on-surface-variant' : 'font-code-terminal text-primary'} truncate">${escapeHtml(preview)}</span>
+                ${unread > 0 ? `<span class="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-primary-container text-white text-[10px] font-bold shrink-0">${unread}</span>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }
+
+      window.openDirectUser = async function(username) {
+        await openConversationByUsername(username);
+      };
+
+      async function openConversationByUsername(username) {
+        if (!username) return;
+        const clean = username.trim().replace(/^@/, '');
+        try {
+          const res = await CodeSyncAPI.getDirectMessages(clean);
+          if (!res || !res.success || !res.data) return;
+
+          activePeer = res.data.peer;
+          activeMessages = Array.isArray(res.data.messages) ? res.data.messages : [];
+
+          document.getElementById('empty-chat-state').classList.add('hidden');
+          document.getElementById('active-chat-container').classList.remove('hidden');
+
+          // Mobile responsive switch
+          const listPane = document.getElementById('chat-list-pane');
+          const threadPane = document.getElementById('chat-thread-pane');
+          if (window.innerWidth < 768) {
+            listPane.classList.add('hidden');
+            threadPane.classList.remove('hidden');
+            threadPane.classList.add('flex');
+          }
+
+          try {
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('user', activePeer.username);
+            window.history.replaceState({}, '', nextUrl.toString());
+          } catch (e) {}
+
+          updatePeerHeader();
+          hidePeerTyping();
+          renderMessages(true);
+          refreshConversationsOnly();
+          const composer = document.getElementById('message-composer');
+          if (composer) setTimeout(() => composer.focus(), 50);
+        } catch (err) {
+          console.error('Failed to open chat with', clean, err);
+        }
+      }
+
+      function renderMessages(scrollToBottom = true) {
+        const container = document.getElementById('chat-messages-scroll');
+        if (!container) return;
+
+        const filtered = threadFilterText
+          ? activeMessages.filter(m => (m.content || '').toLowerCase().includes(threadFilterText.toLowerCase()))
+          : activeMessages;
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="h-full flex items-center justify-center">
+              <div class="px-5 py-4 rounded-2xl bg-white/90 border border-outline-variant/40 shadow-sm text-center max-w-xs">
+                <p class="text-[13px] font-bold text-on-surface">${threadFilterText ? 'No matching messages' : 'Say hello to @' + escapeHtml(activePeer ? activePeer.username : 'developer') + '!'}</p>
+                <p class="text-[11.5px] text-on-surface-variant mt-1">${threadFilterText ? 'Try clearing the filter above.' : 'Your messages and code snippets sync here in real time.'}</p>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        let html = '';
+        let lastDay = '';
+
+        filtered.forEach((msg, idx) => {
+          const dayLabel = formatDayHeader(msg.createdAt);
+          if (dayLabel !== lastDay) {
+            lastDay = dayLabel;
+            html += `
+              <div class="flex justify-center my-3">
+                <span class="px-3 py-1 rounded-full bg-white/85 backdrop-blur-sm border border-outline-variant/40 text-[11px] font-semibold text-on-surface-variant shadow-xs">${escapeHtml(dayLabel)}</span>
+              </div>
+            `;
+          }
+
+          const isSelf = msg.senderId === currentUser.id;
+          const prevSameSender = idx > 0 && filtered[idx - 1].senderId === msg.senderId && formatDayHeader(filtered[idx - 1].createdAt) === dayLabel;
+          const timeStr = formatClock(msg.createdAt);
+
+          let bodyHtml = '';
+          if (msg.messageType === 'CODE') {
+            const langBadge = escapeHtml(msg.codeLanguage || 'code');
+            const encodedCopy = encodeURIComponent(msg.content || '');
+            bodyHtml = `
+              <div class="rounded-xl bg-[#13111C] text-[#E2DEFA] p-2.5 my-0.5 border border-[#28243D] max-w-full overflow-x-auto">
+                <div class="flex items-center justify-between gap-4 pb-1.5 mb-1.5 border-b border-[#28243D] text-[10px] font-code-terminal text-[#A6A2C2]">
+                  <span class="uppercase font-bold text-primary-fixed-dim">${langBadge}</span>
+                  <button type="button" onclick="window.copySnippet('${encodedCopy}', this)" class="hover:text-white cursor-pointer">Copy</button>
+                </div>
+                <pre class="font-code-terminal text-[12px] leading-relaxed whitespace-pre-wrap break-words m-0">${escapeHtml(msg.content)}</pre>
+              </div>
+            `;
+          } else {
+            bodyHtml = `<div class="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</div>`;
+          }
+
+          if (isSelf) {
+            const tickIcon = msg.read ? 'done_all' : 'done';
+            const tickClass = msg.read ? 'text-cyan-200' : 'text-white/75';
+            const cornerClass = prevSameSender ? 'rounded-2xl rounded-tr-md' : 'rounded-2xl rounded-br-sm';
+            html += `
+              <div class="flex justify-end ${prevSameSender ? 'mt-0.5' : 'mt-2'}">
+                <div class="max-w-[82%] sm:max-w-[70%] px-3.5 py-2 ${cornerClass} bg-gradient-to-br from-[#7138F5] to-[#5803DD] text-white shadow-[0_2px_10px_rgba(88,3,221,0.22)]">
+                  ${bodyHtml}
+                  <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-white/80">
+                    <span>${escapeHtml(timeStr)}</span>
+                    <span class="material-symbols-outlined text-[14px] ${tickClass}" title="${msg.read ? 'Read' : 'Sent'}">${tickIcon}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            const cornerClass = prevSameSender ? 'rounded-2xl rounded-tl-md' : 'rounded-2xl rounded-bl-sm';
+            html += `
+              <div class="flex justify-start ${prevSameSender ? 'mt-0.5' : 'mt-2'}">
+                <div class="max-w-[82%] sm:max-w-[70%] px-3.5 py-2 ${cornerClass} bg-white text-on-surface border border-outline-variant/40 shadow-[0_1px_4px_rgba(23,21,45,0.06)]">
+                  ${bodyHtml}
+                  <div class="flex items-center justify-end mt-1 text-[10px] text-outline">
+                    <span>${escapeHtml(timeStr)}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+        });
+
+        container.innerHTML = html;
+        if (scrollToBottom) {
+          container.scrollTop = container.scrollHeight;
+        }
+      }
+
+      window.copySnippet = function(encodedText, btn) {
+        try {
+          navigator.clipboard.writeText(decodeURIComponent(encodedText));
+          const orig = btn.innerText;
+          btn.innerText = 'Copied!';
+          setTimeout(() => { btn.innerText = orig; }, 1200);
+        } catch (e) {}
+      };
+
+      // Form Submit + Composer Interactions
+      const form = document.getElementById('direct-message-form');
+      const composer = document.getElementById('message-composer');
+
+      async function handleSend() {
+        if (!activePeer) return;
+        const raw = composer.value;
+        if (!raw || !raw.trim()) return;
+
+        const messageType = isCodeMode ? 'CODE' : 'TEXT';
+        const codeLanguage = isCodeMode ? (document.getElementById('code-lang-select')?.value || 'java') : null;
+        const sendBtn = document.getElementById('send-message-btn');
+        sendBtn.disabled = true;
+
+        try {
+          sendTypingEvent(false);
+          const res = await CodeSyncAPI.sendDirectMessage(activePeer.id, activePeer.username, raw.trim(), messageType, codeLanguage);
+          if (res && res.success && res.data) {
+            composer.value = '';
+            composer.style.height = 'auto';
+            if (!activeMessages.some(m => m.id === res.data.id)) {
+              activeMessages.push(res.data);
+              renderMessages(true);
+            }
+            refreshConversationsOnly();
+          }
+        } catch (err) {
+          console.error('Send direct message failed:', err);
+        } finally {
+          sendBtn.disabled = false;
+          composer.focus();
+        }
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSend();
+      });
+
+      composer.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend();
+        }
+      });
+
+      composer.addEventListener('input', () => {
+        composer.style.height = 'auto';
+        composer.style.height = Math.min(composer.scrollHeight, 140) + 'px';
+        sendTypingEvent(true);
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => sendTypingEvent(false), 1800);
+      });
+
+      // Username Search Input
+      const searchInput = document.getElementById('user-search-input');
+      const clearSearchBtn = document.getElementById('clear-user-search-btn');
+
+      searchInput.addEventListener('input', () => {
+        const val = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !val);
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(async () => {
+          try {
+            const res = await CodeSyncAPI.searchChatUsers(val);
+            if (res && res.success && Array.isArray(res.data)) {
+              searchResults = res.data;
+              renderSidebarList();
+            }
+          } catch (e) {}
+        }, 180);
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchInput.dispatchEvent(new Event('input'));
+      });
+
+      // Emoji + Code Snippet + Thread Filter + Drawer toggles
+      const emojiPopover = document.getElementById('emoji-popover');
+      document.getElementById('emoji-toggle-btn').addEventListener('click', () => {
+        emojiPopover.classList.toggle('hidden');
+      });
+
+      window.insertEmoji = function(emoji) {
+        const start = composer.selectionStart || composer.value.length;
+        const end = composer.selectionEnd || composer.value.length;
+        composer.value = composer.value.slice(0, start) + emoji + composer.value.slice(end);
+        composer.focus();
+        composer.selectionStart = composer.selectionEnd = start + emoji.length;
+        emojiPopover.classList.add('hidden');
+      };
+
+      window.toggleCodeSnippetMode = function(enable) {
+        isCodeMode = enable;
+        document.getElementById('code-mode-bar').classList.toggle('hidden', !isCodeMode);
+        document.getElementById('code-toggle-btn').classList.toggle('bg-primary-fixed', isCodeMode);
+        document.getElementById('code-toggle-btn').classList.toggle('text-primary', isCodeMode);
+        composer.placeholder = isCodeMode ? 'Paste or write code snippet (Shift+Enter for new line)...' : 'Write a message...';
+        composer.classList.toggle('font-code-terminal', isCodeMode);
+        composer.focus();
+      };
+      document.getElementById('code-toggle-btn').addEventListener('click', () => toggleCodeSnippetMode(!isCodeMode));
+
+      document.getElementById('toggle-thread-search-btn').addEventListener('click', () => {
+        const wrap = document.getElementById('thread-filter-wrap');
+        wrap.classList.toggle('hidden');
+        wrap.classList.toggle('flex');
+        if (!wrap.classList.contains('hidden')) {
+          document.getElementById('thread-search-input').focus();
+        } else {
+          threadFilterText = '';
+          document.getElementById('thread-search-input').value = '';
+          renderMessages(false);
+        }
+      });
+
+      document.getElementById('thread-filter-close').addEventListener('click', () => {
+        const wrap = document.getElementById('thread-filter-wrap');
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        threadFilterText = '';
+        document.getElementById('thread-search-input').value = '';
+        renderMessages(false);
+      });
+
+      document.getElementById('thread-search-input').addEventListener('input', (e) => {
+        threadFilterText = e.target.value;
+        renderMessages(false);
+      });
+
+      window.togglePeerInfoDrawer = function(open) {
+        const drawer = document.getElementById('peer-info-drawer');
+        if (!drawer) return;
+        const shouldShow = open !== undefined ? open : drawer.classList.contains('hidden');
+        drawer.classList.toggle('hidden', !shouldShow);
+        drawer.classList.toggle('flex', shouldShow);
+      };
+      document.getElementById('toggle-peer-info-btn').addEventListener('click', () => togglePeerInfoDrawer());
+
+      document.getElementById('mobile-back-btn').addEventListener('click', () => {
+        document.getElementById('chat-list-pane').classList.remove('hidden');
+        document.getElementById('chat-thread-pane').classList.add('hidden');
+        document.getElementById('chat-thread-pane').classList.remove('flex');
+      });
+
+      connectWebSocket();
+      loadInitialData();
+    })();
+  </script>
+</body>
+</html>

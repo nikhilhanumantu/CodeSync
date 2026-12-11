@@ -3,19 +3,21 @@ package com.codesync.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "file_versions")
+@Document(collection = "file_versions")
+@CompoundIndex(name = "file_version_idx", def = "{'file': 1, 'versionNumber': 1}", unique = true)
 public class FileVersion {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "file_id", nullable = false)
+    @DocumentReference
     @JsonIgnore
     private ProjectFile file;
 
@@ -24,27 +26,26 @@ public class FileVersion {
         return file != null ? file.getId() : null;
     }
 
-    @Column(name = "version_number", nullable = false)
+    @Field("version_number")
     private Integer versionNumber;
 
-    @Column(name = "commit_message", nullable = false, length = 255)
+    @Field("commit_message")
     private String commitMessage;
 
-    @Column(name = "content_snapshot", nullable = false, columnDefinition = "MEDIUMTEXT")
+    @Field("content_snapshot")
     private String contentSnapshot;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "author_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User author;
 
-    @Column(name = "lines_added")
+    @Field("lines_added")
     private Integer linesAdded = 0;
 
-    @Column(name = "lines_deleted")
+    @Field("lines_deleted")
     private Integer linesDeleted = 0;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public FileVersion() {}
@@ -57,11 +58,6 @@ public class FileVersion {
         this.author = author;
         this.linesAdded = linesAdded != null ? linesAdded : 0;
         this.linesDeleted = linesDeleted != null ? linesDeleted : 0;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

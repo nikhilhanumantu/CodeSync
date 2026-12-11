@@ -10,483 +10,247 @@
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <!-- Material Symbols -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-  <!-- Tailwind CSS CDN with plugins -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#F4F0FF',
-              100: '#EADEFE',
-              200: '#D5C0FD',
-              300: '#BA96FB',
-              400: '#9E6AF7',
-              500: '#8442F5',
-              600: '#7138F5',
-              700: '#5A26DC',
-              800: '#461EAD',
-              900: '#2A0D70'
-            },
-            canvasBg: '#F4F5FD',
-            borderSubtle: '#E9E7F3'
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['Fira Code', 'monospace']
-          },
-          boxShadow: {
-            'floating-card': '0 30px 60px -15px rgba(35, 15, 95, 0.22), 0 10px 25px -10px rgba(0, 0, 0, 0.08)',
-            '3d-btn': '0 8px 24px -4px rgba(113, 56, 245, 0.45), 0 4px 0 #461EAD',
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Custom 3D Rocket & Parallax Styles -->
-  <style data-purpose="custom-3d-styles">
-    /* 3D Perspective Scene Container */
-    .perspective-scene {
-      perspective: 1400px;
-      perspective-origin: center center;
-    }
-    .preserve-3d {
-      transform-style: preserve-3d;
-    }
-
-    /* 3D Smooth Tilt Transitions */
-    .tilt-card {
-      transform-style: preserve-3d;
-      transition: transform 0.12s cubic-bezier(0.2, 0, 0.38, 0.9), box-shadow 0.3s ease;
-      will-change: transform;
-    }
-
-    /* 3D Depth Layers */
-    .depth-10 { transform: translateZ(10px); }
-    .depth-20 { transform: translateZ(20px); }
-    .depth-30 { transform: translateZ(30px); }
-    .depth-45 { transform: translateZ(45px); }
-    .depth-60 { transform: translateZ(60px); }
-
-    /* 3D Interactive Extruded Button */
-    .btn-3d-action {
-      position: relative;
-      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 10px 25px -4px rgba(113, 56, 245, 0.45), 0 4px 0 #461EAD;
-      transform: translateY(0);
-    }
-    .btn-3d-action:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 28px -3px rgba(113, 56, 245, 0.55), 0 6px 0 #461EAD;
-    }
-    .btn-3d-action:active {
-      transform: translateY(3px);
-      box-shadow: 0 3px 10px -2px rgba(113, 56, 245, 0.4), 0 1px 0 #461EAD;
-    }
-
-    /* 3D Deep Space Illustration Backdrop */
-    .illustration-gradient {
-      background: radial-gradient(circle at 75% 20%, #9F5BFF 0%, #5E26E0 45%, #240C66 100%);
-    }
-
-    /* 3D Floating Rocket Animation */
-    @keyframes rocketHover3D {
-      0%, 100% {
-        transform: perspective(1000px) rotateX(12deg) rotateY(-14deg) rotateZ(-10deg) translateY(0px);
-      }
-      50% {
-        transform: perspective(1000px) rotateX(15deg) rotateY(-10deg) rotateZ(-7deg) translateY(-16px);
-      }
-    }
-    .animate-rocket-3d {
-      animation: rocketHover3D 5.5s ease-in-out infinite;
-    }
-
-    /* Thruster Flame Flicker */
-    @keyframes flameFlicker {
-      0%, 100% {
-        transform: scaleY(1) scaleX(1) rotate(12deg);
-        opacity: 0.95;
-      }
-      25% {
-        transform: scaleY(1.15) scaleX(0.92) rotate(13deg);
-        opacity: 1;
-      }
-      50% {
-        transform: scaleY(0.95) scaleX(1.05) rotate(11deg);
-        opacity: 0.9;
-      }
-      75% {
-        transform: scaleY(1.2) scaleX(0.96) rotate(14deg);
-        opacity: 1;
-      }
-    }
-    .animate-flame {
-      animation: flameFlicker 0.28s ease-in-out infinite;
-      transform-origin: top center;
-    }
-
-    /* Floating Satellite Code Badges */
-    @keyframes floatOrbitBadge1 {
-      0%, 100% { transform: translateZ(55px) translateY(0px) rotate(4deg); }
-      50% { transform: translateZ(75px) translateY(-10px) rotate(8deg); }
-    }
-    @keyframes floatOrbitBadge2 {
-      0%, 100% { transform: translateZ(45px) translateY(0px) rotate(-6deg); }
-      50% { transform: translateZ(65px) translateY(-12px) rotate(-2deg); }
-    }
-    @keyframes floatOrbitBadge3 {
-      0%, 100% { transform: translateZ(50px) translateY(0px) rotate(3deg); }
-      50% { transform: translateZ(70px) translateY(-8px) rotate(-3deg); }
-    }
-    .animate-orbit-badge-1 {
-      animation: floatOrbitBadge1 4.8s ease-in-out infinite;
-    }
-    .animate-orbit-badge-2 {
-      animation: floatOrbitBadge2 5.6s ease-in-out infinite;
-    }
-    .animate-orbit-badge-3 {
-      animation: floatOrbitBadge3 4.2s ease-in-out infinite;
-    }
-
-    /* Ember Sparks Floating Down */
-    @keyframes emberDrop {
-      0% {
-        transform: translateY(0) scale(1);
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(90px) translateX(15px) scale(0.2);
-        opacity: 0;
-      }
-    }
-    .ember-1 { animation: emberDrop 1.2s linear infinite; }
-    .ember-2 { animation: emberDrop 1.6s linear infinite 0.4s; }
-    .ember-3 { animation: emberDrop 1.4s linear infinite 0.8s; }
-
-    /* Glowing Nebula Clouds */
-    @keyframes nebulaPulse {
-      0%, 100% { opacity: 0.5; transform: scale(1); }
-      50% { opacity: 0.85; transform: scale(1.1); }
-    }
-    .animate-nebula {
-      animation: nebulaPulse 6s ease-in-out infinite;
-    }
-
-    /* Error Shake Animation */
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .animate-shake {
-      animation: shake 0.4s ease-in-out;
-    }
-
-    /* Specular Glare */
-    .glare-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      border-radius: inherit;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .floating-glass {
-      backdrop-filter: blur(12px);
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-    }
-  </style>
+  <!-- Precompiled Tailwind CSS (zero CDN console warnings) -->
+  <link rel="stylesheet" href="css/auth-tailwind.css"/>
+  <link rel="stylesheet" href="css/auth-experience.css"/>
 </head>
 
-<body class="bg-canvasBg text-slate-800 antialiased min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden selection:bg-brand-100 selection:text-brand-700">
+<body class="bg-[#070415] text-slate-800 antialiased min-h-screen flex items-center justify-center p-3 sm:p-6 lg:p-8 font-sans relative overflow-x-hidden selection:bg-brand-100 selection:text-brand-700">
 
-  <!-- Ambient 3D Backdrop Orbs -->
-  <div class="fixed top-12 left-12 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-nebula"></div>
-  <div class="fixed bottom-10 right-10 w-80 h-80 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-nebula" style="animation-delay: 3s;"></div>
+  <!-- Outer Ambient Cosmic Backdrop -->
+  <div class="fixed inset-0 pointer-events-none -z-10 cosmic-universe" aria-hidden="true"></div>
+  <div class="fixed top-12 left-12 w-96 h-96 bg-brand-600/20 rounded-full blur-3xl pointer-events-none -z-10 animate-aura-drift" aria-hidden="true"></div>
+  <div class="fixed bottom-10 right-10 w-80 h-80 bg-fuchsia-500/15 rounded-full blur-3xl pointer-events-none -z-10 animate-aura-drift" style="animation-delay: 2.8s;" aria-hidden="true"></div>
 
-  <!-- BEGIN: 3D Perspective Wrapper -->
-  <div class="perspective-scene w-full max-w-5xl">
+  <!-- BEGIN: Reusable Two-Column AuthenticationLayout -->
+  <div id="auth-page-shell" class="w-full max-w-6xl auth-shell-enter">
+    <main class="w-full rounded-3xl shadow-floating-card border border-purple-500/25 overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-md">
 
-    <!-- BEGIN: 3D Interactive Main Container -->
-    <main id="auth-3d-register-card" class="tilt-card preserve-3d w-full bg-white rounded-3xl shadow-floating-card border border-borderSubtle overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[700px] relative">
+      <!-- BEGIN: Left Column Animated Showcase (Appears above form on mobile) -->
+      <section id="register-mascot-showcase"
+               class="lg:col-span-7 cosmic-universe p-5 sm:p-8 lg:p-9 flex flex-col justify-between relative overflow-hidden text-white min-h-[360px] sm:min-h-[430px] lg:min-h-[700px]"
+               aria-label="CodeSync animated welcome showcase">
 
-      <!-- Interactive Glare Layer -->
-      <div id="card-glare" class="glare-overlay"></div>
+        <!-- AnimatedBackground & FloatingParticles Slots -->
+        <div data-auth-slot="background" class="absolute inset-0 pointer-events-none"></div>
+        <div data-auth-slot="particles" class="absolute inset-0 pointer-events-none"></div>
 
-      <!-- BEGIN: Left Column Registration (3D Form) -->
-      <div class="lg:col-span-6 xl:col-span-7 p-8 sm:p-12 flex flex-col justify-between preserve-3d" data-purpose="registration-form-panel">
-        <div class="preserve-3d depth-20">
-          
-          <!-- Logo Branding Header -->
-          <a href="landing.html" class="inline-flex items-center gap-2.5 mb-8 hover:opacity-90 transition-opacity cursor-pointer group">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-brand-500/30 group-hover:scale-105 group-hover:shadow-brand-500/50 transition-all duration-200">
-              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M9.4 16.6L4.8 12L9.4 7.4L8 6L2 12L8 18L9.4 16.6ZM14.6 16.6L19.2 12L14.6 7.4L16 6L22 12L16 18L14.6 16.6Z" fill="currentColor"></path>
-                <path d="M14.1 4L8.1 20H9.9L15.9 4H14.1Z" fill="currentColor"></path>
-              </svg>
-            </div>
-            <span class="text-xl font-bold tracking-tight text-slate-900 group-hover:text-brand-600 transition-colors">Code<span class="text-brand-600">Sync</span></span>
-            <span class="px-2 py-0.5 text-[10px] font-bold tracking-wider text-brand-600 bg-brand-50 border border-brand-200 rounded-full uppercase ml-1">PRO</span>
-          </a>
+        <!-- Top Status Bar -->
+        <div class="relative z-20 flex items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 backdrop-blur-md border border-white/15 text-purple-100 shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Java 21 LTS Cloud Ready</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-cyan-500/20 border border-cyan-400/40 text-cyan-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span data-auth-slot="state-badge">Syncy: Relaxed • Ready</span>
+          </div>
+        </div>
 
-          <!-- Section Title & Subtitle -->
-          <header class="mb-6">
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-              Create Your Account <span class="inline-block transform hover:rotate-12 transition-transform duration-300">🚀</span>
+        <!-- Center Stage: FloatingLanguageIcons + Circular Orbit + Relaxed Syncy with Waving Arm + AI Robot + Bubbles -->
+        <div class="relative z-10 my-auto py-3 sm:py-5 flex items-center justify-center">
+          <div data-auth-slot="lang-icons" class="absolute inset-0 pointer-events-none"></div>
+          <div data-auth-slot="mascot-stage" class="mascot-stage"></div>
+        </div>
+
+        <!-- Bottom Row: Branding Message + HolographicCodePanel -->
+        <div class="relative z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2 border-t border-white/10">
+          <div class="max-w-xs">
+            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
+              <span>Code Together. Build Smarter.</span>
+              <span class="text-brand-300">✦</span>
+            </h2>
+            <p class="text-xs text-indigo-200/85 mt-1 leading-relaxed">
+              Your collaborative development workspace, powered by AI.
+            </p>
+          </div>
+          <div data-auth-slot="holo-panel" class="shrink-0"></div>
+        </div>
+      </section>
+      <!-- END: Left Column Animated Showcase -->
+
+      <!-- BEGIN: Right Column Registration Form Card -->
+      <section class="lg:col-span-5 bg-white p-6 sm:p-9 lg:p-10 flex flex-col justify-between relative z-20" data-purpose="registration-form-panel">
+        <div>
+          <!-- Top Brand Header & Back Link -->
+          <div class="flex items-center justify-between mb-5">
+            <a href="landing.html" class="inline-flex items-center gap-2.5 group focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-lg">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-brand-500/30 group-hover:scale-105 transition-transform">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9.4 16.6L4.8 12L9.4 7.4L8 6L2 12L8 18L9.4 16.6ZM14.6 16.6L19.2 12L14.6 7.4L16 6L22 12L16 18L14.6 16.6Z"/>
+                  <path d="M14.1 4L8.1 20H9.9L15.9 4H14.1Z"/>
+                </svg>
+              </div>
+              <span class="text-xl font-bold tracking-tight text-slate-900">Code<span class="text-brand-600">Sync</span></span>
+              <span class="px-2 py-0.5 text-[10px] font-bold tracking-wider text-brand-600 bg-brand-50 border border-brand-200 rounded-full uppercase">PRO</span>
+            </a>
+
+            <a href="landing.html" class="text-xs font-medium text-slate-500 hover:text-brand-600 flex items-center gap-1 transition-colors">
+              <span>← Back</span>
+            </a>
+          </div>
+
+          <!-- Heading -->
+          <header class="mb-4">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Join the CodeSync Community! 🚀
             </h1>
-            <p class="text-sm sm:text-base text-slate-500 mt-1.5 font-normal">
-              Join CodeSync and start collaborating with developers in real time.
+            <p class="text-sm text-slate-500 mt-1">
+              Create your account and start collaborating with developers in real time.
             </p>
           </header>
 
-          <!-- Social Quick Signups -->
-          <div class="grid grid-cols-2 gap-3 mb-5 preserve-3d depth-10" data-purpose="social-signup">
-            <button onclick="quickFillGithub()" class="flex items-center justify-center gap-2.5 py-2.5 px-4 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-brand-50/50 hover:border-brand-200 border border-slate-200/80 rounded-xl transition duration-150 cursor-pointer shadow-xs active:scale-95" type="button">
-              <svg class="w-4 h-4 fill-current text-slate-900" viewBox="0 0 24 24">
-                <path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"></path>
+          <!-- Social Quick Fill Buttons -->
+          <div class="grid grid-cols-2 gap-3 mb-4" data-purpose="social-signup">
+            <button onclick="quickFillGithub()" class="flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-brand-50/60 hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500 border border-slate-200 rounded-xl transition cursor-pointer" type="button">
+              <svg class="w-4 h-4 fill-current text-slate-900" viewBox="0 0 24 24" aria-hidden="true">
+                <path clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill-rule="evenodd"/>
               </svg>
               <span>GitHub</span>
             </button>
-            <button onclick="quickFillGoogle()" class="flex items-center justify-center gap-2.5 py-2.5 px-4 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-brand-50/50 hover:border-brand-200 border border-slate-200/80 rounded-xl transition duration-150 cursor-pointer shadow-xs active:scale-95" type="button">
-              <svg class="w-4 h-4" viewBox="0 0 24 24">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+            <button onclick="quickFillGoogle()" class="flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-brand-50/60 hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500 border border-slate-200 rounded-xl transition cursor-pointer" type="button">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
               </svg>
               <span>Google</span>
             </button>
           </div>
 
-          <div class="relative flex items-center justify-center my-5">
+          <div class="relative flex items-center justify-center my-4">
             <div class="border-t border-slate-200 w-full"></div>
-            <span class="bg-white px-3 text-xs uppercase tracking-wider text-slate-400 font-semibold absolute">or register with email</span>
+            <span class="bg-white px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold absolute">or register with email</span>
           </div>
 
           <!-- Registration Error Alert -->
-          <div id="register-error-alert" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5 transition-all duration-300">
-            <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div id="register-error-alert" role="alert" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
             </svg>
             <span id="register-error-msg" class="font-medium">Validation error</span>
           </div>
 
-          <!-- Registration Form Inputs -->
-          <form id="register-form" class="space-y-3.5 preserve-3d" data-purpose="registration-form">
-            
-            <!-- Full Name -->
-            <div class="preserve-3d depth-10">
+          <!-- Registration Form -->
+          <form id="register-form" class="space-y-3" data-purpose="registration-form" novalidate>
+            <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1" for="fullName">Full Name</label>
-              <input class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition shadow-[inset_0_2px_4px_rgba(0,0,0,0.03)]" id="fullName" placeholder="e.g. Alex Johnson" required="" type="text"/>
+              <input class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"
+                     id="fullName" name="fullName" placeholder="e.g. Alex Johnson" required type="text" autocomplete="name"/>
             </div>
 
-            <!-- Email Address -->
-            <div class="preserve-3d depth-10">
+            <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1" for="email">Email Address</label>
-              <input class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition shadow-[inset_0_2px_4px_rgba(0,0,0,0.03)]" id="email" placeholder="alex@codesync.dev" required="" type="email"/>
+              <input class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"
+                     id="email" name="email" placeholder="alex@codesync.dev" required type="email" autocomplete="email"/>
             </div>
 
-            <!-- Password with Toggle -->
-            <div class="preserve-3d depth-10">
-              <div class="flex justify-between items-center mb-1">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700" for="password">Password</label>
-              </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1" for="password">Password</label>
               <div class="relative">
-                <input class="w-full px-4 py-2.5 pr-11 text-sm rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition shadow-[inset_0_2px_4px_rgba(0,0,0,0.03)]" id="password" placeholder="Create a strong password" required="" type="password"/>
-                <button id="toggle-reg-password" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer transition-colors" type="button">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <input class="w-full px-3.5 py-2.5 pr-11 text-sm rounded-xl border border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"
+                       id="password" name="password" placeholder="Create a strong password" required type="password" autocomplete="new-password"/>
+                <button id="toggle-reg-password" aria-label="Toggle password visibility" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-brand-600 p-1 cursor-pointer transition-colors" type="button">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
                   </svg>
                 </button>
               </div>
 
-              <!-- 3D Password Strength Bar -->
+              <!-- Live Password Strength Bar -->
               <div class="mt-2" data-purpose="password-strength-indicator">
                 <div class="flex items-center justify-between text-[11px] mb-1">
                   <span class="text-slate-500 font-medium">Password strength</span>
-                  <span id="strength-label" class="text-emerald-600 font-bold">Strong</span>
+                  <span id="strength-label" class="text-slate-400 font-bold">Enter 6+ chars</span>
                 </div>
-                <div class="grid grid-cols-4 gap-1.5 h-1.5 w-full">
-                  <div class="bg-emerald-500 rounded-full h-full shadow-xs"></div>
-                  <div class="bg-emerald-500 rounded-full h-full shadow-xs"></div>
-                  <div class="bg-emerald-500 rounded-full h-full shadow-xs"></div>
-                  <div class="bg-emerald-500 rounded-full h-full shadow-xs"></div>
+                <div id="strength-bars" class="grid grid-cols-4 gap-1.5 h-1.5 w-full">
+                  <div class="bg-slate-200 rounded-full h-full transition-colors"></div>
+                  <div class="bg-slate-200 rounded-full h-full transition-colors"></div>
+                  <div class="bg-slate-200 rounded-full h-full transition-colors"></div>
+                  <div class="bg-slate-200 rounded-full h-full transition-colors"></div>
                 </div>
               </div>
             </div>
 
-            <!-- Confirm Password -->
-            <div class="preserve-3d depth-10">
+            <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1" for="confirmPassword">Confirm Password</label>
-              <input class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition shadow-[inset_0_2px_4px_rgba(0,0,0,0.03)]" id="confirmPassword" placeholder="Repeat your password" required="" type="password"/>
+              <input class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"
+                     id="confirmPassword" name="confirmPassword" placeholder="Repeat your password" required type="password" autocomplete="new-password"/>
             </div>
 
-            <!-- Terms of Service Checkbox -->
-            <div class="flex items-start pt-1 preserve-3d depth-10">
+            <div class="flex items-start pt-1">
               <div class="flex items-center h-5">
-                <input checked="" class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer" id="terms" required="" type="checkbox"/>
+                <input checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer" id="terms" required type="checkbox"/>
               </div>
               <label class="ml-2.5 text-xs text-slate-600 leading-tight select-none cursor-pointer" for="terms">
                 I agree to the <a class="text-brand-600 font-semibold hover:underline" href="#">Terms of Service</a> and <a class="text-brand-600 font-semibold hover:underline" href="#">Privacy Policy</a>
               </label>
             </div>
 
-            <!-- 3D Primary Submit Button -->
-            <div class="pt-2 preserve-3d depth-30">
-              <button id="register-submit-btn" class="btn-3d-action w-full py-3.5 px-4 bg-gradient-to-r from-brand-600 via-brand-700 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm tracking-wide rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer" type="submit">
+            <div class="pt-1">
+              <button id="register-submit-btn"
+                      class="btn-auth-glow w-full py-3.5 px-4 bg-gradient-to-r from-brand-600 via-brand-700 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 text-white font-bold text-sm tracking-wide rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                      type="submit">
                 <span id="register-btn-text">Create Account</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
                 </svg>
               </button>
             </div>
           </form>
         </div>
 
-        <!-- Footer: Login Switcher -->
-        <footer class="mt-8 text-center text-xs text-slate-500 pt-4 border-t border-slate-100 preserve-3d depth-10">
-          Already have an account? 
-          <a class="text-brand-600 font-bold hover:underline ml-1" href="login.html">Sign In</a>
+        <!-- Bottom Navigation to Login -->
+        <footer class="mt-6 text-center text-xs text-slate-500 pt-4 border-t border-slate-100">
+          Already have an account?
+          <a id="nav-to-login" class="text-brand-600 font-bold hover:underline ml-1" href="login.html">Sign In</a>
         </footer>
-      </div>
-      <!-- END: LeftColumnRegistration -->
-
-      <!-- BEGIN: RightColumnVisual (3D Rocket Launchpad Studio) -->
-      <div id="visual-3d-register-panel" class="hidden lg:flex lg:col-span-6 xl:col-span-5 illustration-gradient relative flex-col justify-between p-10 overflow-hidden text-white preserve-3d" data-purpose="visual-banner">
-        
-        <!-- Glow & Ambient background circles -->
-        <div class="absolute -top-16 -right-16 w-80 h-80 bg-fuchsia-500/25 rounded-full blur-3xl pointer-events-none animate-nebula"></div>
-        <div class="absolute bottom-10 left-10 w-72 h-72 bg-blue-500/25 rounded-full blur-2xl pointer-events-none animate-nebula" style="animation-delay: 2.5s;"></div>
-
-        <!-- Top Mini Badges / Real-Time Java Indicators -->
-        <div class="flex items-center justify-between z-20 preserve-3d depth-30">
-          <div class="floating-glass px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-purple-100 shadow-md">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Java 21 LTS Cloud Ready
-          </div>
-          <div class="floating-glass w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold">
-            &lt;/&gt;
-          </div>
-        </div>
-
-        <!-- Central Visual: Stylized 3D Rocket & Orbiting Elements -->
-        <div class="relative my-auto flex items-center justify-center min-h-[360px] preserve-3d" data-purpose="rocket-illustration-area">
-          
-          <!-- Nebula Ambient Base -->
-          <div class="absolute w-64 h-40 bg-indigo-400/25 rounded-full blur-2xl -bottom-4 pointer-events-none"></div>
-          <div class="absolute w-48 h-28 bg-pink-500/20 rounded-full blur-2xl bottom-4 right-8 pointer-events-none"></div>
-
-          <!-- Rocket Plume Flame Effects (Thruster) -->
-          <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
-            <!-- Thruster Flame -->
-            <div class="w-10 h-28 bg-gradient-to-t from-transparent via-amber-400 to-rose-500 rounded-full blur-[2px] opacity-95 animate-flame drop-shadow-[0_0_25px_rgba(255,160,50,0.8)]"></div>
-            <!-- Falling Embers -->
-            <div class="w-1.5 h-1.5 rounded-full bg-amber-300 absolute bottom-2 left-3 ember-1"></div>
-            <div class="w-2 h-2 rounded-full bg-rose-400 absolute bottom-4 right-2 ember-2"></div>
-            <div class="w-1 h-1 rounded-full bg-yellow-200 absolute bottom-1 left-6 ember-3"></div>
-          </div>
-
-          <!-- Vector Stylized 3D Rocket Body with 3D Float Animation -->
-          <div id="rocket-3d-model" class="animate-rocket-3d relative z-20 filter drop-shadow-[0_25px_35px_rgba(20,5,55,0.6)] preserve-3d">
-            <svg class="w-52 h-52 drop-shadow-2xl" fill="none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-              <!-- Left Fin with Extruded Bevel -->
-              <path d="M68 128C56 142 46 166 44 176C55 174 80 162 90 148L68 128Z" fill="#581C87"></path>
-              <path d="M68 128C56 142 46 166 44 176C55 174 80 162 90 148L68 128Z" fill="url(#finLeftGrad)"></path>
-              <!-- Right Fin with Extruded Bevel -->
-              <path d="M132 128C144 142 154 166 156 176C145 174 120 162 110 148L132 128Z" fill="#581C87"></path>
-              <path d="M132 128C144 142 154 166 156 176C145 174 120 162 110 148L132 128Z" fill="url(#finRightGrad)"></path>
-              <!-- Main Rocket Hull -->
-              <path d="M100 22C100 22 136 60 136 122C136 148 120 156 100 156C80 156 64 148 64 122C64 60 100 22 100 22Z" fill="url(#hullGradient)"></path>
-              <!-- Hull Shading Overlay with 3D Specular Highlight -->
-              <path d="M100 22C100 22 136 60 136 122C136 148 120 156 100 156V22Z" fill="#000000" fill-opacity="0.12"></path>
-              <!-- Specular Sheen Stripe -->
-              <path d="M100 22C102 35 106 65 106 122C106 142 103 150 100 156C97 150 94 142 94 122C94 65 98 35 100 22Z" fill="#FFFFFF" fill-opacity="0.25"></path>
-              <!-- Nose Cone Accent -->
-              <path d="M100 22C108 34 116 52 118 64H82C84 52 92 34 100 22Z" fill="url(#noseConeGrad)"></path>
-              <!-- Rocket Viewport Window Glass -->
-              <circle cx="100" cy="88" fill="#1E1B4B" r="17" stroke="#CBD5E1" stroke-width="3.5"></circle>
-              <circle cx="100" cy="88" fill="url(#windowGradient)" r="12"></circle>
-              <circle cx="97" cy="85" fill="#FFFFFF" fill-opacity="0.9" r="3.5"></circle>
-              <!-- Exhaust Nozzle -->
-              <path d="M86 154H114L118 166H82L86 154Z" fill="#334155"></path>
-              <path d="M88 155H112L115 164H85L88 155Z" fill="#1E293B"></path>
-              <!-- Gradients Definitions -->
-              <defs>
-                <linearGradient gradientUnits="userSpaceOnUse" id="hullGradient" x1="64" x2="136" y1="22" y2="156">
-                  <stop stop-color="#FFFFFF"></stop>
-                  <stop offset="0.65" stop-color="#E2E8F0"></stop>
-                  <stop offset="1" stop-color="#94A3B8"></stop>
-                </linearGradient>
-                <linearGradient gradientUnits="userSpaceOnUse" id="noseConeGrad" x1="82" x2="118" y1="22" y2="64">
-                  <stop stop-color="#F43F5E"></stop>
-                  <stop offset="1" stop-color="#BE185D"></stop>
-                </linearGradient>
-                <linearGradient gradientUnits="userSpaceOnUse" id="finLeftGrad" x1="44" x2="90" y1="128" y2="176">
-                  <stop stop-color="#C084FC"></stop>
-                  <stop offset="1" stop-color="#7E22CE"></stop>
-                </linearGradient>
-                <linearGradient gradientUnits="userSpaceOnUse" id="finRightGrad" x1="156" x2="110" y1="128" y2="176">
-                  <stop stop-color="#C084FC"></stop>
-                  <stop offset="1" stop-color="#7E22CE"></stop>
-                </linearGradient>
-                <linearGradient gradientUnits="userSpaceOnUse" id="windowGradient" x1="88" x2="112" y1="76" y2="100">
-                  <stop stop-color="#38BDF8"></stop>
-                  <stop offset="1" stop-color="#0369A1"></stop>
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          <!-- 3D Orbiting Satellite Code Badges (Floating Depth: translateZ) -->
-          <div class="absolute -top-4 left-2 animate-orbit-badge-1 floating-glass px-3.5 py-1.5 rounded-xl text-xs font-mono text-cyan-200 border border-cyan-400/40 shadow-xl shadow-cyan-500/20 cursor-default">
-            System.out.println();
-          </div>
-          <div class="absolute bottom-12 right-0 animate-orbit-badge-2 floating-glass px-3.5 py-1.5 rounded-xl text-xs font-mono text-purple-200 border border-purple-400/40 shadow-xl shadow-purple-500/20 cursor-default">
-            @SpringBootApplication
-          </div>
-          <div class="absolute top-24 -right-4 animate-orbit-badge-3 floating-glass px-3 py-1 rounded-xl text-[11px] font-mono text-emerald-200 border border-emerald-400/40 shadow-lg cursor-default">
-            mvn clean package
-          </div>
-
-          <!-- Pulsing Star Orbit Particles -->
-          <div class="absolute top-16 right-10 w-3 h-3 rounded-full bg-amber-400 blur-[1px] animate-ping"></div>
-          <div class="absolute bottom-24 left-10 w-2.5 h-2.5 rounded-full bg-purple-300 animate-pulse"></div>
-          <div class="absolute top-36 left-4 w-1.5 h-1.5 rounded-full bg-white animate-pulse" style="animation-delay: 1.2s;"></div>
-        </div>
-
-        <!-- Cloud Wave Base & Tagline -->
-        <div class="relative z-20 pt-4 text-center preserve-3d depth-20">
-          <p class="text-sm font-semibold text-purple-100 max-w-xs mx-auto leading-relaxed">
-            Launch your Java projects with zero local environment setup.
-          </p>
-          <div class="flex items-center justify-center gap-1.5 mt-2 text-[11px] text-purple-300 font-mono">
-            <span>Containerized JVM Sandboxes</span>
-            <span>•</span>
-            <span>WebSocket Sync</span>
-          </div>
-        </div>
-      </div>
-      <!-- END: RightColumnVisual -->
+      </section>
+      <!-- END: Right Column Registration Form Card -->
 
     </main>
-    <!-- END: MainContainer -->
   </div>
-  <!-- END: 3D Perspective Wrapper -->
+  <!-- END: Reusable Two-Column AuthenticationLayout -->
 
-  <!-- BEGIN: InteractiveScripts -->
   <script src="js/api.js"></script>
+  <script src="js/auth-mascot.js"></script>
   <script>
-    // 1. Password Visibility Toggle
-    const toggleRegPasswordBtn = document.getElementById('toggle-reg-password');
+    const fullNameInput = document.getElementById('fullName');
+    const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
+    const confirmPasswordInput = document.getElementById('confirmPassword');
+    const toggleRegPasswordBtn = document.getElementById('toggle-reg-password');
 
+    // Mount RegisterMascot interactive animation experience
+    const registerMascot = window.CodeSyncAuthMascot
+      ? window.CodeSyncAuthMascot.mount({
+          mode: 'register',
+          root: document.getElementById('register-mascot-showcase'),
+          formBindings: {
+            fullName: fullNameInput,
+            email: emailInput,
+            password: passwordInput,
+            confirmPassword: confirmPasswordInput
+          }
+        })
+      : null;
+
+    // Smooth page transition when navigating to Login
+    const navLogin = document.getElementById('nav-to-login');
+    if (navLogin) {
+      navLogin.addEventListener('click', (e) => {
+        e.preventDefault();
+        const shell = document.getElementById('auth-page-shell');
+        if (shell) shell.classList.add('auth-page-leaving');
+        setTimeout(() => {
+          window.location.href = navLogin.href;
+        }, 200);
+      });
+    }
+
+    // Password Visibility Toggle
     if (toggleRegPasswordBtn && passwordInput) {
       toggleRegPasswordBtn.addEventListener('click', () => {
         const isPassword = passwordInput.getAttribute('type') === 'password';
@@ -495,76 +259,57 @@
       });
     }
 
-    // 2. Interactive 3D Card Parallax Tilt on Mouse Move
-    (function init3DCardParallax() {
-      const card = document.getElementById('auth-3d-register-card');
-      const glare = document.getElementById('card-glare');
-      if (!card) return;
+    // Live Password Strength Indicator
+    function updateStrengthMeter(val) {
+      const label = document.getElementById('strength-label');
+      const bars = document.querySelectorAll('#strength-bars > div');
+      if (!label || !bars.length) return;
 
-      let bounds;
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+      if (/[0-9]/.test(val) || /[^A-Za-z0-9]/.test(val)) score++;
 
-      function updateBounds() {
-        bounds = card.getBoundingClientRect();
-      }
-
-      window.addEventListener('resize', updateBounds);
-      updateBounds();
-
-      document.addEventListener('mousemove', (e) => {
-        if (!bounds) updateBounds();
-
-        const cardCenterX = bounds.left + bounds.width / 2;
-        const cardCenterY = bounds.top + bounds.height / 2;
-
-        const deltaX = (e.clientX - cardCenterX) / (window.innerWidth / 2);
-        const deltaY = (e.clientY - cardCenterY) / (window.innerHeight / 2);
-
-        // Subtle 7 degree tilt
-        const tiltX = deltaY * -7;
-        const tiltY = deltaX * 7;
-
-        card.style.transform = `perspective(1400px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateZ(10px)`;
-
-        // Specular glare position
-        if (glare) {
-          const glareX = ((e.clientX - bounds.left) / bounds.width) * 100;
-          const glareY = ((e.clientY - bounds.top) / bounds.height) * 100;
-          if (glareX >= 0 && glareX <= 100 && glareY >= 0 && glareY <= 100) {
-            glare.style.opacity = '0.35';
-            glare.style.background = `radial-gradient(circle 380px at ${glareX}% ${glareY}%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 80%)`;
-          } else {
-            glare.style.opacity = '0';
-          }
-        }
+      const states = [
+        { text: 'Enter 6+ chars', color: 'text-slate-400', bar: 'bg-slate-200' },
+        { text: 'Weak', color: 'text-rose-500', bar: 'bg-rose-500' },
+        { text: 'Fair', color: 'text-amber-500', bar: 'bg-amber-400' },
+        { text: 'Good', color: 'text-indigo-600', bar: 'bg-indigo-500' },
+        { text: 'Strong', color: 'text-emerald-600', bar: 'bg-emerald-500' }
+      ];
+      const st = states[val.length === 0 ? 0 : Math.max(1, score)];
+      label.textContent = st.text;
+      label.className = `${st.color} font-bold`;
+      bars.forEach((b, idx) => {
+        b.className = `rounded-full h-full transition-colors ${idx < score ? st.bar : 'bg-slate-200'}`;
       });
+    }
 
-      document.addEventListener('mouseleave', () => {
-        card.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
-        card.style.transform = 'perspective(1400px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
-        if (glare) glare.style.opacity = '0';
-      });
+    if (passwordInput) {
+      passwordInput.addEventListener('input', (e) => updateStrengthMeter(e.target.value));
+    }
 
-      card.addEventListener('mouseenter', () => {
-        card.style.transition = 'transform 0.12s cubic-bezier(0.2, 0, 0.38, 0.9)';
-      });
-    })();
-
-    // 3. Quick Social Pre-fills
+    // Quick Social Pre-fills
     function quickFillGithub() {
-      document.getElementById('fullName').value = 'Rahul Sharma';
-      document.getElementById('email').value = 'rahul@codesync.dev';
-      document.getElementById('password').value = 'password123';
-      document.getElementById('confirmPassword').value = 'password123';
+      fullNameInput.value = 'Rahul Sharma';
+      emailInput.value = 'rahul@codesync.dev';
+      passwordInput.value = 'password123';
+      confirmPasswordInput.value = 'password123';
+      updateStrengthMeter(passwordInput.value);
+      if (registerMascot) registerMascot.triggerWave();
     }
 
     function quickFillGoogle() {
-      document.getElementById('fullName').value = 'Kiran Patel';
-      document.getElementById('email').value = 'kiran@codesync.dev';
-      document.getElementById('password').value = 'password123';
-      document.getElementById('confirmPassword').value = 'password123';
+      fullNameInput.value = 'Kiran Patel';
+      emailInput.value = 'kiran@codesync.dev';
+      passwordInput.value = 'password123';
+      confirmPasswordInput.value = 'password123';
+      updateStrengthMeter(passwordInput.value);
+      if (registerMascot) registerMascot.triggerWave();
     }
 
-    // 4. Registration Submission
+    // Registration Submission (preserves existing API validation & auto-login flow)
     const regForm = document.getElementById('register-form');
     const errAlert = document.getElementById('register-error-alert');
     const errMsg = document.getElementById('register-error-msg');
@@ -577,16 +322,17 @@
         errAlert.classList.add('hidden');
         errAlert.classList.remove('animate-shake');
 
-        const fullName = document.getElementById('fullName').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        const confirmPassword = document.getElementById('confirmPassword').value;
+        const fullName = fullNameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
         const terms = document.getElementById('terms').checked;
 
         if (!fullName || !email || !password || !confirmPassword) {
           errMsg.textContent = 'Please fill in all required fields.';
           errAlert.classList.remove('hidden');
           errAlert.classList.add('animate-shake');
+          if (registerMascot) registerMascot.onError('Please fill in all fields!');
           return;
         }
 
@@ -594,6 +340,7 @@
           errMsg.textContent = 'Passwords do not match.';
           errAlert.classList.remove('hidden');
           errAlert.classList.add('animate-shake');
+          if (registerMascot) registerMascot.onError('Oops — passwords must match!');
           return;
         }
 
@@ -601,6 +348,7 @@
           errMsg.textContent = 'Password must be at least 6 characters.';
           errAlert.classList.remove('hidden');
           errAlert.classList.add('animate-shake');
+          if (registerMascot) registerMascot.onError('Use at least 6 characters!');
           return;
         }
 
@@ -608,11 +356,13 @@
           errMsg.textContent = 'Please agree to the Terms of Service and Privacy Policy.';
           errAlert.classList.remove('hidden');
           errAlert.classList.add('animate-shake');
+          if (registerMascot) registerMascot.onError('Please accept the Terms first!');
           return;
         }
 
-        // Show spinner
         submitBtn.disabled = true;
+        if (registerMascot) registerMascot.onSubmitting();
+
         btnText.innerHTML = `
           <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -621,18 +371,21 @@
           Launching Workspace...
         `;
 
-        // Derive username from email
         const baseUsername = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || 'dev';
         const username = baseUsername + (Math.floor(Math.random() * 899) + 100);
 
         try {
           const res = await CodeSyncAPI.register(username, email, password, fullName, 'EDITOR');
           if (res && res.success) {
-            btnText.textContent = 'Success! Redirecting...';
-            submitBtn.classList.remove('from-brand-600', 'to-indigo-600');
+            btnText.textContent = 'Success! Welcome to CodeSync!';
+            submitBtn.classList.remove('from-brand-600', 'via-brand-700', 'to-indigo-600');
             submitBtn.classList.add('from-emerald-600', 'to-teal-600');
 
-            // Auto-login
+            // Celebration only fires AFTER registration API succeeds
+            if (registerMascot) {
+              registerMascot.onSuccess(`Welcome aboard, ${fullName.split(' ')[0]}! 🎉`);
+            }
+
             const loginRes = await CodeSyncAPI.login(email, password);
             if (loginRes && loginRes.success && loginRes.data) {
               AuthManager.setToken(loginRes.data.token);
@@ -642,9 +395,11 @@
               AuthManager.setUser(loginRes.data.user);
               setTimeout(() => {
                 window.location.href = 'dashboard.html';
-              }, 400);
+              }, 1150);
             } else {
-              window.location.href = 'login.html';
+              setTimeout(() => {
+                window.location.href = 'login.html';
+              }, 1150);
             }
           } else {
             submitBtn.disabled = false;
@@ -652,6 +407,7 @@
             errMsg.textContent = (res && res.message) ? res.message : 'Registration failed. Email might already exist.';
             errAlert.classList.remove('hidden');
             errAlert.classList.add('animate-shake');
+            if (registerMascot) registerMascot.onError('Check email or account details!');
           }
         } catch (err) {
           submitBtn.disabled = false;
@@ -659,10 +415,10 @@
           errMsg.textContent = 'Network or server error during registration.';
           errAlert.classList.remove('hidden');
           errAlert.classList.add('animate-shake');
+          if (registerMascot) registerMascot.onError('Network hiccup — try again!');
         }
       });
     }
   </script>
-  <!-- END: InteractiveScripts -->
 </body>
 </html>

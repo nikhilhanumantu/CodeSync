@@ -5,7 +5,6 @@ import com.codesync.model.Project;
 import com.codesync.model.User;
 import com.codesync.repository.ActivityLogRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ public class ActivityLogService {
         this.activityLogRepository = activityLogRepository;
     }
 
-    @Transactional
     public void logActivity(Project project, User user, String action, String details) {
         try {
             ActivityLog log = new ActivityLog(project, user, action, details);
@@ -28,7 +26,6 @@ public class ActivityLogService {
         }
     }
 
-    @Transactional(readOnly = true)
     public List<ActivityLog> getRecentActivities(int limit) {
         return activityLogRepository.findTop20ByOrderByCreatedAtDesc();
     }

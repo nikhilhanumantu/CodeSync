@@ -28,6 +28,8 @@ class CodeSyncCollaboration {
         this.yDocs = new Map(); // filePath -> Y.Doc
         this.yTexts = new Map(); // filePath -> Y.Text
         this.isApplyingRemote = false;
+        this._remoteApplyDepth = 0;
+        this._editorDisposables = [];
 
         // Message throttling to prevent UI freezes & echo loops
         this.lastCursorSend = 0;
@@ -92,8 +94,12 @@ class CodeSyncCollaboration {
                 }
             };
 
-            this.socket.onclose = () => {
+            this.socket.onclose = (event) => {
                 this.updateConnectionStatus(false);
+                if (event && (event.code === 1008 || event.code === 1003)) {
+                    console.warn('[CodeSync Collab] WebSocket rejected (code ' + event.code + '); not reconnecting.');
+                    return;
+                }
                 this.scheduleReconnect();
             };
 
@@ -152,6 +158,9 @@ class CodeSyncCollaboration {
     }
 
     sendActiveFile(filePath) {
+        if (this.activeFilePath !== filePath) {
+            this.clearRemoteCursors();
+        }
         this.activeFilePath = filePath;
         this.send({
             type: 'ACTIVE_FILE_CHANGE',
@@ -161,43 +170,231 @@ class CodeSyncCollaboration {
         });
     }
 
-    sendCodeUpdate(filePath, content) {
-        if (this.isApplyingRemote) {
-            return;
+    setActiveFile(filePath, initialContent = '') {
+        if (this.activeFilePath !== filePath) {
+            this.clearRemoteCursors();
+            this.sendActiveFile(filePath);
         }
-        clearTimeout(this.codeThrottleTimer);
-        this.codeThrottleTimer = setTimeout(() => {
-            this._executeSendCodeUpdate(filePath, content);
-        }, 60);
+        this.initFileDoc(filePath, initialContent);
     }
 
-    _executeSendCodeUpdate(filePath, content) {
+    renameFileDoc(oldPath, newPath, currentContent = '') {
+        if (!oldPath || !newPath || oldPath === newPath) return;
+        if (this.yDocs.has(oldPath)) {
+            this.yDocs.set(newPath, this.yDocs.get(oldPath));
+            this.yDocs.delete(oldPath);
+        } else if (typeof currentContent === 'string') {
+            this.initFileDoc(newPath, currentContent);
+        }
+        if (this._pendingYjsDeltas && this._pendingYjsDeltas.has(oldPath)) {
+            this._pendingYjsDeltas.set(newPath, this._pendingYjsDeltas.get(oldPath));
+            this._pendingYjsDeltas.delete(oldPath);
+        }
+        if (this._latestPendingContent && this._latestPendingContent.has(oldPath)) {
+            this._latestPendingContent.set(newPath, this._latestPendingContent.get(oldPath));
+            this._latestPendingContent.delete(oldPath);
+        }
+        if (this.activeFilePath === oldPath) {
+            this.clearRemoteCursors();
+            this.activeFilePath = newPath;
+        }
+    }
+
+    attachEditor(editor, handlers = {}) {
+        if (this._editorDisposables && this._editorDisposables.length > 0) {
+            this._editorDisposables.forEach(d => { try { d.dispose(); } catch (e) {} });
+            this._editorDisposables = [];
+        }
+        this.editor = editor;
+        if (!editor) return;
+
+        if (typeof editor.onDidChangeCursorPosition === 'function') {
+            this._editorDisposables.push(editor.onDidChangeCursorPosition((e) => {
+                if (typeof handlers.onCursorChange === 'function') {
+                    handlers.onCursorChange(e);
+                }
+                if (!this.isApplyingRemote && e && e.position) {
+                    const sel = editor.getSelection ? editor.getSelection() : null;
+                    const selObj = sel && !sel.isEmpty() ? {
+                        startLine: sel.startLineNumber,
+                        startCol: sel.startColumn,
+                        endLine: sel.endLineNumber,
+                        endCol: sel.endColumn
+                    } : null;
+                    this.sendCursor(e.position.lineNumber, e.position.column, selObj);
+                }
+            }));
+        }
+
+        if (typeof editor.onDidChangeModelContent === 'function') {
+            this._editorDisposables.push(editor.onDidChangeModelContent((e) => {
+                if (this.isApplyingRemote) {
+                    return;
+                }
+                const currentCode = editor.getValue();
+                if (typeof handlers.onContentChange === 'function') {
+                    handlers.onContentChange(currentCode, e);
+                }
+                this.sendCodeUpdate(this.activeFilePath, currentCode, e ? e.changes : null);
+            }));
+        }
+
+        if (typeof editor.onDidChangeModel === 'function') {
+            this._editorDisposables.push(editor.onDidChangeModel(() => {
+                this.remoteCursors.clear();
+                this.remoteSelections.clear();
+            }));
+        }
+    }
+
+    clearRemoteCursors() {
+        if (this.editor && window.monaco) {
+            for (const decos of this.remoteCursors.values()) {
+                try { this.editor.deltaDecorations(decos, []); } catch (e) {}
+            }
+            for (const decos of this.remoteSelections.values()) {
+                try { this.editor.deltaDecorations(decos, []); } catch (e) {}
+            }
+        }
+        this.remoteCursors.clear();
+        this.remoteSelections.clear();
+    }
+
+    sendCodeUpdate(filePath, content, changes = null) {
         if (this.isApplyingRemote) {
             return;
         }
-        let yjsPayload = null;
-        let isYjs = false;
 
         if (this.yjsLoaded && window.Y) {
             try {
-                let doc = this.yDocs.get(filePath);
-                if (!doc) {
-                    doc = new window.Y.Doc();
-                    this.yDocs.set(filePath, doc);
-                }
+                const doc = this._getOrCreateYDoc(filePath, content);
                 const yText = doc.getText('monaco');
-                if (yText.toString() !== content) {
-                    doc.transact(() => {
-                        yText.delete(0, yText.length);
-                        yText.insert(0, content);
-                    }, 'local');
-                    const update = window.Y.encodeStateAsUpdate(doc);
-                    yjsPayload = this.uint8ToBase64(update);
-                    isYjs = true;
-                }
+                doc.transact(() => {
+                    if (Array.isArray(changes) && changes.length > 0 && typeof yText.toString === 'function') {
+                        // Apply Monaco's incremental deltas in order
+                        let appliedAll = true;
+                        for (const change of changes) {
+                            const start = change.rangeOffset;
+                            const delLen = change.rangeLength || 0;
+                            if (start < 0 || start + delLen > yText.length) {
+                                appliedAll = false;
+                                break;
+                            }
+                            if (delLen > 0) {
+                                yText.delete(start, delLen);
+                            }
+                            if (change.text) {
+                                yText.insert(start, change.text);
+                            }
+                        }
+                        if (!appliedAll || yText.toString() !== content) {
+                            this._applyMinimalDiffToYText(yText, content);
+                        }
+                    } else if (yText.toString() !== content) {
+                        this._applyMinimalDiffToYText(yText, content);
+                    }
+                }, 'local');
             } catch (e) {
-                console.warn('[CodeSync Collab] Yjs update encoding error:', e);
+                console.warn('[CodeSync Collab] Yjs incremental encoding error:', e);
             }
+        }
+
+        this._latestPendingContent = this._latestPendingContent || new Map();
+        this._latestPendingContent.set(filePath, content);
+
+        clearTimeout(this.codeThrottleTimer);
+        this.codeThrottleTimer = setTimeout(() => {
+            this._flushCodeUpdate(filePath);
+        }, 60);
+    }
+
+    initFileDoc(filePath, initialContent = '') {
+        if (!filePath || !this.yjsLoaded || !window.Y) return;
+        if (!this.yDocs.has(filePath)) {
+            this._getOrCreateYDoc(filePath, initialContent);
+        }
+    }
+
+    _getOrCreateYDoc(filePath, seedContent = null) {
+        let doc = this.yDocs.get(filePath);
+        if (!doc) {
+            doc = new window.Y.Doc();
+            this._pendingYjsDeltas = this._pendingYjsDeltas || new Map();
+            this._pendingYjsDeltas.set(filePath, []);
+
+            // Deterministic initial seed across peers using shared clientID=1
+            if (typeof seedContent === 'string' && seedContent.length > 0) {
+                const initDoc = new window.Y.Doc();
+                initDoc.clientID = 1;
+                initDoc.getText('monaco').insert(0, seedContent);
+                window.Y.applyUpdate(doc, window.Y.encodeStateAsUpdate(initDoc), 'init');
+            }
+
+            doc.on('update', (update, origin) => {
+                if (origin === 'local') {
+                    const queue = this._pendingYjsDeltas.get(filePath) || [];
+                    queue.push(update);
+                    this._pendingYjsDeltas.set(filePath, queue);
+                }
+            });
+
+            this.yDocs.set(filePath, doc);
+        }
+        return doc;
+    }
+
+    _applyMinimalDiffToYText(yText, targetText) {
+        const currentText = yText.toString();
+        if (currentText === targetText) return;
+
+        let prefix = 0;
+        const minLen = Math.min(currentText.length, targetText.length);
+        while (prefix < minLen && currentText.charCodeAt(prefix) === targetText.charCodeAt(prefix)) {
+            prefix++;
+        }
+
+        let oldSuffix = currentText.length;
+        let newSuffix = targetText.length;
+        while (oldSuffix > prefix && newSuffix > prefix &&
+               currentText.charCodeAt(oldSuffix - 1) === targetText.charCodeAt(newSuffix - 1)) {
+            oldSuffix--;
+            newSuffix--;
+        }
+
+        const deleteLen = oldSuffix - prefix;
+        if (deleteLen > 0) {
+            yText.delete(prefix, deleteLen);
+        }
+        const insertText = targetText.slice(prefix, newSuffix);
+        if (insertText.length > 0) {
+            yText.insert(prefix, insertText);
+        }
+    }
+
+    _flushCodeUpdate(filePath) {
+        if (this.isApplyingRemote) {
+            return;
+        }
+        const content = this._latestPendingContent ? this._latestPendingContent.get(filePath) : null;
+        let yjsPayload = null;
+        let isYjs = false;
+
+        if (this.yjsLoaded && window.Y && this._pendingYjsDeltas) {
+            const deltas = this._pendingYjsDeltas.get(filePath);
+            if (deltas && deltas.length > 0) {
+                try {
+                    const mergedDelta = deltas.length === 1 ? deltas[0] : window.Y.mergeUpdates(deltas);
+                    yjsPayload = this.uint8ToBase64(mergedDelta);
+                    isYjs = true;
+                    this._pendingYjsDeltas.set(filePath, []);
+                } catch (e) {
+                    console.warn('[CodeSync Collab] Yjs delta merge error:', e);
+                }
+            }
+        }
+
+        if (!isYjs && content === null) {
+            return;
         }
 
         this.send({
@@ -297,34 +494,136 @@ class CodeSyncCollaboration {
         }
     }
 
+    _beginRemoteApply() {
+        this._remoteApplyDepth = (this._remoteApplyDepth || 0) + 1;
+        this.isApplyingRemote = true;
+    }
+
+    _endRemoteApply() {
+        this._remoteApplyDepth = Math.max(0, (this._remoteApplyDepth || 1) - 1);
+        this.isApplyingRemote = this._remoteApplyDepth > 0;
+    }
+
     applyRemoteUpdate(msg) {
         const filePath = msg.filePath;
-        const rawContent = msg.payload;
+        let nextContent = msg.payload;
 
-        this.isApplyingRemote = true;
+        this._beginRemoteApply();
         try {
+            let yjsDeltaOps = null;
+
             if (this.yjsLoaded && window.Y && msg.yjsUpdate) {
                 try {
-                    let doc = this.yDocs.get(filePath);
-                    if (!doc) {
-                        doc = new window.Y.Doc();
-                        this.yDocs.set(filePath, doc);
+                    const seed = (filePath === this.activeFilePath && this.editor)
+                        ? this.editor.getValue()
+                        : null;
+                    const doc = this._getOrCreateYDoc(filePath, seed);
+                    const yText = doc.getText('monaco');
+
+                    const observer = (event) => {
+                        yjsDeltaOps = event.delta;
+                    };
+                    yText.observe(observer);
+                    try {
+                        const update = this.base64ToUint8(msg.yjsUpdate);
+                        window.Y.applyUpdate(doc, update, 'remote');
+                    } finally {
+                        yText.unobserve(observer);
                     }
-                    const update = this.base64ToUint8(msg.yjsUpdate);
-                    window.Y.applyUpdate(doc, update, 'remote');
+
+                    // Always derive merged text from Y.Doc when Yjs CRDT is active
+                    nextContent = yText.toString();
                 } catch (e) {
                     console.warn('[CodeSync Collab] Yjs remote update application error:', e);
                 }
             }
 
-            if (this.onRemoteUpdate) {
-                this.onRemoteUpdate(filePath, rawContent, msg.senderUsername);
+            if (filePath === this.activeFilePath && this.editor && window.monaco && typeof nextContent === 'string') {
+                const model = this.editor.getModel();
+                if (model) {
+                    const currentVal = this.editor.getValue();
+                    if (currentVal !== nextContent) {
+                        const edits = this._computeIncrementalMonacoEdits(model, currentVal, nextContent, yjsDeltaOps);
+                        if (edits.length > 0) {
+                            this.editor.executeEdits('collab-remote', edits);
+                        }
+                    }
+                }
+            }
+
+            if (this.onRemoteUpdate && typeof nextContent === 'string') {
+                this.onRemoteUpdate(filePath, nextContent, msg.senderUsername);
             }
         } finally {
-            setTimeout(() => {
-                this.isApplyingRemote = false;
-            }, 60);
+            this._endRemoteApply();
         }
+    }
+
+    _computeIncrementalMonacoEdits(model, currentVal, nextContent, yjsDeltaOps) {
+        if (Array.isArray(yjsDeltaOps) && yjsDeltaOps.length > 0) {
+            const edits = [];
+            let offset = 0;
+            let simulatedLength = currentVal.length;
+            let validOffsets = true;
+
+            for (const op of yjsDeltaOps) {
+                if (typeof op.retain === 'number') {
+                    offset += op.retain;
+                } else if (typeof op.delete === 'number') {
+                    if (offset + op.delete > simulatedLength) {
+                        validOffsets = false;
+                        break;
+                    }
+                    const startPos = model.getPositionAt(offset);
+                    const endPos = model.getPositionAt(offset + op.delete);
+                    edits.push({
+                        range: new monaco.Range(startPos.lineNumber, startPos.column, endPos.lineNumber, endPos.column),
+                        text: '',
+                        forceMoveMarkers: true
+                    });
+                    simulatedLength -= op.delete;
+                } else if (typeof op.insert === 'string') {
+                    if (offset > simulatedLength) {
+                        validOffsets = false;
+                        break;
+                    }
+                    const pos = model.getPositionAt(offset);
+                    edits.push({
+                        range: new monaco.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column),
+                        text: op.insert,
+                        forceMoveMarkers: true
+                    });
+                    offset += op.insert.length;
+                    simulatedLength += op.insert.length;
+                }
+            }
+
+            if (validOffsets && edits.length > 0) {
+                return edits;
+            }
+        }
+
+        // Minimal prefix/suffix range diff fallback (never replaces full range unless needed)
+        let prefix = 0;
+        const minLen = Math.min(currentVal.length, nextContent.length);
+        while (prefix < minLen && currentVal.charCodeAt(prefix) === nextContent.charCodeAt(prefix)) {
+            prefix++;
+        }
+        let oldSuffix = currentVal.length;
+        let newSuffix = nextContent.length;
+        while (oldSuffix > prefix && newSuffix > prefix &&
+               currentVal.charCodeAt(oldSuffix - 1) === nextContent.charCodeAt(newSuffix - 1)) {
+            oldSuffix--;
+            newSuffix--;
+        }
+
+        const startPos = model.getPositionAt(prefix);
+        const endPos = model.getPositionAt(oldSuffix);
+        return [{
+            range: new monaco.Range(startPos.lineNumber, startPos.column, endPos.lineNumber, endPos.column),
+            text: nextContent.slice(prefix, newSuffix),
+            forceMoveMarkers: true
+        }];
     }
 
     renderRemoteCursor(msg) {
@@ -378,22 +677,30 @@ class CodeSyncCollaboration {
     }
 
     ensureCursorStyle(userId, color, username) {
-        const styleId = `cursor-style-${userId}`;
+        const safeUserId = String(userId || '0').replace(/[^A-Za-z0-9_-]/g, '');
+        const safeColor = /^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#7138F5';
+        const safeUsername = String(username || 'Collaborator')
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/[\r\n\u2028\u2029]/g, ' ')
+            .replace(/</g, '\\3C ');
+
+        const styleId = `cursor-style-${safeUserId}`;
         if (!document.getElementById(styleId)) {
             const style = document.createElement('style');
             style.id = styleId;
-            style.innerHTML = `
-                .remote-caret-${userId} {
-                    background-color: ${color} !important;
+            style.textContent = `
+                .remote-caret-${safeUserId} {
+                    background-color: ${safeColor} !important;
                     width: 2px !important;
                     position: relative;
                 }
-                .remote-caret-${userId}::after {
-                    content: '${username}';
+                .remote-caret-${safeUserId}::after {
+                    content: '${safeUsername}';
                     position: absolute;
                     top: -16px;
                     left: 0;
-                    background-color: ${color};
+                    background-color: ${safeColor};
                     color: #FFFFFF;
                     font-size: 10px;
                     font-weight: 700;
@@ -405,8 +712,8 @@ class CodeSyncCollaboration {
                     z-index: 100;
                     box-shadow: 0 2px 4px rgba(0,0,0,0.3);
                 }
-                .remote-selection-${userId} {
-                    background-color: ${color}26 !important;
+                .remote-selection-${safeUserId} {
+                    background-color: ${safeColor}26 !important;
                     border-radius: 2px;
                 }
             `;
@@ -463,6 +770,10 @@ class CodeSyncCollaboration {
     }
 
     disconnect() {
+        if (this._editorDisposables && this._editorDisposables.length > 0) {
+            this._editorDisposables.forEach(d => { try { d.dispose(); } catch (e) {} });
+            this._editorDisposables = [];
+        }
         if (this.socket) {
             this.send({ type: 'LEAVE_ROOM', roomCode: this.roomCode });
             this.socket.close();

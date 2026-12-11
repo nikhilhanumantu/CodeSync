@@ -1,23 +1,24 @@
 package com.codesync.service;
 
 import com.codesync.dto.FileDto;
+import com.codesync.language.LanguageRegistry;
 import com.codesync.model.Project;
 import com.codesync.model.ProjectFile;
 import com.codesync.repository.ProjectFileRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @Service
 public class FileService {
 
     private final ProjectFileRepository fileRepository;
+    private final LanguageRegistry languageRegistry;
 
-    public FileService(ProjectFileRepository fileRepository) {
+    public FileService(ProjectFileRepository fileRepository, LanguageRegistry languageRegistry) {
         this.fileRepository = fileRepository;
+        this.languageRegistry = languageRegistry;
     }
 
-    @Transactional
     public List<ProjectFile> getFilesForProject(Project project) {
         List<ProjectFile> files = fileRepository.findByProjectOrderByIsDirectoryDescPathAsc(project);
         if (files.isEmpty()) {
@@ -27,19 +28,20 @@ public class FileService {
         return files;
     }
 
-    @Transactional(readOnly = true)
     public ProjectFile getFileByPath(Project project, String path) {
         return fileRepository.findByProjectAndPath(project, path)
                 .orElseThrow(() -> new NoSuchElementException("File not found at path: " + path));
     }
 
-    @Transactional(readOnly = true)
     public ProjectFile getFileById(Long id) {
         return fileRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("File not found with id: " + id));
     }
 
-    @Transactional
+    public ProjectFile saveFile(ProjectFile file) {
+        return fileRepository.save(file);
+    }
+
     public ProjectFile saveOrUpdateFile(Project project, String path, String content) {
         Optional<ProjectFile> existing = fileRepository.findByProjectAndPath(project, path);
         if (existing.isPresent()) {
@@ -56,7 +58,6 @@ public class FileService {
         }
     }
 
-    @Transactional
     public ProjectFile renameFile(Project project, String oldPath, String newPath) {
         ProjectFile file = fileRepository.findByProjectAndPath(project, oldPath)
                 .orElseThrow(() -> new NoSuchElementException("File not found at path: " + oldPath));
@@ -85,7 +86,6 @@ public class FileService {
         return saved;
     }
 
-    @Transactional
     public ProjectFile createFile(Project project, FileDto.CreateFileRequest request) {
         if (fileRepository.existsByProjectAndPath(project, request.getPath())) {
             throw new IllegalArgumentException("File or folder already exists at path: " + request.getPath());
@@ -111,7 +111,6 @@ public class FileService {
         return fileRepository.save(file);
     }
 
-    @Transactional
     public void deleteFile(Project project, String path) {
         List<ProjectFile> all = fileRepository.findByProject(project);
         for (ProjectFile f : all) {
@@ -121,7 +120,6 @@ public class FileService {
         }
     }
 
-    @Transactional
     public List<FileDto.FileNode> getFileTree(Project project) {
         List<ProjectFile> files = getFilesForProject(project);
         Map<String, FileDto.FileNode> nodeMap = new LinkedHashMap<>();
@@ -163,7 +161,251 @@ public class FileService {
         return roots;
     }
 
-    @Transactional
+    public void initializeProjectTemplate(Project project, String languageId) {
+        String resolved = languageRegistry.findById(languageId).map(d -> d.getId()).orElse("java");
+        String safeSlug = sanitizeSlug(project.getName(), "codesync_app");
+
+        switch (resolved) {
+            case "cpp" -> {
+                saveOrUpdateFile(project, "main.cpp", """
+                    #include <iostream>
+                    #include "calculator.hpp"
+
+                    int main() {
+                        std::cout << "Hello from CodeSync C++20!" << std::endl;
+                        std::cout << "2 + 3 = " << codesync::Calculator::add(2, 3) << std::endl;
+                        std::cout << "4 * 5 = " << codesync::Calculator::multiply(4, 5) << std::endl;
+                        return 0;
+                    }
+                    """);
+                saveOrUpdateFile(project, "calculator.hpp", """
+                    #pragma once
+
+                    namespace codesync {
+                        struct Calculator {
+                            static int add(int a, int b);
+                            static int multiply(int a, int b);
+                        };
+                    }
+                    """);
+                saveOrUpdateFile(project, "calculator.cpp", """
+                    #include "calculator.hpp"
+
+                    namespace codesync {
+                        int Calculator::add(int a, int b) {
+                            return a + b;
+                        }
+
+                        int Calculator::multiply(int a, int b) {
+                            return a * b;
+                        }
+                    }
+                    """);
+                saveOrUpdateFile(project, "CMakeLists.txt", """
+                    cmake_minimum_required(VERSION 3.20)
+                    project(%s LANGUAGES CXX)
+
+                    set(CMAKE_CXX_STANDARD 20)
+                    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+                    add_executable(%s main.cpp calculator.cpp)
+                    """.formatted(safeSlug, safeSlug));
+            }
+            case "c" -> {
+                saveOrUpdateFile(project, "main.c", """
+                    #include <stdio.h>
+                    #include "utils.h"
+
+                    int main(void) {
+                        int values[] = {10, 20, 30, 40};
+                        print_banner("CodeSync C17 Workspace");
+                        printf("Sum = %d\\n", sum_array(values, 4));
+                        return 0;
+                    }
+                    """);
+                saveOrUpdateFile(project, "utils.h", """
+                    #ifndef UTILS_H
+                    #define UTILS_H
+
+                    void print_banner(const char *title);
+                    int sum_array(const int *arr, int length);
+
+                    #endif
+                    """);
+                saveOrUpdateFile(project, "utils.c", """
+                    #include <stdio.h>
+                    #include "utils.h"
+
+                    void print_banner(const char *title) {
+                        printf("Hello from %s!\\n", title);
+                    }
+
+                    int sum_array(const int *arr, int length) {
+                        int total = 0;
+                        for (int i = 0; i < length; i++) {
+                            total += arr[i];
+                        }
+                        return total;
+                    }
+                    """);
+                saveOrUpdateFile(project, "Makefile", """
+                    CC = gcc
+                    CFLAGS = -std=c17 -O2 -Wall -Wextra
+
+                    all: app
+
+                    app: main.c utils.c utils.h
+                    \t$(CC) $(CFLAGS) main.c utils.c -o app
+
+                    clean:
+                    \trm -f app
+                    """);
+            }
+            case "python" -> {
+                saveOrUpdateFile(project, "main.py", """
+                    from utils import format_greeting, summarize_numbers
+
+
+                    def main():
+                        print(format_greeting("CodeSync Python 3"))
+                        scores = [92, 88, 95]
+                        total, avg = summarize_numbers(scores)
+                        print(f"Total: {total}, Average: {avg:.2f}")
+
+
+                    if __name__ == "__main__":
+                        main()
+                    """);
+                saveOrUpdateFile(project, "utils.py", """
+                    def format_greeting(target: str) -> str:
+                        return f"Hello from {target}!"
+
+
+                    def summarize_numbers(values):
+                        total = sum(values)
+                        avg = total / len(values) if values else 0.0
+                        return total, avg
+                    """);
+                saveOrUpdateFile(project, "requirements.txt", """
+                    # Python standard library only (zero external runtime dependencies)
+                    """);
+            }
+            case "csharp" -> {
+                saveOrUpdateFile(project, "Program.cs", """
+                    using System;
+                    using CodeSyncApp.Models;
+
+                    public class Program {
+                        public static void Main(string[] args) {
+                            var student = new Student(101, "Nikhil", 3.92);
+                            Console.WriteLine("Hello from CodeSync C#!");
+                            Console.WriteLine(student.Describe());
+                        }
+                    }
+                    """);
+                saveOrUpdateFile(project, "Models/Student.cs", """
+                    namespace CodeSyncApp.Models {
+                        public class Student {
+                            public int Id { get; }
+                            public string Name { get; }
+                            public double Gpa { get; }
+
+                            public Student(int id, string name, double gpa) {
+                                Id = id;
+                                Name = name;
+                                Gpa = gpa;
+                            }
+
+                            public string Describe() {
+                                return $"Student #{Id}: {Name} (GPA {Gpa:F2})";
+                            }
+                        }
+                    }
+                    """);
+                saveOrUpdateFile(project, safeSlug + ".csproj", """
+                    <Project Sdk="Microsoft.NET.Sdk">
+                      <PropertyGroup>
+                        <OutputType>Exe</OutputType>
+                        <TargetFramework>net8.0</TargetFramework>
+                        <ImplicitUsings>disable</ImplicitUsings>
+                        <Nullable>enable</Nullable>
+                      </PropertyGroup>
+                    </Project>
+                    """);
+            }
+            case "go" -> {
+                saveOrUpdateFile(project, "main.go", """
+                    package main
+
+                    import "fmt"
+
+                    func main() {
+                    	fmt.Println(FormatBanner("CodeSync Go"))
+                    	fmt.Printf("3 + 7 = %d\\n", AddIntegers(3, 7))
+                    }
+                    """);
+                saveOrUpdateFile(project, "utils.go", """
+                    package main
+
+                    import "fmt"
+
+                    func FormatBanner(name string) string {
+                    	return fmt.Sprintf("Hello from %s!", name)
+                    }
+
+                    func AddIntegers(a int, b int) int {
+                    	return a + b
+                    }
+                    """);
+                saveOrUpdateFile(project, "go.mod", """
+                    module %s
+
+                    go 1.22
+                    """.formatted(safeSlug.toLowerCase(Locale.ROOT)));
+            }
+            case "rust" -> {
+                saveOrUpdateFile(project, "Cargo.toml", """
+                    [package]
+                    name = "%s"
+                    version = "0.1.0"
+                    edition = "2021"
+
+                    [dependencies]
+                    """.formatted(safeSlug.toLowerCase(Locale.ROOT)));
+                saveOrUpdateFile(project, "src/main.rs", """
+                    #[path = "lib.rs"]
+                    mod helpers;
+
+                    fn main() {
+                        println!("{}", helpers::greet("CodeSync Rust"));
+                        println!("6 + 8 = {}", helpers::add(6, 8));
+                    }
+                    """);
+                saveOrUpdateFile(project, "src/lib.rs", """
+                    pub fn greet(name: &str) -> String {
+                        format!("Hello from {}!", name)
+                    }
+
+                    pub fn add(a: i32, b: i32) -> i32 {
+                        a + b
+                    }
+                    """);
+            }
+            default -> initializeStandardJavaProject(project);
+        }
+    }
+
+    private String sanitizeSlug(String rawName, String fallback) {
+        if (rawName == null || rawName.isBlank()) {
+            return fallback;
+        }
+        String cleaned = rawName.trim().replaceAll("[^A-Za-z0-9_-]", "_");
+        if (cleaned.isEmpty() || !Character.isLetterOrDigit(cleaned.charAt(0))) {
+            cleaned = "app_" + cleaned;
+        }
+        return cleaned;
+    }
+
     public void initializeStandardJavaProject(Project project) {
         // Create directory structure and starter Java files
         saveOrUpdateFile(project, "pom.xml", """
@@ -184,7 +426,7 @@ public class FileService {
             """);
 
         saveOrUpdateFile(project, "README.md", """
-            # StudentManagement – CodeSync Java Project
+            # StudentManagement â€“ CodeSync Java Project
             
             A real-time collaborative Java 21 project built on CodeSync IDE.
             
@@ -214,7 +456,7 @@ public class FileService {
                     List<Student> students = service.getAllStudents();
                     System.out.println("Enrolled Students (" + students.size() + "):");
                     for (Student s : students) {
-                        System.out.println("  • [" + s.getId() + "] " + s.getName() + " | Dept: " + s.getDepartment() + " | GPA: " + s.getGpa());
+                        System.out.println("  â€¢ [" + s.getId() + "] " + s.getName() + " | Dept: " + s.getDepartment() + " | GPA: " + s.getGpa());
                     }
 
                     System.out.println("\\nTop Performing Student: " + service.getTopStudent().getName());
@@ -278,14 +520,7 @@ public class FileService {
             """);
     }
 
-    private String determineLanguage(String fileName) {
-        if (fileName.endsWith(".java")) return "java";
-        if (fileName.endsWith(".xml")) return "xml";
-        if (fileName.endsWith(".json")) return "json";
-        if (fileName.endsWith(".md")) return "markdown";
-        if (fileName.endsWith(".html")) return "html";
-        if (fileName.endsWith(".css")) return "css";
-        if (fileName.endsWith(".js")) return "javascript";
-        return "plaintext";
+    public String determineLanguage(String fileName) {
+        return languageRegistry.resolveMonacoLanguage(fileName);
     }
 }

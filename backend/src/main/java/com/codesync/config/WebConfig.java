@@ -23,7 +23,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        // Forward root to landing.html or dashboard.html
+        // Forward root to landing.html and redirect retired Java Lab route to Direct Chat
         registry.addViewController("/").setViewName("forward:/landing.html");
+        registry.addRedirectViewController("/java-lab.html", "/chat.html");
     }
 }

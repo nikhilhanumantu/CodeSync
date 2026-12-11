@@ -1,46 +1,43 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "room_members", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"room_id", "user_id"})
-})
+@Document(collection = "room_members")
+@CompoundIndex(name = "room_user_idx", def = "{'room': 1, 'user': 1}", unique = true)
 public class RoomMember {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private CodingRoom room;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties({"passwordHash", "bio", "isActive"})
     private User user;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private Role role = Role.EDITOR;
 
-    @Column(name = "is_online", nullable = false)
+    @Field("is_online")
     private Boolean isOnline = true;
 
-    @Column(name = "current_cursor_line")
+    @Field("current_cursor_line")
     private Integer currentCursorLine = 1;
 
-    @Column(name = "current_cursor_col")
+    @Field("current_cursor_col")
     private Integer currentCursorCol = 1;
 
-    @Column(name = "cursor_color", length = 20)
+    @Field("cursor_color")
     private String cursorColor = "#7138F5";
 
-    @Column(name = "last_seen_at")
+    @Field("last_seen_at")
     private LocalDateTime lastSeenAt = LocalDateTime.now();
 
     public RoomMember() {}

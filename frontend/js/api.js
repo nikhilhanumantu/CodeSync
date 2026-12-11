@@ -92,7 +92,47 @@ try {
     localStorage.removeItem('codesync_user');
 } catch (e) {}
 
-async function apiRequest(endpoint, options = {}) {
+let refreshInFlight = null;
+
+async function attemptTokenRefresh() {
+    const refreshToken = AuthManager.getRefreshToken();
+    if (!refreshToken) {
+        return false;
+    }
+    if (!refreshInFlight) {
+        refreshInFlight = (async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refreshToken })
+                });
+                if (!res.ok) return false;
+                const payload = await res.json();
+                const authData = payload?.data || payload;
+                const nextToken = authData?.token || authData?.accessToken;
+                if (payload?.success !== false && nextToken) {
+                    AuthManager.setToken(nextToken);
+                    if (authData.refreshToken) {
+                        AuthManager.setRefreshToken(authData.refreshToken);
+                    }
+                    if (authData.user) {
+                        AuthManager.setUser(authData.user);
+                    }
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                return false;
+            } finally {
+                refreshInFlight = null;
+            }
+        })();
+    }
+    return refreshInFlight;
+}
+
+async function apiRequest(endpoint, options = {}, _retried = false) {
     const token = AuthManager.getToken();
     const headers = {
         'Content-Type': 'application/json',
@@ -110,7 +150,13 @@ async function apiRequest(endpoint, options = {}) {
         });
 
         if (response.status === 401 && !endpoint.includes('/api/auth/')) {
-            // Unauthorized - clear token and send to login (except on authentication attempts)
+            if (!_retried) {
+                const refreshed = await attemptTokenRefresh();
+                if (refreshed) {
+                    return apiRequest(endpoint, options, true);
+                }
+            }
+            // Unauthorized and refresh unavailable/failed - clear token and send to login
             AuthManager.logout();
             return null;
         }
@@ -140,10 +186,31 @@ const CodeSyncAPI = {
     async getMe() {
         return apiRequest('/api/auth/me');
     },
+    async forgotPassword(email) {
+        return apiRequest('/api/auth/forgot-password', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+        });
+    },
+    async verifyOtp(email, otp) {
+        return apiRequest('/api/auth/verify-otp', {
+            method: 'POST',
+            body: JSON.stringify({ email, otp })
+        });
+    },
+    async resetPassword(email, otp, newPassword, confirmPassword) {
+        return apiRequest('/api/auth/reset-password', {
+            method: 'POST',
+            body: JSON.stringify({ email, otp, newPassword, confirmPassword })
+        });
+    },
 
-    // Dashboard
+    // Dashboard & Languages
     async getDashboard() {
         return apiRequest('/api/dashboard');
+    },
+    async getLanguages() {
+        return apiRequest('/api/languages');
     },
 
     // Projects
@@ -156,10 +223,10 @@ const CodeSyncAPI = {
     async getProject(id) {
         return apiRequest(`/api/projects/${id}`);
     },
-    async createProject(name, description, visibility = 'PRIVATE') {
+    async createProject(name, description, visibility = 'PRIVATE', language = 'java') {
         return apiRequest('/api/projects', {
             method: 'POST',
-            body: JSON.stringify({ name, description, visibility })
+            body: JSON.stringify({ name, description, visibility, language })
         });
     },
     async updateProject(id, data) {
@@ -269,87 +336,152 @@ const CodeSyncAPI = {
     },
 
     // Execution
-    async runCode(projectId, entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null) {
+    async startAsyncExecution(projectId, entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null, language = null) {
+        return apiRequest('/api/execution/run-async', {
+            method: 'POST',
+            body: JSON.stringify({ projectId, entryFile, language, sourceCode, projectFiles, standardInput })
+        });
+    },
+    async runCodeAsync(projectId, entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null, language = null) {
+        return this.startAsyncExecution(projectId, entryFile, sourceCode, projectFiles, standardInput, language);
+    },
+    async runCode(projectId, entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null, language = null) {
         try {
             const res = await apiRequest('/api/execution/run', {
                 method: 'POST',
-                body: JSON.stringify({ projectId, entryFile, sourceCode, projectFiles, standardInput })
+                body: JSON.stringify({ projectId, entryFile, language, sourceCode, projectFiles, standardInput })
             });
             if (res && res.success && res.data) {
                 return res;
             }
             console.warn('Backend execution returned non-success or unavailable. Falling back to direct Wandbox execution...', res);
-            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput);
+            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput, language);
         } catch (err) {
             console.warn('Backend execution error, falling back to direct Wandbox execution:', err);
-            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput);
+            return await this.runCodeWandbox(entryFile, sourceCode, projectFiles, standardInput, language);
         }
     },
 
-    async runCodeWandbox(entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null) {
+    _detectWandboxLanguage(entryFile, files, explicitLanguage = null) {
+        const lower = (entryFile || '').toLowerCase();
+        if (lower.endsWith('.java')) return 'java';
+        if (lower.endsWith('.cpp') || lower.endsWith('.cc') || lower.endsWith('.cxx') || lower.endsWith('.hpp')) return 'cpp';
+        if (lower.endsWith('.c')) return 'c';
+        if (lower.endsWith('.py')) return 'python';
+        if (lower.endsWith('.cs')) return 'csharp';
+        if (lower.endsWith('.go')) return 'go';
+        if (lower.endsWith('.rs')) return 'rust';
+        if (lower.endsWith('.h')) {
+            const paths = Object.keys(files || {}).map(p => p.toLowerCase());
+            if (paths.some(p => p.endsWith('.cpp') || p.endsWith('.cc') || p.endsWith('.cxx') || p.endsWith('.hpp'))) {
+                return 'cpp';
+            }
+            if (paths.some(p => p.endsWith('.c'))) {
+                return 'c';
+            }
+        }
+        return explicitLanguage || 'java';
+    },
+
+    async runCodeWandbox(entryFile = 'src/main/java/com/codesync/student/Main.java', sourceCode = null, projectFiles = null, standardInput = null, language = null) {
         const startTime = Date.now();
         try {
             const files = {};
             if (projectFiles && typeof projectFiles === 'object') {
                 Object.assign(files, projectFiles);
             }
-            if (entryFile && sourceCode) {
+            if (entryFile && sourceCode !== null && sourceCode !== undefined) {
                 files[entryFile] = sourceCode;
             } else if (!sourceCode && !Object.keys(files).length) {
                 files['src/main/java/com/codesync/student/Main.java'] = 'public class Main { public static void main(String[] args) { System.out.println("Hello CodeSync"); } }';
             }
 
-            const codes = [];
-            let targetMainClass = 'Main';
-            let foundMain = false;
-
-            for (const [filePath, content] of Object.entries(files)) {
-                if (!filePath.endsWith('.java') || typeof content !== 'string') continue;
-                
-                // Extract package if present
-                let pkg = '';
-                const lines = content.split('\n');
-                for (let line of lines) {
-                    line = line.trim();
-                    if (line.startsWith('package ') && line.endsWith(';')) {
-                        pkg = line.substring(8, line.length - 1).trim();
-                        break;
-                    }
-                }
-                const parts = filePath.replace(/\\/g, '/').split('/');
-                const fileName = parts[parts.length - 1];
-                const simpleClass = fileName.replace('.java', '');
-                const fullClass = pkg ? `${pkg}.${simpleClass}` : simpleClass;
-
-                let relWandboxPath = pkg ? `${pkg.replace(/\./g, '/')}/${fileName}` : fileName;
-
-                if (content.includes('public static void main')) {
-                    if (filePath === entryFile || !foundMain) {
-                        targetMainClass = fullClass;
-                        foundMain = true;
-                    }
-                }
-
-                // If in a package and declared non-public, ensure public so Wandbox runner proxy can access it
-                let adjustedCode = content;
-                if (pkg && !content.includes('public class ' + simpleClass)) {
-                    adjustedCode = content.replace(new RegExp('\\bclass\\s+' + simpleClass + '\\b'), 'public class ' + simpleClass);
-                }
-
-                codes.push({
-                    file: relWandboxPath,
-                    code: adjustedCode
-                });
-            }
-
-            const runnerCode = `class prog {\n    public static void main(String[] args) throws Throwable {\n        ${targetMainClass}.main(args);\n    }\n}`;
-
+            const detectedLang = this._detectWandboxLanguage(entryFile, files, language);
+            const compilerMap = {
+                java: { compiler: 'openjdk-jdk-21+35', label: 'OpenJDK 21 LTS' },
+                cpp: { compiler: 'gcc-13.2.0', label: 'GCC 13.2 (C++20)', rawOpts: '-std=c++20\n-O2' },
+                c: { compiler: 'gcc-13.2.0-c', label: 'GCC 13.2 (C17)', rawOpts: '-std=c17\n-O2' },
+                python: { compiler: 'cpython-3.12.16', label: 'CPython 3.12' },
+                csharp: { compiler: 'mono-6.12.0.199', label: 'Mono C# 6.12' },
+                go: { compiler: 'go-1.24.13', label: 'Go 1.24' },
+                rust: { compiler: 'rust-1.100.0', label: 'Rust 1.100' }
+            };
+            const langCfg = compilerMap[detectedLang] || compilerMap.java;
             const payload = {
-                compiler: 'openjdk-jdk-21+35',
-                code: runnerCode,
-                codes: codes,
+                compiler: langCfg.compiler,
                 save: false
             };
+
+            if (detectedLang === 'java') {
+                const codes = [];
+                let targetMainClass = 'Main';
+                let foundMain = false;
+
+                for (const [filePath, content] of Object.entries(files)) {
+                    if (!filePath.endsWith('.java') || typeof content !== 'string') continue;
+
+                    let pkg = '';
+                    for (let line of content.split('\n')) {
+                        line = line.trim();
+                        if (line.startsWith('package ') && line.endsWith(';')) {
+                            pkg = line.substring(8, line.length - 1).trim();
+                            break;
+                        }
+                    }
+                    const parts = filePath.replace(/\\/g, '/').split('/');
+                    const fileName = parts[parts.length - 1];
+                    const simpleClass = fileName.replace('.java', '');
+                    const fullClass = pkg ? `${pkg}.${simpleClass}` : simpleClass;
+                    const relWandboxPath = pkg ? `${pkg.replace(/\./g, '/')}/${fileName}` : fileName;
+
+                    if (/\b(?:public\s+static|static\s+public)\s+void\s+main\s*\(/.test(content)) {
+                        if (filePath === entryFile || !foundMain) {
+                            targetMainClass = fullClass;
+                            foundMain = true;
+                        }
+                    }
+
+                    let adjustedCode = content;
+                    if (pkg && !/\bpublic\s+(?:final\s+|abstract\s+)?class\s+/.test(content)) {
+                        adjustedCode = content.replace(new RegExp('\\bclass\\s+' + simpleClass + '\\b'), 'public class ' + simpleClass);
+                    }
+                    codes.push({ file: relWandboxPath, code: adjustedCode });
+                }
+
+                payload.code = `class prog {\n    public static void main(String[] args) throws Throwable {\n        ${targetMainClass}.main(args);\n    }\n}`;
+                payload.codes = codes;
+            } else {
+                const extGroups = {
+                    cpp: ['.cpp', '.cc', '.cxx', '.hpp', '.h'],
+                    c: ['.c', '.h'],
+                    python: ['.py'],
+                    csharp: ['.cs'],
+                    go: ['.go'],
+                    rust: ['.rs']
+                };
+                const allowedExts = extGroups[detectedLang] || [];
+                const normEntry = (entryFile || '').replace(/\\/g, '/');
+                const entryContent = files[entryFile] !== undefined ? files[entryFile] : (sourceCode || '');
+                payload.code = entryContent;
+
+                const extraCodes = [];
+                for (const [filePath, content] of Object.entries(files)) {
+                    const normPath = filePath.replace(/\\/g, '/');
+                    if (normPath === normEntry || typeof content !== 'string') continue;
+                    const lowerPath = normPath.toLowerCase();
+                    if (allowedExts.some(ext => lowerPath.endsWith(ext))) {
+                        const fileName = normPath.split('/').pop();
+                        extraCodes.push({ file: fileName, code: content });
+                    }
+                }
+                if (extraCodes.length > 0) {
+                    payload.codes = extraCodes;
+                }
+                if (langCfg.rawOpts) {
+                    payload['compiler-option-raw'] = langCfg.rawOpts;
+                }
+            }
+
             if (standardInput) {
                 payload.stdin = standardInput;
             }
@@ -385,13 +517,14 @@ const CodeSyncAPI = {
                 success: true,
                 data: {
                     jobId: Date.now(),
+                    language: detectedLang,
                     status: status,
                     exitCode: exitCode,
                     stdout: stdout,
                     stderr: cleanStderr,
                     executionDurationMs: durationMs,
                     runnerType: 'WANDBOX',
-                    securityNotice: 'Executed via Wandbox Isolated Cloud Sandbox (OpenJDK 21 LTS, Linux Container)'
+                    securityNotice: `Executed via Wandbox Isolated Cloud Sandbox (${langCfg.label}, Linux Container)`
                 }
             };
         } catch (err) {
@@ -422,6 +555,20 @@ const CodeSyncAPI = {
     async getJob(jobId) {
         return apiRequest(`/api/execution/${jobId}`);
     },
+    async getRunConfigs(projectId) {
+        return apiRequest(`/api/execution/configs/${projectId}`);
+    },
+    async saveRunConfig(projectId, config) {
+        return apiRequest(`/api/execution/configs/${projectId}`, {
+            method: 'POST',
+            body: JSON.stringify(config)
+        });
+    },
+    async deleteRunConfig(projectId, name) {
+        return apiRequest(`/api/execution/configs/${projectId}?name=${encodeURIComponent(name)}`, {
+            method: 'DELETE'
+        });
+    },
 
     // Version History
     async createSnapshot(fileId, commitMessage, content = null) {
@@ -448,6 +595,28 @@ const CodeSyncAPI = {
         return apiRequest(`/api/chat/room/${roomCode}`, {
             method: 'POST',
             body: JSON.stringify({ message, messageType, codeSnippet })
+        });
+    },
+
+    // Direct Chat (Telegram-style 1-to-1 Messaging & Username Search)
+    async searchChatUsers(query = '') {
+        return apiRequest(`/api/direct-chat/users?query=${encodeURIComponent(query)}`);
+    },
+    async getDirectConversations() {
+        return apiRequest('/api/direct-chat/conversations');
+    },
+    async getDirectMessages(peerUsername) {
+        return apiRequest(`/api/direct-chat/messages/${encodeURIComponent(peerUsername)}`);
+    },
+    async sendDirectMessage(receiverId, receiverUsername, content, messageType = 'TEXT', codeLanguage = null) {
+        return apiRequest('/api/direct-chat/messages', {
+            method: 'POST',
+            body: JSON.stringify({ receiverId, receiverUsername, content, messageType, codeLanguage })
+        });
+    },
+    async markDirectChatRead(peerId) {
+        return apiRequest(`/api/direct-chat/messages/${peerId}/read`, {
+            method: 'POST'
         });
     },
 

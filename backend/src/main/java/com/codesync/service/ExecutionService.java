@@ -4,8 +4,11 @@ import com.codesync.dto.ExecutionDto;
 import com.codesync.execution.DockerExecutionEngine;
 import com.codesync.execution.ExecutionResult;
 import com.codesync.execution.JavaExecutionEngine;
+import com.codesync.execution.JavaSourceUtils;
 import com.codesync.execution.SafeLocalExecutionEngine;
 import com.codesync.execution.WandboxExecutionEngine;
+import com.codesync.language.LanguageDefinition;
+import com.codesync.language.LanguageDetector;
 import com.codesync.model.ExecutionJob;
 import com.codesync.model.Project;
 import com.codesync.model.ProjectFile;
@@ -13,7 +16,6 @@ import com.codesync.model.User;
 import com.codesync.repository.ExecutionJobRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,10 +23,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.stream.Stream;
 
 @Service
@@ -37,9 +44,21 @@ public class ExecutionService {
     private final DockerExecutionEngine dockerEngine;
     private final SafeLocalExecutionEngine localEngine;
     private final ActivityLogService activityLogService;
+    private final LanguageDetector languageDetector;
 
     // Active process tracking for immediate cancellation / SIGKILL
     private final Map<Long, Process> activeProcesses = new ConcurrentHashMap<>();
+
+    private final ExecutorService asyncExecutionPool = Executors.newCachedThreadPool(new ThreadFactory() {
+        private int count = 1;
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "codesync-async-exec-" + count++);
+            t.setDaemon(true);
+            return t;
+        }
+    });
 
     @Value("${codesync.execution.timeout-seconds:15}")
     private long timeoutSeconds;
@@ -53,7 +72,7 @@ public class ExecutionService {
     public ExecutionService(ExecutionJobRepository jobRepository, ProjectService projectService,
                             FileService fileService, WandboxExecutionEngine wandboxEngine,
                             DockerExecutionEngine dockerEngine, SafeLocalExecutionEngine localEngine,
-                            ActivityLogService activityLogService) {
+                            ActivityLogService activityLogService, LanguageDetector languageDetector) {
         this.jobRepository = jobRepository;
         this.projectService = projectService;
         this.fileService = fileService;
@@ -61,52 +80,131 @@ public class ExecutionService {
         this.dockerEngine = dockerEngine;
         this.localEngine = localEngine;
         this.activityLogService = activityLogService;
+        this.languageDetector = languageDetector;
     }
 
     public JavaExecutionEngine selectEngine() {
-        if ("docker".equalsIgnoreCase(configuredRunner) && dockerEngine.isAvailable()) {
+        return selectEngine("java");
+    }
+
+    public JavaExecutionEngine selectEngine(String languageId) {
+        if ("docker".equalsIgnoreCase(configuredRunner) && dockerEngine.isAvailable() && dockerEngine.supportsLanguage(languageId)) {
             return dockerEngine;
         }
-        if ("local".equalsIgnoreCase(configuredRunner) && localEngine.isAvailable()) {
+        if ("local".equalsIgnoreCase(configuredRunner) && localEngine.supportsLanguage(languageId)) {
             return localEngine;
         }
-        if ("wandbox".equalsIgnoreCase(configuredRunner) && wandboxEngine.isAvailable()) {
+        if ("wandbox".equalsIgnoreCase(configuredRunner) && wandboxEngine.isAvailable() && wandboxEngine.supportsLanguage(languageId)) {
             return wandboxEngine;
         }
-        // Auto mode: prioritize Wandbox for optimal sandboxing and zero local config issues
-        if (wandboxEngine.isAvailable()) {
+        if (wandboxEngine.isAvailable() && wandboxEngine.supportsLanguage(languageId)) {
             return wandboxEngine;
         }
-        if (dockerEngine.isAvailable()) {
+        if (dockerEngine.isAvailable() && dockerEngine.supportsLanguage(languageId)) {
             return dockerEngine;
         }
-        return localEngine;
+        if (localEngine.supportsLanguage(languageId)) {
+            return localEngine;
+        }
+        return wandboxEngine;
     }
 
     public ExecutionDto.ExecutionResultResponse compileAndRun(ExecutionDto.RunCodeRequest request, User user) {
         Project project = projectService.getProjectById(request.getProjectId());
         projectService.checkPermission(project, user, com.codesync.model.Role.EDITOR);
 
-        JavaExecutionEngine engine = selectEngine();
+        validateRequestPaths(request);
+
+        String languageId = resolveLanguageForRequest(request, project).getId();
+        JavaExecutionEngine engine = selectEngine(languageId);
+        ExecutionJob job = createRunningJob(project, user, request, engine);
+        return executePreparedJob(job, project, request, user, engine, languageId);
+    }
+
+    public ExecutionJob startAsyncExecution(ExecutionDto.RunCodeRequest request, User user) {
+        Project project = projectService.getProjectById(request.getProjectId());
+        projectService.checkPermission(project, user, com.codesync.model.Role.EDITOR);
+
+        validateRequestPaths(request);
+
+        String languageId = resolveLanguageForRequest(request, project).getId();
+        JavaExecutionEngine engine = selectEngine(languageId);
+        ExecutionJob job = createRunningJob(project, user, request, engine);
+        asyncExecutionPool.submit(() -> executePreparedJob(job, project, request, user, engine, languageId));
+        return job;
+    }
+
+    private LanguageDefinition resolveLanguageForRequest(ExecutionDto.RunCodeRequest request, Project project) {
+        Set<String> allPaths = new LinkedHashSet<>();
+        if (request.getProjectFiles() != null) {
+            allPaths.addAll(request.getProjectFiles().keySet());
+        }
+        for (ProjectFile pf : fileService.getFilesForProject(project)) {
+            if (pf.getPath() != null) {
+                allPaths.add(pf.getPath());
+            }
+        }
+        return languageDetector.detect(request.getEntryFile(), request.getLanguage(), allPaths, "java");
+    }
+
+    private ExecutionJob createRunningJob(Project project, User user, ExecutionDto.RunCodeRequest request,
+                                        JavaExecutionEngine engine) {
         ExecutionJob job = new ExecutionJob(project, user, request.getEntryFile(), engine.getRunnerName());
         job.setStatus("RUNNING");
         job.setStartedAt(LocalDateTime.now());
-        job = jobRepository.save(job);
+        return jobRepository.save(job);
+    }
+
+    private void validateRequestPaths(ExecutionDto.RunCodeRequest request) {
+        Path dummyBase = Paths.get(baseWorkDir, "validate").toAbsolutePath().normalize();
+        resolveSafePath(dummyBase, request.getEntryFile());
+        if (request.getProjectFiles() != null) {
+            for (String relativePath : request.getProjectFiles().keySet()) {
+                if (relativePath != null) {
+                    resolveSafePath(dummyBase, relativePath);
+                }
+            }
+        }
+    }
+
+    private Path resolveSafePath(Path baseDir, String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) {
+            throw new IllegalArgumentException("File path cannot be blank");
+        }
+        String normalizedInput = relativePath.replace('\\', '/').trim();
+        if (normalizedInput.startsWith("/") || Paths.get(normalizedInput).isAbsolute()
+                || Paths.get(relativePath.trim()).isAbsolute()) {
+            throw new IllegalArgumentException("Absolute paths are not allowed: " + relativePath);
+        }
+        Path normalizedBase = baseDir.toAbsolutePath().normalize();
+        Path resolved = normalizedBase.resolve(normalizedInput).normalize();
+        if (!resolved.startsWith(normalizedBase)) {
+            throw new IllegalArgumentException("Invalid file path outside workspace boundary: " + relativePath);
+        }
+        return resolved;
+    }
+
+    private ExecutionDto.ExecutionResultResponse executePreparedJob(ExecutionJob job, Project project,
+                                                                    ExecutionDto.RunCodeRequest request,
+                                                                    User user, JavaExecutionEngine engine,
+                                                                    String languageId) {
         final Long jobId = job.getId();
 
         // 1. Prepare isolated workspace directory for this execution run
-        Path projectExecDir = Paths.get(baseWorkDir, "run_" + jobId);
+        Path projectExecDir = Paths.get(baseWorkDir, "run_" + jobId).toAbsolutePath().normalize();
         try {
             Files.createDirectories(projectExecDir);
 
             // Export existing project files to the execution sandbox directory
             List<ProjectFile> files = fileService.getFilesForProject(project);
             for (ProjectFile file : files) {
-                Path targetPath = projectExecDir.resolve(file.getPath());
+                Path targetPath = resolveSafePath(projectExecDir, file.getPath());
                 if (Boolean.TRUE.equals(file.getIsDirectory())) {
                     Files.createDirectories(targetPath);
                 } else {
-                    Files.createDirectories(targetPath.getParent());
+                    if (targetPath.getParent() != null) {
+                        Files.createDirectories(targetPath.getParent());
+                    }
                     String contentToWrite = file.getContent() != null ? file.getContent() : "";
                     Files.writeString(targetPath, contentToWrite, StandardCharsets.UTF_8);
                 }
@@ -118,7 +216,7 @@ public class ExecutionService {
                     String relativePath = entry.getKey();
                     String code = entry.getValue();
                     if (relativePath != null && code != null) {
-                        Path targetPath = projectExecDir.resolve(relativePath);
+                        Path targetPath = resolveSafePath(projectExecDir, relativePath);
                         if (targetPath.getParent() != null) {
                             Files.createDirectories(targetPath.getParent());
                         }
@@ -130,83 +228,92 @@ public class ExecutionService {
                 }
             }
 
-            // Ensure sourceCode is placed in sandbox directory
+            // Ensure sourceCode is placed in sandbox directory without overwriting unrelated language files
             if (request.getSourceCode() != null) {
                 String source = request.getSourceCode();
-                String pkg = "";
-                for (String line : source.split("\n")) {
-                    line = line.trim();
-                    if (line.startsWith("package ") && line.endsWith(";")) {
-                        pkg = line.substring(8, line.length() - 1).trim();
-                        break;
-                    }
-                }
+                Path validatedEntry = resolveSafePath(projectExecDir, request.getEntryFile());
 
-                // Determine file name from entryFile or class declaration
-                String fileName = "Main.java";
-                if (request.getEntryFile() != null && !request.getEntryFile().isBlank()) {
-                    Path ef = Paths.get(request.getEntryFile());
-                    if (ef.getFileName() != null && ef.getFileName().toString().endsWith(".java")) {
-                        fileName = ef.getFileName().toString();
-                    }
-                }
+                if ("java".equals(languageId)) {
+                    String pkg = JavaSourceUtils.extractPackageName(source);
 
-                Path targetFile;
-                if (!pkg.isEmpty()) {
-                    // Packaged source (e.g. IDE project build)
-                    Path pkgDir = projectExecDir.resolve("src/main/java/" + pkg.replace('.', '/'));
-                    Files.createDirectories(pkgDir);
-                    targetFile = pkgDir.resolve(fileName);
-                    try { Files.deleteIfExists(projectExecDir.resolve("src/main/java/Main.java")); } catch (Exception ignored) {}
-                    try { Files.deleteIfExists(projectExecDir.resolve("Main.java")); } catch (Exception ignored) {}
+                    String fileName = "Main.java";
+                    if (validatedEntry.getFileName() != null && validatedEntry.getFileName().toString().endsWith(".java")) {
+                        fileName = validatedEntry.getFileName().toString();
+                    }
+
+                    boolean isStandaloneSnippet =
+                            (request.getProjectFiles() == null || request.getProjectFiles().isEmpty()) && pkg.isEmpty();
+
+                    Path targetFile;
+                    if (!pkg.isEmpty()) {
+                        // Packaged source (e.g. IDE project build)
+                        Path pkgDir = resolveSafePath(projectExecDir, "src/main/java/" + pkg.replace('.', '/'));
+                        Files.createDirectories(pkgDir);
+                        targetFile = resolveSafePath(pkgDir, fileName);
+                        try { Files.deleteIfExists(projectExecDir.resolve("src/main/java/Main.java")); } catch (Exception ignored) {}
+                        try { Files.deleteIfExists(projectExecDir.resolve("Main.java")); } catch (Exception ignored) {}
+                    } else if (isStandaloneSnippet) {
+                        // Flat / default package source (e.g. Java Lab standalone exercises)
+                        try (Stream<Path> s = Files.walk(projectExecDir)) {
+                            s.filter(p -> p.toString().endsWith(".java"))
+                             .forEach(p -> { try { Files.deleteIfExists(p); } catch (Exception ignored) {} });
+                        }
+                        Path mainDir = resolveSafePath(projectExecDir, "src/main/java");
+                        Files.createDirectories(mainDir);
+                        targetFile = resolveSafePath(mainDir, fileName);
+                    } else {
+                        // Default-package multi-file IDE project: preserve sibling .java files
+                        targetFile = validatedEntry;
+                        if (targetFile.getParent() != null) {
+                            Files.createDirectories(targetFile.getParent());
+                        }
+                    }
+
+                    Files.writeString(targetFile, source, StandardCharsets.UTF_8);
+
+                    // Only persist to DB if this is a packaged project file belonging to the project
+                    if (!pkg.isEmpty()) {
+                        try {
+                            String relativePath = projectExecDir.relativize(targetFile).toString().replace('\\', '/');
+                            fileService.saveOrUpdateFile(project, relativePath, source);
+                        } catch (Exception ignored) {}
+                    }
                 } else {
-                    // Flat / default package source (e.g. Java Lab standalone exercises)
-                    // Remove conflicting package files so javac only compiles the standalone lab exercise
-                    try (Stream<Path> s = Files.walk(projectExecDir)) {
-                        s.filter(p -> p.toString().endsWith(".java"))
-                         .forEach(p -> { try { Files.deleteIfExists(p); } catch (Exception ignored) {} });
+                    if (validatedEntry.getParent() != null) {
+                        Files.createDirectories(validatedEntry.getParent());
                     }
-                    Path mainDir = projectExecDir.resolve("src/main/java");
-                    Files.createDirectories(mainDir);
-                    targetFile = mainDir.resolve(fileName);
-                }
-
-                Files.writeString(targetFile, source, StandardCharsets.UTF_8);
-
-                // Only persist to DB if this is a packaged project file belonging to the project (never pollute DB with lab code)
-                if (!pkg.isEmpty()) {
-                    try {
-                        String relativePath = projectExecDir.relativize(targetFile).toString().replace('\\', '/');
-                        fileService.saveOrUpdateFile(project, relativePath, source);
-                    } catch (Exception ignored) {}
+                    Files.writeString(validatedEntry, source, StandardCharsets.UTF_8);
                 }
             }
 
             // 2. Execute code in isolated process/container (never in the Spring Boot JVM)
-            ExecutionResult result = engine.runJavaProject(
+            ExecutionResult result = engine.runProject(
                     jobId,
                     projectExecDir.toString(),
                     request.getEntryFile(),
+                    languageId,
                     request.getStandardInput(),
                     timeoutSeconds,
                     proc -> activeProcesses.put(jobId, proc)
             );
 
-            // If Wandbox encountered public server network delay or container limits (OCI / crun / timeout), seamlessly fall back to local sandbox
-            if (engine == wandboxEngine && shouldFallbackFromWandbox(result) && localEngine.isAvailable()) {
-                result = localEngine.runJavaProject(
+            // If Wandbox encountered container/network/timeout limits and local toolchain exists for this language, fail over cleanly
+            if (engine == wandboxEngine && shouldFallbackFromWandbox(result) && localEngine.supportsLanguage(languageId)) {
+                result = localEngine.runProject(
                         jobId,
                         projectExecDir.toString(),
                         request.getEntryFile(),
+                        languageId,
                         request.getStandardInput(),
                         timeoutSeconds,
                         proc -> activeProcesses.put(jobId, proc)
                 );
+                job.setRunnerType(result.getRunnerType() != null ? result.getRunnerType() : localEngine.getRunnerName());
             }
 
             // Re-fetch job to check if it was cancelled while running
-            job = jobRepository.findById(jobId).orElse(job);
-            if (!"CANCELLED".equals(job.getStatus())) {
+            ExecutionJob latest = jobRepository.findById(jobId).orElse(job);
+            if (!"CANCELLED".equals(latest.getStatus())) {
                 job.setStatus(result.getStatus());
                 job.setExitCode(result.getExitCode());
                 job.setStdout(result.getStdout());
@@ -217,9 +324,11 @@ public class ExecutionService {
 
                 activityLogService.logActivity(project, user, "CODE_EXECUTED",
                         "Compiled & ran " + request.getEntryFile() + " (" + result.getStatus() + ", " + result.getDurationMs() + "ms)");
+            } else {
+                job = latest;
             }
 
-            return new ExecutionDto.ExecutionResultResponse(
+            ExecutionDto.ExecutionResultResponse resp = new ExecutionDto.ExecutionResultResponse(
                     job.getId(),
                     job.getStatus(),
                     job.getExitCode(),
@@ -229,6 +338,8 @@ public class ExecutionService {
                     job.getRunnerType(),
                     result.getSecurityNotice()
             );
+            resp.setLanguage(languageId);
+            return resp;
 
         } catch (Exception e) {
             job = jobRepository.findById(jobId).orElse(job);
@@ -258,10 +369,13 @@ public class ExecutionService {
         }
     }
 
-    @Transactional
     public ExecutionJob cancelJob(Long jobId, User user) {
         ExecutionJob job = getJobById(jobId);
         projectService.checkPermission(job.getProject(), user, com.codesync.model.Role.EDITOR);
+
+        if (!"RUNNING".equals(job.getStatus()) && !"QUEUED".equals(job.getStatus())) {
+            throw new IllegalArgumentException("Execution job #" + jobId + " is not currently active (" + job.getStatus() + ")");
+        }
 
         // Abort Wandbox in-flight execution if active
         wandboxEngine.cancelJob(jobId);
@@ -291,14 +405,12 @@ public class ExecutionService {
         return saved;
     }
 
-    @Transactional(readOnly = true)
     public List<ExecutionJob> getExecutionHistory(Long projectId, User user) {
         Project project = projectService.getProjectById(projectId);
         projectService.checkPermission(project, user, com.codesync.model.Role.VIEWER);
         return jobRepository.findByProjectOrderByCreatedAtDesc(project);
     }
 
-    @Transactional(readOnly = true)
     public ExecutionJob getJobById(Long id) {
         return jobRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Execution job not found with id: " + id));

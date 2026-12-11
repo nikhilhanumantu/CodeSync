@@ -7,7 +7,6 @@ import com.codesync.repository.CodingRoomRepository;
 import com.codesync.repository.ProjectMemberRepository;
 import com.codesync.repository.RoomMemberRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,7 +40,6 @@ public class RoomService {
         this.notificationService = notificationService;
     }
 
-    @Transactional
     public CodingRoom createRoom(RoomDto.CreateRoomRequest request, User host) {
         Project project = projectService.getProjectById(request.getProjectId());
         projectService.checkPermission(project, host, Role.EDITOR);
@@ -67,7 +65,6 @@ public class RoomService {
         return room;
     }
 
-    @Transactional
     public CodingRoom getRoomByCode(String code) {
         return roomRepository.findByRoomCode(code)
                 .orElseGet(() -> {
@@ -97,39 +94,35 @@ public class RoomService {
         });
     }
 
-    @Transactional(readOnly = true)
     public CodingRoom getRoomByInviteToken(String inviteToken) {
         return roomRepository.findByInviteToken(inviteToken)
                 .orElseThrow(() -> new NoSuchElementException("Coding room not found for invite token: " + inviteToken));
     }
 
-    @Transactional(readOnly = true)
     public CodingRoom getRoomById(Long id) {
         return roomRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Coding room not found with id: " + id));
     }
 
-    @Transactional(readOnly = true)
     public List<CodingRoom> getAccessibleRooms(User user) {
-        return roomRepository.findAccessibleRooms(user.getId());
+        List<Project> accessibleProjects = projectService.getAccessibleProjects(user);
+        if (accessibleProjects.isEmpty()) {
+            return List.of();
+        }
+        return roomRepository.findByIsActiveTrueAndProjectInOrderByUpdatedAtDesc(accessibleProjects);
     }
 
-    @Transactional
     public RoomMember joinRoom(String roomCode, User user) {
         CodingRoom room = getRoomByCode(roomCode);
         if (!Boolean.TRUE.equals(room.getIsActive())) {
             throw new IllegalStateException("Coding room is inactive");
         }
 
-        // If user is not yet a member of this project, grant access so they can collaborate seamlessly
+        // Enforce existing project membership (do not auto-grant EDITOR by roomCode alone)
         Project project = room.getProject();
-        if (!project.getOwner().getId().equals(user.getId())) {
-            var existingProjectMember = projectMemberRepository.findByProjectAndUser(project, user);
-            if (existingProjectMember.isEmpty()) {
-                ProjectMember pm = new ProjectMember(project, user, Role.EDITOR);
-                projectMemberRepository.save(pm);
-            }
-        }
+        projectService.checkPermission(project, user, Role.VIEWER);
+
+        Role effectiveRole = resolveProjectRole(project, user);
 
         RoomMember member = roomMemberRepository.findByRoomAndUser(room, user)
                 .map(m -> {
@@ -143,7 +136,7 @@ public class RoomService {
                         throw new IllegalStateException("Room has reached max capacity (" + room.getMaxMembers() + ")");
                     }
                     String color = CURSOR_COLORS[random.nextInt(CURSOR_COLORS.length)];
-                    RoomMember newMember = new RoomMember(room, user, Role.EDITOR, color);
+                    RoomMember newMember = new RoomMember(room, user, effectiveRole, color);
                     newMember.setIsOnline(true);
                     return roomMemberRepository.save(newMember);
                 });
@@ -154,14 +147,37 @@ public class RoomService {
         return member;
     }
 
-    @Transactional
     public CodingRoom joinByInviteToken(String inviteToken, User user) {
         CodingRoom room = getRoomByInviteToken(inviteToken);
+        if (!Boolean.TRUE.equals(room.getIsActive())) {
+            throw new IllegalStateException("Coding room is inactive");
+        }
+
+        Project project = room.getProject();
+        if (!project.getOwner().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
+            if (projectMemberRepository.findByProjectAndUser(project, user).isEmpty()) {
+                ProjectMember pm = new ProjectMember(project, user, Role.EDITOR);
+                projectMemberRepository.save(pm);
+            }
+        }
+
         joinRoom(room.getRoomCode(), user);
         return room;
     }
 
-    @Transactional
+    public boolean isRoomMember(CodingRoom room, User user) {
+        return roomMemberRepository.findByRoomAndUser(room, user).isPresent();
+    }
+
+    private Role resolveProjectRole(Project project, User user) {
+        if (project.getOwner().getId().equals(user.getId()) || user.getRole() == Role.ADMIN) {
+            return Role.OWNER;
+        }
+        return projectMemberRepository.findByProjectAndUser(project, user)
+                .map(ProjectMember::getRole)
+                .orElse(Role.VIEWER);
+    }
+
     public CodingRoom revokeInviteToken(String roomCode, User user) {
         CodingRoom room = getRoomByCode(roomCode);
         projectService.checkPermission(room.getProject(), user, Role.EDITOR);
@@ -175,7 +191,6 @@ public class RoomService {
         return saved;
     }
 
-    @Transactional
     public void updateMemberRole(String roomCode, Long userId, Role newRole, User caller) {
         CodingRoom room = getRoomByCode(roomCode);
         projectService.checkPermission(room.getProject(), caller, Role.OWNER);
@@ -196,7 +211,6 @@ public class RoomService {
         throw new NoSuchElementException("Member not found in room");
     }
 
-    @Transactional
     public void leaveRoom(String roomCode, User user) {
         CodingRoom room = getRoomByCode(roomCode);
         roomMemberRepository.findByRoomAndUser(room, user).ifPresent(m -> {
@@ -206,7 +220,6 @@ public class RoomService {
         });
     }
 
-    @Transactional
     public void updateCursor(String roomCode, User user, int line, int col) {
         CodingRoom room = getRoomByCode(roomCode);
         roomMemberRepository.findByRoomAndUser(room, user).ifPresent(m -> {
@@ -215,6 +228,14 @@ public class RoomService {
             m.setLastSeenAt(LocalDateTime.now());
             roomMemberRepository.save(m);
         });
+    }
+
+    public RoomDto.RoomResponse toResponse(CodingRoom room, User viewer) {
+        RoomDto.RoomResponse resp = toResponse(room);
+        if (viewer != null && resolveProjectRole(room.getProject(), viewer) == Role.VIEWER) {
+            resp.setInviteToken(null);
+        }
+        return resp;
     }
 
     public RoomDto.RoomResponse toResponse(CodingRoom room) {

@@ -1,9 +1,12 @@
 package com.codesync.websocket;
 
+import com.codesync.model.CodingRoom;
+import com.codesync.model.Role;
 import com.codesync.model.User;
 import com.codesync.repository.UserRepository;
 import com.codesync.security.JwtTokenProvider;
 import com.codesync.service.ChatService;
+import com.codesync.service.ProjectService;
 import com.codesync.service.RoomService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -14,6 +17,8 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,6 +32,7 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
     private final UserRepository userRepository;
     private final RoomService roomService;
     private final ChatService chatService;
+    private final ProjectService projectService;
 
     // Map: roomCode -> Set of active WebSocketSessions
     private final Map<String, Set<WebSocketSession>> roomSessions = new ConcurrentHashMap<>();
@@ -36,11 +42,13 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, String> sessionRooms = new ConcurrentHashMap<>();
 
     public CollaborationWebSocketHandler(JwtTokenProvider tokenProvider, UserRepository userRepository,
-                                         RoomService roomService, ChatService chatService) {
+                                         RoomService roomService, ChatService chatService,
+                                         ProjectService projectService) {
         this.tokenProvider = tokenProvider;
         this.userRepository = userRepository;
         this.roomService = roomService;
         this.chatService = chatService;
+        this.projectService = projectService;
     }
 
     @Override
@@ -49,37 +57,61 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
         String token = extractQueryParam(uri, "token");
         String roomCode = extractQueryParam(uri, "room");
 
-        if (token != null && tokenProvider.validateToken(token)) {
-            String username = tokenProvider.getUsernameFromJwt(token);
-            userRepository.findByUsername(username).ifPresent(user -> {
-                sessionUsers.put(session.getId(), user);
-            });
+        if (token == null || !tokenProvider.validateToken(token) || !tokenProvider.isAccessToken(token)) {
+            log.warn("Rejected unauthenticated WebSocket connection: sessionId={}", session.getId());
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
         }
 
-        if (roomCode != null) {
-            joinRoom(session, roomCode);
+        String username = tokenProvider.getUsernameFromJwt(token);
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null || roomCode == null || roomCode.isBlank()) {
+            log.warn("Rejected WebSocket connection (missing user or room): sessionId={}", session.getId());
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
         }
-        log.info("WebSocket connected: sessionId={}, room={}", session.getId(), roomCode);
+
+        try {
+            CodingRoom room = roomService.getRoomByCode(roomCode);
+            projectService.checkPermission(room.getProject(), user, Role.VIEWER);
+        } catch (Exception ex) {
+            log.warn("Rejected unauthorized WebSocket connection for user={} room={}: {}", username, roomCode, ex.getMessage());
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        sessionUsers.put(session.getId(), user);
+        joinRoom(session, roomCode);
+        log.info("WebSocket connected: sessionId={}, user={}, room={}", session.getId(), user.getUsername(), roomCode);
     }
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+        User user = sessionUsers.get(session.getId());
+        if (user == null) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
         String payload = message.getPayload();
         CollaborationMessage msg = objectMapper.readValue(payload, CollaborationMessage.class);
 
-        User user = sessionUsers.get(session.getId());
-        if (user != null) {
-            msg.setSenderUsername(user.getUsername());
-            msg.setSenderUserId(user.getId());
-            msg.setSenderAvatar(user.getAvatarUrl());
+        msg.setSenderUsername(user.getUsername());
+        msg.setSenderUserId(user.getId());
+        msg.setSenderAvatar(user.getAvatarUrl());
+
+        String authorizedRoom = sessionRooms.get(session.getId());
+        String roomCode = msg.getRoomCode() != null ? msg.getRoomCode() : authorizedRoom;
+        if (roomCode == null || (authorizedRoom != null && !authorizedRoom.equals(roomCode))) {
+            return;
         }
 
-        String roomCode = msg.getRoomCode();
-        if (roomCode == null) {
-            roomCode = sessionRooms.get(session.getId());
-        }
-
-        if (roomCode == null) {
+        CodingRoom room;
+        try {
+            room = roomService.getRoomByCode(roomCode);
+            projectService.checkPermission(room.getProject(), user, Role.VIEWER);
+        } catch (Exception ex) {
+            session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
 
@@ -91,7 +123,7 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
                 break;
 
             case "CURSOR_UPDATE":
-                if (user != null && msg.getCursorLine() != null && msg.getCursorCol() != null) {
+                if (msg.getCursorLine() != null && msg.getCursorCol() != null) {
                     roomService.updateCursor(roomCode, user, msg.getCursorLine(), msg.getCursorCol());
                 }
                 // Broadcast cursor to other users in the room
@@ -99,12 +131,14 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
                 break;
 
             case "SYNC_UPDATE":
+                projectService.checkPermission(room.getProject(), user, Role.EDITOR);
                 // Broadcast CRDT or incremental code updates
                 broadcastToRoom(roomCode, msg, session);
                 break;
 
             case "CHAT_MESSAGE":
-                if (user != null && msg.getPayload() != null && !msg.getPayload().isBlank()) {
+                projectService.checkPermission(room.getProject(), user, Role.EDITOR);
+                if (msg.getPayload() != null && !msg.getPayload().isBlank()) {
                     chatService.postMessage(roomCode, user, msg.getPayload(), "TEXT", null);
                 }
                 broadcastToRoom(roomCode, msg, session);
@@ -186,11 +220,11 @@ public class CollaborationWebSocketHandler extends TextWebSocketHandler {
     }
 
     private String extractQueryParam(URI uri, String key) {
-        if (uri == null || uri.getQuery() == null) return null;
-        for (String param : uri.getQuery().split("&")) {
-            String[] pair = param.split("=");
-            if (pair.length == 2 && pair[0].equalsIgnoreCase(key)) {
-                return pair[1];
+        if (uri == null || uri.getRawQuery() == null) return null;
+        for (String param : uri.getRawQuery().split("&")) {
+            String[] pair = param.split("=", 2);
+            if (pair.length == 2 && URLDecoder.decode(pair[0], StandardCharsets.UTF_8).equalsIgnoreCase(key)) {
+                return URLDecoder.decode(pair[1], StandardCharsets.UTF_8);
             }
         }
         return null;

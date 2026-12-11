@@ -1,50 +1,45 @@
 package com.codesync.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "project_files", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"project_id", "path"})
-})
+@Document(collection = "project_files")
+@CompoundIndex(name = "project_path_idx", def = "{'project': 1, 'path': 1}", unique = true)
 public class ProjectFile {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
+    @DocumentReference
     @JsonIgnoreProperties("members")
     private Project project;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id")
+    @DocumentReference
     private ProjectFile parent;
 
-    @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false, length = 500)
     private String path;
 
-    @Column(name = "is_directory", nullable = false)
+    @Field("is_directory")
     private Boolean isDirectory = false;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
     private String content = "";
 
-    @Column(length = 30)
     private String language = "java";
 
-    @Column(name = "size_bytes")
+    @Field("size_bytes")
     private Long sizeBytes = 0L;
 
-    @Column(name = "created_at", updatable = false)
+    @Field("created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = "updated_at")
+    @Field("updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     public ProjectFile() {}
@@ -57,20 +52,6 @@ public class ProjectFile {
         this.content = content != null ? content : "";
         this.language = language != null ? language : "java";
         this.sizeBytes = content != null ? (long) content.length() : 0L;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-        if (content != null) {
-            sizeBytes = (long) content.length();
-        }
     }
 
     public Long getId() { return id; }
@@ -92,8 +73,8 @@ public class ProjectFile {
     public void setIsDirectory(Boolean isDirectory) { this.isDirectory = isDirectory; }
 
     public String getContent() { return content; }
-    public void setContent(String content) { 
-        this.content = content; 
+    public void setContent(String content) {
+        this.content = content;
         if (content != null) {
             this.sizeBytes = (long) content.length();
         }

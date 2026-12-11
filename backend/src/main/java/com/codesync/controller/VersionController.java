@@ -37,7 +37,8 @@ public class VersionController {
     @GetMapping("/file/{fileId}")
     public ResponseEntity<ApiResponse<List<VersionDto.VersionResponse>>> getVersions(
             @PathVariable Long fileId) {
-        List<VersionDto.VersionResponse> versions = versionService.getVersionsForFile(fileId);
+        User user = authService.getCurrentAuthenticatedUser();
+        List<VersionDto.VersionResponse> versions = versionService.getVersionsForFile(fileId, user);
         return ResponseEntity.ok(ApiResponse.success(versions));
     }
 
@@ -62,7 +63,8 @@ public class VersionController {
             @PathVariable Long fileId,
             @RequestParam int oldVersion,
             @RequestParam int newVersion) {
-        VersionDto.VersionDiffResponse diff = versionService.compareVersions(fileId, oldVersion, newVersion);
+        User user = authService.getCurrentAuthenticatedUser();
+        VersionDto.VersionDiffResponse diff = versionService.compareVersions(fileId, oldVersion, newVersion, user);
         return ResponseEntity.ok(ApiResponse.success(diff));
     }
 }

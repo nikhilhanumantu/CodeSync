@@ -4,10 +4,10 @@ import com.codesync.dto.AuthDto;
 import com.codesync.dto.VersionDto;
 import com.codesync.model.FileVersion;
 import com.codesync.model.ProjectFile;
+import com.codesync.model.Role;
 import com.codesync.model.User;
 import com.codesync.repository.FileVersionRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -16,50 +16,48 @@ public class VersionService {
 
     private final FileVersionRepository versionRepository;
     private final FileService fileService;
+    private final ProjectService projectService;
 
-    public VersionService(FileVersionRepository versionRepository, FileService fileService) {
+    public VersionService(FileVersionRepository versionRepository, FileService fileService, ProjectService projectService) {
         this.versionRepository = versionRepository;
         this.fileService = fileService;
+        this.projectService = projectService;
     }
 
-    @Transactional
     public FileVersion createSnapshot(VersionDto.CreateSnapshotRequest request, User author) {
         ProjectFile file = fileService.getFileById(request.getFileId());
-        String currentContent = request.getContent() != null ? request.getContent() : file.getContent();
+        projectService.checkPermission(file.getProject(), author, Role.EDITOR);
 
-        int nextVersion = versionRepository.findFirstByFileOrderByVersionNumberDesc(file)
-                .map(v -> v.getVersionNumber() + 1)
-                .orElse(1);
+        String currentContent = request.getContent() != null ? request.getContent() : (file.getContent() != null ? file.getContent() : "");
 
-        // Calculate lines added/deleted compared to previous version
+        Optional<FileVersion> prevOpt = versionRepository.findFirstByFileOrderByVersionNumberDesc(file);
+        int nextVersion = prevOpt.map(v -> v.getVersionNumber() + 1).orElse(1);
+
         int added = 0;
         int deleted = 0;
-        Optional<FileVersion> prevOpt = versionRepository.findFirstByFileOrderByVersionNumberDesc(file);
         if (prevOpt.isPresent()) {
-            String prevContent = prevOpt.get().getContentSnapshot();
-            int prevLines = prevContent.split("\n").length;
-            int curLines = currentContent.split("\n").length;
-            if (curLines >= prevLines) {
-                added = curLines - prevLines;
-            } else {
-                deleted = prevLines - curLines;
-            }
-        } else {
-            added = currentContent.split("\n").length;
+            String prevContent = prevOpt.get().getContentSnapshot() != null ? prevOpt.get().getContentSnapshot() : "";
+            DiffComputation diff = computeDiffLines(prevContent, currentContent);
+            added = diff.added;
+            deleted = diff.deleted;
+        } else if (!currentContent.isEmpty()) {
+            added = currentContent.split("\\r?\\n", -1).length;
         }
 
         FileVersion version = new FileVersion(
                 file, nextVersion, request.getCommitMessage(), currentContent, author, added, deleted
         );
 
-        // Also update file content in DB
+        // Also update file content in DB explicitly
         file.setContent(currentContent);
+        fileService.saveFile(file);
         return versionRepository.save(version);
     }
 
-    @Transactional(readOnly = true)
-    public List<VersionDto.VersionResponse> getVersionsForFile(Long fileId) {
+    public List<VersionDto.VersionResponse> getVersionsForFile(Long fileId, User user) {
         ProjectFile file = fileService.getFileById(fileId);
+        projectService.checkPermission(file.getProject(), user, Role.VIEWER);
+
         List<FileVersion> list = versionRepository.findByFileOrderByVersionNumberDesc(file);
 
         List<VersionDto.VersionResponse> responses = new ArrayList<>();
@@ -87,12 +85,12 @@ public class VersionService {
         return r;
     }
 
-    @Transactional
     public ProjectFile restoreVersion(Long versionId, User user) {
         FileVersion version = versionRepository.findById(versionId)
                 .orElseThrow(() -> new NoSuchElementException("Version not found with id: " + versionId));
 
         ProjectFile file = version.getFile();
+        projectService.checkPermission(file.getProject(), user, Role.EDITOR);
         file.setContent(version.getContentSnapshot());
 
         // Create a new version recording the restore
@@ -105,15 +103,25 @@ public class VersionService {
         return file;
     }
 
-    public VersionDto.VersionDiffResponse compareVersions(Long fileId, int oldVersionNum, int newVersionNum) {
+    public VersionDto.VersionDiffResponse compareVersions(Long fileId, int oldVersionNum, int newVersionNum, User user) {
         ProjectFile file = fileService.getFileById(fileId);
+        projectService.checkPermission(file.getProject(), user, Role.VIEWER);
+
         FileVersion oldV = versionRepository.findByFileAndVersionNumber(file, oldVersionNum)
                 .orElseThrow(() -> new NoSuchElementException("Version " + oldVersionNum + " not found"));
         FileVersion newV = versionRepository.findByFileAndVersionNumber(file, newVersionNum)
                 .orElseThrow(() -> new NoSuchElementException("Version " + newVersionNum + " not found"));
 
-        String[] oldLines = oldV.getContentSnapshot().split("\\r?\\n", -1);
-        String[] newLines = newV.getContentSnapshot().split("\\r?\\n", -1);
+        DiffComputation diff = computeDiffLines(
+                oldV.getContentSnapshot() != null ? oldV.getContentSnapshot() : "",
+                newV.getContentSnapshot() != null ? newV.getContentSnapshot() : ""
+        );
+        return new VersionDto.VersionDiffResponse(oldVersionNum, newVersionNum, diff.lines, diff.added, diff.deleted);
+    }
+
+    private DiffComputation computeDiffLines(String oldContent, String newContent) {
+        String[] oldLines = oldContent.split("\\r?\\n", -1);
+        String[] newLines = newContent.split("\\r?\\n", -1);
 
         int m = oldLines.length;
         int n = newLines.length;
@@ -143,7 +151,7 @@ public class VersionService {
                 reversed.add(new VersionDto.DiffLine("ADDED", null, j, newLines[j - 1]));
                 j--;
                 added++;
-            } else if (i > 0 && (j == 0 || dp[i][j - 1] < dp[i - 1][j])) {
+            } else {
                 reversed.add(new VersionDto.DiffLine("DELETED", i, null, oldLines[i - 1]));
                 i--;
                 deleted++;
@@ -151,6 +159,18 @@ public class VersionService {
         }
 
         Collections.reverse(reversed);
-        return new VersionDto.VersionDiffResponse(oldVersionNum, newVersionNum, reversed, added, deleted);
+        return new DiffComputation(reversed, added, deleted);
+    }
+
+    private static class DiffComputation {
+        final List<VersionDto.DiffLine> lines;
+        final int added;
+        final int deleted;
+
+        DiffComputation(List<VersionDto.DiffLine> lines, int added, int deleted) {
+            this.lines = lines;
+            this.added = added;
+            this.deleted = deleted;
+        }
     }
 }
