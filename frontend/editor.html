@@ -649,7 +649,10 @@
       </div>
       <div class="space-y-4">
         <div>
-          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Room Code</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[12px] font-semibold text-[#A6A2C2]">Room Code</label>
+            <span id="share-visibility-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Checking access...</span>
+          </div>
           <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D]">
             <span id="modal-room-code" class="font-mono font-bold text-white text-[15px] tracking-widest">JAVA-4821</span>
             <button onclick="copyRoomCode()" class="text-[12px] text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer">
@@ -657,6 +660,26 @@
               <span>Copy</span>
             </button>
           </div>
+          <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#8E89AD]">
+            <span id="share-visibility-hint" class="leading-snug">Share the Direct Invitation Link or enable Room Code access.</span>
+            <button id="share-visibility-toggle-btn" type="button" onclick="toggleProjectRoomAccess()" class="shrink-0 px-2.5 py-1 rounded-lg bg-[#28243D] hover:bg-primary text-white text-[11px] font-semibold transition-colors cursor-pointer hidden">
+              Allow Room Code
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Add Collaborator by Username or Email</label>
+          <div class="flex items-center gap-2">
+            <input id="share-collab-username" type="text" placeholder="e.g. kiran or kiran@codesync.dev" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[12px] text-white placeholder-[#7B7699] focus:outline-none focus:border-primary"/>
+            <select id="share-collab-role" class="px-2 py-2 rounded-xl bg-[#201C31] border border-[#28243D] text-[11px] font-semibold text-[#D1CADF] focus:outline-none">
+              <option value="EDITOR">EDITOR</option>
+              <option value="VIEWER">VIEWER</option>
+            </select>
+            <button id="share-collab-submit-btn" type="button" onclick="submitShareAddCollaborator()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[12px] transition-colors cursor-pointer shrink-0">
+              Add
+            </button>
+          </div>
+          <p id="share-collab-status" class="hidden text-[11px] mt-1.5"></p>
         </div>
         <div>
           <label class="block text-[12px] font-semibold text-[#A6A2C2] mb-1">Direct Invitation Link</label>
@@ -670,7 +693,7 @@
         </div>
         <div class="p-3 rounded-xl bg-[#13111C] border border-[#28243D]/60 text-[11px] text-[#A6A2C2] flex items-center gap-2">
           <span class="material-symbols-outlined text-emerald-400 text-[18px]">security</span>
-          <span>Anyone with this link can join this room in real time and edit code collaboratively.</span>
+          <span>Anyone with this Direct Invitation Link joins as a collaborator in real time.</span>
         </div>
       </div>
       <div class="mt-6 flex justify-end">
@@ -3133,16 +3156,115 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
       }
 
+      let currentProjectVisibility = 'PRIVATE';
+
+      function updateShareVisibilityUI() {
+        const badge = document.getElementById('share-visibility-badge');
+        const hint = document.getElementById('share-visibility-hint');
+        const toggleBtn = document.getElementById('share-visibility-toggle-btn');
+        const isShared = currentProjectVisibility === 'SHARED' || currentProjectVisibility === 'PUBLIC';
+        if (badge) {
+          badge.className = isShared
+            ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+            : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          badge.innerText = isShared ? 'Shared (Room Code Open)' : 'Private (Invite Link Only)';
+        }
+        if (hint) {
+          hint.innerText = isShared
+            ? 'Signed-in teammates can join directly using Room Code ' + (roomCode || '') + '.'
+            : 'Private workspace — teammates need the Direct Invitation Link or Collaborator invite below.';
+        }
+        if (toggleBtn) {
+          toggleBtn.classList.remove('hidden');
+          toggleBtn.innerText = isShared ? 'Make Private' : 'Allow Room Code';
+        }
+      }
+
+      window.toggleProjectRoomAccess = async function() {
+        if (!projectId) return;
+        const nextVis = (currentProjectVisibility === 'SHARED' || currentProjectVisibility === 'PUBLIC') ? 'PRIVATE' : 'SHARED';
+        const toggleBtn = document.getElementById('share-visibility-toggle-btn');
+        if (toggleBtn) toggleBtn.disabled = true;
+        try {
+          const res = await CodeSyncAPI.updateProject(projectId, { visibility: nextVis });
+          if (res && res.success && res.data) {
+            currentProjectVisibility = res.data.visibility || nextVis;
+            updateShareVisibilityUI();
+            showIdeToast(
+              nextVis === 'SHARED'
+                ? `Room Code ${roomCode} is now open for teammates to join!`
+                : 'Workspace switched to Private (invite link / collaborators only).',
+              'success'
+            );
+          } else {
+            showIdeToast((res && res.message) || 'Only project owners can change visibility.', 'error');
+          }
+        } catch (err) {
+          showIdeToast('Could not update visibility: ' + err.message, 'error');
+        } finally {
+          if (toggleBtn) toggleBtn.disabled = false;
+        }
+      };
+
+      window.submitShareAddCollaborator = async function() {
+        const input = document.getElementById('share-collab-username');
+        const roleSel = document.getElementById('share-collab-role');
+        const statusEl = document.getElementById('share-collab-status');
+        const btn = document.getElementById('share-collab-submit-btn');
+        const target = input ? input.value.trim() : '';
+        if (!target || !projectId) return;
+
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.classList.add('hidden');
+        try {
+          const role = roleSel ? roleSel.value : 'EDITOR';
+          const res = await CodeSyncAPI.addCollaborator(projectId, target, role);
+          if (res && res.success) {
+            if (input) input.value = '';
+            if (statusEl) {
+              statusEl.className = 'text-[11px] mt-1.5 text-emerald-400 font-medium';
+              statusEl.innerText = `${target} added as ${role}. Room ${roomCode} is now accessible in their Coding Rooms!`;
+              statusEl.classList.remove('hidden');
+            }
+          } else {
+            if (statusEl) {
+              statusEl.className = 'text-[11px] mt-1.5 text-red-400 font-medium';
+              statusEl.innerText = (res && res.message) || 'Failed to add collaborator.';
+              statusEl.classList.remove('hidden');
+            }
+          }
+        } catch (err) {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] mt-1.5 text-red-400 font-medium';
+            statusEl.innerText = err.message || 'Error adding collaborator.';
+            statusEl.classList.remove('hidden');
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+
       window.openShareModal = async function() {
         const modal = document.getElementById('share-modal');
         const shareUrlInput = document.getElementById('share-url-input');
         const modalRoomCode = document.getElementById('modal-room-code');
+        const statusEl = document.getElementById('share-collab-status');
+        if (statusEl) statusEl.classList.add('hidden');
         if (modal && shareUrlInput) {
           if (modalRoomCode) modalRoomCode.innerText = roomCode || 'Provisioning...';
           shareUrlInput.value = roomCode ? buildShareInviteUrl() : 'Preparing invite link...';
           modal.classList.remove('hidden');
           if (!roomCode) {
             await ensureActiveRoomForWorkspace();
+          }
+          if (projectId) {
+            try {
+              const pRes = await CodeSyncAPI.getProject(projectId);
+              if (pRes && pRes.success && pRes.data) {
+                currentProjectVisibility = pRes.data.visibility || 'PRIVATE';
+                updateShareVisibilityUI();
+              }
+            } catch (e) {}
           }
           if (modalRoomCode) modalRoomCode.innerText = roomCode || 'N/A';
           shareUrlInput.value = buildShareInviteUrl();

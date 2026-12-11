@@ -280,8 +280,15 @@ public class RoomService {
             throw new IllegalStateException("Coding room is inactive");
         }
 
-        // Enforce existing project membership (do not auto-grant EDITOR by roomCode alone)
+        // Allow room-code join directly for SHARED/PUBLIC projects; keep PRIVATE projects invite-token / collaborator only
         Project project = room.getProject();
+        boolean isSharedOrPublic = "SHARED".equalsIgnoreCase(project.getVisibility())
+                || "PUBLIC".equalsIgnoreCase(project.getVisibility());
+        if (isSharedOrPublic && !project.getOwner().getId().equals(user.getId()) && user.getRole() != Role.ADMIN) {
+            if (projectMemberRepository.findByProjectAndUser(project, user).isEmpty()) {
+                projectMemberRepository.save(new ProjectMember(project, user, Role.EDITOR));
+            }
+        }
         projectService.checkPermission(project, user, Role.VIEWER);
 
         Role effectiveRole = resolveProjectRole(project, user);

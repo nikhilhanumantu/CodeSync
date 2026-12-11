@@ -278,11 +278,15 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    function openJoinModal(prefill = '') {
+    function openJoinModal(prefill = '', autoSubmit = false) {
       if (joinCodeError) joinCodeError.classList.add('hidden');
       if (joinCodeInput) joinCodeInput.value = prefill;
       if (joinModal) joinModal.classList.remove('hidden');
-      if (joinCodeInput) setTimeout(() => joinCodeInput.focus(), 60);
+      if (autoSubmit && prefill) {
+        submitJoinByCodeOrInvite(prefill);
+      } else if (joinCodeInput) {
+        setTimeout(() => joinCodeInput.focus(), 60);
+      }
     }
     window.openJoinModal = openJoinModal;
 
@@ -317,7 +321,10 @@
           window.location.href = `editor.html?room=${encodeURIComponent(res.data.roomCode)}&project=${encodeURIComponent(res.data.projectId || '')}`;
           return;
         }
-        const msg = (res && res.message) || 'Could not join room. Check the room code or ask the owner for an invite link.';
+        const rawMsg = (res && res.message) || '';
+        const msg = /does not have access|forbidden/i.test(rawMsg)
+          ? 'This room belongs to a Private project. Paste the owner\'s Direct Invitation Link (?invite=...) above, or ask the project owner to add you as a collaborator or click "Allow Room Code" in Share.'
+          : (rawMsg || 'Could not join room. Check the room code or ask the owner for an invite link.');
         if (joinCodeError) {
           joinCodeError.innerText = msg;
           joinCodeError.classList.remove('hidden');
@@ -465,7 +472,8 @@
 
     function renderRooms() {
       if (!roomListContainer) return;
-      const search = (searchInput ? searchInput.value : '').toLowerCase().trim();
+      const searchRaw = (searchInput ? searchInput.value : '').trim();
+      const search = searchRaw.toLowerCase();
       const currentUser = AuthManager.getUser();
 
       let filtered = allRooms.filter(r => {
@@ -489,18 +497,23 @@
       });
 
       if (filtered.length === 0) {
-        const looksLikeCode = /^[A-Za-z0-9-]{4,16}$/.test(search);
+        const looksLikeInvite = searchRaw.includes('invite=') || (searchRaw.length > 16 && /^[a-f0-9-]+$/i.test(searchRaw));
+        const looksLikeCode = /^[A-Za-z0-9-]{4,16}$/.test(searchRaw);
         roomListContainer.innerHTML = `
           <div class="py-16 text-center text-on-surface-variant text-sm bg-surface-container-lowest rounded-2xl border border-surface-container flex flex-col items-center gap-3 px-4">
             <span class="material-symbols-outlined text-outline text-[40px]">meeting_room</span>
             <p class="font-semibold text-on-surface">No coding rooms found</p>
-            <p class="text-xs text-on-surface-variant max-w-sm">Create a new coding room, paste an invite link, or try joining with a shared room code.</p>
+            <p class="text-xs text-on-surface-variant max-w-sm">Create a new coding room, paste an invite link, or join a shared room code.</p>
             <div class="flex items-center justify-center gap-2 flex-wrap mt-2">
-              ${looksLikeCode ? `
-                <button type="button" onclick="openJoinModal('${escapeHtml(search.toUpperCase())}')" class="px-space-lg py-2 rounded-xl bg-surface-container-high text-primary font-label-md text-label-md hover:bg-primary hover:text-white transition-all cursor-pointer">
-                  Join Code "${escapeHtml(search.toUpperCase())}"
+              ${looksLikeInvite ? `
+                <button type="button" onclick="openJoinModal('${escapeHtml(searchRaw)}', true)" class="px-space-lg py-2 rounded-xl bg-surface-container-high text-primary font-label-md text-label-md hover:bg-primary hover:text-white transition-all cursor-pointer">
+                  Join via Invite Link
                 </button>
-              ` : ''}
+              ` : (looksLikeCode ? `
+                <button type="button" onclick="openJoinModal('${escapeHtml(searchRaw.toUpperCase())}', true)" class="px-space-lg py-2 rounded-xl bg-surface-container-high text-primary font-label-md text-label-md hover:bg-primary hover:text-white transition-all cursor-pointer">
+                  Join Code "${escapeHtml(searchRaw.toUpperCase())}"
+                </button>
+              ` : '')}
               <button type="button" onclick="openModal()" class="px-space-lg py-2 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer">
                 + Launch Coding Room
               </button>
