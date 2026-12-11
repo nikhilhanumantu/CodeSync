@@ -83,11 +83,11 @@ public class SecurityHardeningAndVersioningTest {
             mockMvc.perform(get("/assets/mascot-register.png")).andExpect(status().isOk());
             mockMvc.perform(get("/assets/mascot-register-wave.png")).andExpect(status().isOk());
             mockMvc.perform(get("/assets/mascot-register-robot-wave.png")).andExpect(status().isOk());
-            mockMvc.perform(get("/assets/syncy/waving-hand.svg")).andExpect(status().isOk());
-            mockMvc.perform(get("/assets/robot/waving-hand.svg")).andExpect(status().isOk());
-            mockMvc.perform(get("/assets/effects/floating-icons/java.svg")).andExpect(status().isOk());
-            mockMvc.perform(get("/assets/effects/holographic-panels/login-panel.svg")).andExpect(status().isOk());
-            mockMvc.perform(get("/assets/effects/particles/orbit.svg")).andExpect(status().isOk());
+            mockMvc.perform(get("/assets/mascot-forgot-idle.png")).andExpect(status().isOk());
+            mockMvc.perform(get("/assets/mascot-forgot-send.png")).andExpect(status().isOk());
+            mockMvc.perform(get("/assets/mascot-forgot-sent.png")).andExpect(status().isOk());
+            mockMvc.perform(get("/assets/codesync-logo.svg")).andExpect(status().isOk());
+            mockMvc.perform(get("/assets/lang/java.png")).andExpect(status().isOk());
 
             // 1. Verify /api/auth/register ignores "role": "ADMIN" and assigns Role.EDITOR
             MvcResult regRes = mockMvc.perform(post("/api/auth/register")
