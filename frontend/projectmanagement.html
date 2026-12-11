@@ -748,7 +748,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-space-xs flex-wrap">
                 <a href="editor.html?project=${Number(p.id)}" class="font-headline-md text-headline-md font-bold text-on-surface hover:text-primary transition-colors truncate">${escapeHtml(p.name)}</a>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(p.visibility === 'SHARED' || p.visibility === 'PUBLIC') ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
                 ${p.isArchived ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Archived</span>' : ''}
               </div>
               <p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5 max-w-md">${escapeHtml(p.description || 'Multi-language collaborative workspace')}</p>
@@ -791,7 +791,7 @@
                 </div>
               </div>
               <div class="flex items-center gap-1">
-                <span class="px-2.5 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold ${p.visibility === 'SHARED' ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold ${(p.visibility === 'SHARED' || p.visibility === 'PUBLIC') ? 'bg-secondary-fixed text-on-secondary-fixed' : 'bg-surface-container text-on-surface-variant'}">${escapeHtml(p.visibility || 'PRIVATE')}</span>
                 ${p.isArchived ? '<span class="px-2 py-0.5 rounded-full font-badge-cursor text-badge-cursor font-bold bg-amber-100 text-amber-800">Archived</span>' : ''}
               </div>
             </div>

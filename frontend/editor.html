@@ -761,9 +761,22 @@
           </div>
           <input type="checkbox" id="setting-line-numbers" checked onchange="applyEditorSettings()" class="accent-primary h-4 w-4 rounded cursor-pointer"/>
         </div>
+        <div class="pt-3 border-t border-[#28243D]/60 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-white">Room Type</span>
+              <span id="setting-room-visibility-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Private</span>
+            </div>
+            <div id="setting-room-visibility-desc" class="text-[11px] text-[#8E89AD]">Private (invite only) or Public (open by room code)</div>
+          </div>
+          <select id="setting-room-visibility" onchange="updateRoomVisibilityFromSettings(this.value)" class="shrink-0 bg-[#201C31] border border-[#28243D] text-white rounded-lg px-2.5 py-1 text-[12px] focus:outline-none focus:border-primary cursor-pointer">
+            <option value="PRIVATE">Private</option>
+            <option value="PUBLIC">Public</option>
+          </select>
+        </div>
       </div>
       <div class="mt-6 flex justify-end">
-        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white text-[13px] font-semibold transition-all cursor-pointer">
+        <button onclick="saveSettingsPreferences()" class="px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white text-[13px] font-semibold transition-all cursor-pointer">
           Save Preferences
         </button>
       </div>
@@ -3157,6 +3170,39 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       }
 
       let currentProjectVisibility = 'PRIVATE';
+      let currentProjectOwner = null;
+
+      function syncSettingsRoomVisibilityUI() {
+        const sel = document.getElementById('setting-room-visibility');
+        const badge = document.getElementById('setting-room-visibility-badge');
+        const desc = document.getElementById('setting-room-visibility-desc');
+        const isPublic = currentProjectVisibility === 'SHARED' || currentProjectVisibility === 'PUBLIC';
+        const isOwnerOrAdmin = !currentProjectOwner || !currentUser
+          || Number(currentProjectOwner.id) === Number(currentUser.id)
+          || currentUser.role === 'ADMIN';
+
+        if (sel) {
+          sel.value = isPublic ? 'PUBLIC' : 'PRIVATE';
+          sel.disabled = !isOwnerOrAdmin;
+          sel.classList.toggle('opacity-60', !isOwnerOrAdmin);
+          sel.classList.toggle('cursor-not-allowed', !isOwnerOrAdmin);
+        }
+        if (badge) {
+          badge.className = isPublic
+            ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+            : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          badge.innerText = isPublic ? 'Public' : 'Private';
+        }
+        if (desc) {
+          if (!isOwnerOrAdmin) {
+            desc.innerText = `Only the project owner (${currentProjectOwner.username || 'owner'}) can change room type.`;
+          } else {
+            desc.innerText = isPublic
+              ? 'Public — teammates can join using Room Code ' + (roomCode || '') + '.'
+              : 'Private — teammates need the Direct Invitation Link or collaborator invite.';
+          }
+        }
+      }
 
       function updateShareVisibilityUI() {
         const badge = document.getElementById('share-visibility-badge');
@@ -3167,7 +3213,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
           badge.className = isShared
             ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
             : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-          badge.innerText = isShared ? 'Shared (Room Code Open)' : 'Private (Invite Link Only)';
+          badge.innerText = isShared ? 'Public (Room Code Open)' : 'Private (Invite Link Only)';
         }
         if (hint) {
           hint.innerText = isShared
@@ -3176,31 +3222,33 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
         }
         if (toggleBtn) {
           toggleBtn.classList.remove('hidden');
-          toggleBtn.innerText = isShared ? 'Make Private' : 'Allow Room Code';
+          toggleBtn.innerText = isShared ? 'Make Private' : 'Make Public';
         }
+        syncSettingsRoomVisibilityUI();
       }
 
       window.toggleProjectRoomAccess = async function() {
         if (!projectId) return;
-        const nextVis = (currentProjectVisibility === 'SHARED' || currentProjectVisibility === 'PUBLIC') ? 'PRIVATE' : 'SHARED';
+        const nextVis = (currentProjectVisibility === 'SHARED' || currentProjectVisibility === 'PUBLIC') ? 'PRIVATE' : 'PUBLIC';
         const toggleBtn = document.getElementById('share-visibility-toggle-btn');
         if (toggleBtn) toggleBtn.disabled = true;
         try {
           const res = await CodeSyncAPI.updateProject(projectId, { visibility: nextVis });
           if (res && res.success && res.data) {
             currentProjectVisibility = res.data.visibility || nextVis;
+            if (res.data.owner) currentProjectOwner = res.data.owner;
             updateShareVisibilityUI();
             showIdeToast(
-              nextVis === 'SHARED'
-                ? `Room Code ${roomCode} is now open for teammates to join!`
+              nextVis === 'PUBLIC'
+                ? `Room ${roomCode || ''} is now Public — teammates can join via Room Code!`
                 : 'Workspace switched to Private (invite link / collaborators only).',
               'success'
             );
           } else {
-            showIdeToast((res && res.message) || 'Only project owners can change visibility.', 'error');
+            showIdeToast((res && res.message) || 'Only project owners can change room type.', 'error');
           }
         } catch (err) {
-          showIdeToast('Could not update visibility: ' + err.message, 'error');
+          showIdeToast('Could not update room type: ' + err.message, 'error');
         } finally {
           if (toggleBtn) toggleBtn.disabled = false;
         }
@@ -3262,6 +3310,7 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
               const pRes = await CodeSyncAPI.getProject(projectId);
               if (pRes && pRes.success && pRes.data) {
                 currentProjectVisibility = pRes.data.visibility || 'PRIVATE';
+                if (pRes.data.owner) currentProjectOwner = pRes.data.owner;
                 updateShareVisibilityUI();
               }
             } catch (e) {}
@@ -3308,14 +3357,65 @@ A real-time collaborative Java 21 project built on CodeSync IDE.
       if (shareBtn) shareBtn.addEventListener('click', openShareModal);
 
       // Settings Modal
-      window.openSettingsModal = function() {
+      window.openSettingsModal = async function() {
         const modal = document.getElementById('settings-modal');
-        if (modal) modal.classList.remove('hidden');
+        if (modal) {
+          syncSettingsRoomVisibilityUI();
+          modal.classList.remove('hidden');
+        }
+        if (projectId) {
+          try {
+            const pRes = await CodeSyncAPI.getProject(projectId);
+            if (pRes && pRes.success && pRes.data) {
+              currentProjectVisibility = pRes.data.visibility || 'PRIVATE';
+              if (pRes.data.owner) currentProjectOwner = pRes.data.owner;
+              updateShareVisibilityUI();
+            }
+          } catch (e) {}
+        }
       };
 
       window.closeSettingsModal = function() {
         const modal = document.getElementById('settings-modal');
         if (modal) modal.classList.add('hidden');
+      };
+
+      window.updateRoomVisibilityFromSettings = async function(nextVis) {
+        if (!projectId) return false;
+        const normalized = (nextVis === 'PUBLIC' || nextVis === 'SHARED') ? 'PUBLIC' : 'PRIVATE';
+        const sel = document.getElementById('setting-room-visibility');
+        if (sel) sel.disabled = true;
+        try {
+          const res = await CodeSyncAPI.updateProject(projectId, { visibility: normalized });
+          if (res && res.success && res.data) {
+            currentProjectVisibility = res.data.visibility || normalized;
+            if (res.data.owner) currentProjectOwner = res.data.owner;
+            updateShareVisibilityUI();
+            showIdeToast(
+              normalized === 'PUBLIC'
+                ? `Room type updated to Public — Room Code ${roomCode || ''} is now open!`
+                : 'Room type updated to Private (invite link / collaborators only).',
+              'success'
+            );
+            return true;
+          } else {
+            syncSettingsRoomVisibilityUI();
+            showIdeToast((res && res.message) || 'Only the project owner can change room type.', 'error');
+            return false;
+          }
+        } catch (err) {
+          syncSettingsRoomVisibilityUI();
+          showIdeToast('Could not update room type: ' + err.message, 'error');
+          return false;
+        } finally {
+          syncSettingsRoomVisibilityUI();
+        }
+      };
+
+      window.saveSettingsPreferences = function() {
+        applyEditorSettings();
+        closeSettingsModal();
+        showIdeToast('Editor preferences saved.', 'success');
       };
 
       const openSettingsBtn = document.getElementById('openSettingsBtn');
