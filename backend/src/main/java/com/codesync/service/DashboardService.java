@@ -8,6 +8,9 @@ import com.codesync.language.LanguageRegistry;
 import com.codesync.model.*;
 import com.codesync.repository.*;
 import com.codesync.websocket.DirectChatWebSocketHandler;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -26,6 +29,7 @@ public class DashboardService {
     private final NotificationService notificationService;
     private final LanguageRegistry languageRegistry;
     private final DirectChatWebSocketHandler directChatWebSocketHandler;
+    private final MongoTemplate mongoTemplate;
 
     public DashboardService(ExecutionJobRepository jobRepository,
                             ActivityLogRepository activityLogRepository,
@@ -34,7 +38,8 @@ public class DashboardService {
                             RoomService roomService,
                             NotificationService notificationService,
                             LanguageRegistry languageRegistry,
-                            DirectChatWebSocketHandler directChatWebSocketHandler) {
+                            DirectChatWebSocketHandler directChatWebSocketHandler,
+                            MongoTemplate mongoTemplate) {
         this.jobRepository = jobRepository;
         this.activityLogRepository = activityLogRepository;
         this.projectFileRepository = projectFileRepository;
@@ -43,6 +48,7 @@ public class DashboardService {
         this.notificationService = notificationService;
         this.languageRegistry = languageRegistry;
         this.directChatWebSocketHandler = directChatWebSocketHandler;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public Map<String, Object> getDashboardData(User user) {
@@ -68,6 +74,64 @@ public class DashboardService {
         long completedJobsCount = 0;
         long failedJobsCount = 0;
 
+        List<Long> projectIds = new ArrayList<>();
+        for (Project p : accessibleProjects) {
+            if (p.getId() != null) {
+                projectIds.add(p.getId());
+            }
+        }
+
+        Map<Long, Set<String>> langsByProject = new HashMap<>();
+        if (!projectIds.isEmpty()) {
+            // Bulk-read scalar fields via MongoTemplate so @DocumentReference links do not trigger N+1 round trips.
+            Query fileQuery = new Query(Criteria.where("project").in(projectIds));
+            fileQuery.fields().include("project", "path", "is_directory", "size_bytes", "content");
+            List<org.bson.Document> rawFiles = mongoTemplate.find(fileQuery, org.bson.Document.class, "project_files");
+            for (org.bson.Document doc : rawFiles) {
+                if (Boolean.TRUE.equals(doc.getBoolean("is_directory"))) {
+                    continue;
+                }
+                totalFilesCount++;
+                Object sb = doc.get("size_bytes");
+                long bytes = (sb instanceof Number n && n.longValue() > 0) ? n.longValue() : 0L;
+                if (bytes == 0L) {
+                    String content = doc.getString("content");
+                    if (content != null) {
+                        bytes = content.getBytes(StandardCharsets.UTF_8).length;
+                    }
+                }
+                totalStorageBytes += bytes;
+
+                Long pid = extractRefId(doc.get("project"));
+                String path = doc.getString("path");
+                if (pid != null && path != null) {
+                    languageRegistry.findByExtension(path)
+                            .map(LanguageDefinition::getRuntimeBadge)
+                            .ifPresent(badge -> langsByProject.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(badge));
+                }
+            }
+
+            Query jobQuery = new Query(Criteria.where("project").in(projectIds));
+            jobQuery.fields().include("_id", "project", "status");
+            List<org.bson.Document> rawJobs = mongoTemplate.find(jobQuery, org.bson.Document.class, "execution_jobs");
+            for (org.bson.Document doc : rawJobs) {
+                Object idObj = doc.get("_id");
+                if (idObj instanceof Number n && !seenJobIds.add(n.longValue())) {
+                    continue;
+                }
+                totalJobsCount++;
+                String rawStatus = doc.getString("status");
+                String st = rawStatus != null ? rawStatus.toUpperCase(Locale.ROOT) : "";
+                if ("RUNNING".equals(st) || "QUEUED".equals(st)) {
+                    runningJobsCount++;
+                } else if ("COMPLETED".equals(st)) {
+                    completedJobsCount++;
+                } else if ("FAILED".equals(st) || "TIMED_OUT".equals(st)) {
+                    failedJobsCount++;
+                }
+            }
+        }
+
         for (Project p : accessibleProjects) {
             if (p.getCreatedAt() != null && p.getCreatedAt().isAfter(weekAgo)) {
                 projectsThisWeek++;
@@ -81,43 +145,15 @@ public class DashboardService {
                 }
             }
 
-            List<ProjectFile> files = projectFileRepository.findByProject(p);
-            Set<String> detectedLangLabels = new LinkedHashSet<>();
-            for (ProjectFile pf : files) {
-                if (Boolean.TRUE.equals(pf.getIsDirectory())) {
-                    continue;
-                }
-                totalFilesCount++;
-                if (pf.getSizeBytes() != null && pf.getSizeBytes() > 0) {
-                    totalStorageBytes += pf.getSizeBytes();
-                } else if (pf.getContent() != null) {
-                    totalStorageBytes += pf.getContent().getBytes(StandardCharsets.UTF_8).length;
-                }
-                languageRegistry.findByExtension(pf.getPath())
-                        .map(LanguageDefinition::getRuntimeBadge)
-                        .ifPresent(detectedLangLabels::add);
-            }
+            Set<String> detectedLangLabels = p.getId() != null
+                    ? langsByProject.getOrDefault(p.getId(), Collections.emptySet())
+                    : Collections.emptySet();
             if (detectedLangLabels.isEmpty()) {
                 resp.setPrimaryLanguage("Workspace");
             } else if (detectedLangLabels.size() == 1) {
                 resp.setPrimaryLanguage(detectedLangLabels.iterator().next());
             } else {
                 resp.setPrimaryLanguage("Multi-Language (" + detectedLangLabels.size() + ")");
-            }
-
-            for (ExecutionJob job : jobRepository.findByProjectOrderByCreatedAtDesc(p)) {
-                if (job.getId() != null && !seenJobIds.add(job.getId())) {
-                    continue;
-                }
-                totalJobsCount++;
-                String st = job.getStatus() != null ? job.getStatus().toUpperCase(Locale.ROOT) : "";
-                if ("RUNNING".equals(st) || "QUEUED".equals(st)) {
-                    runningJobsCount++;
-                } else if ("COMPLETED".equals(st)) {
-                    completedJobsCount++;
-                } else if ("FAILED".equals(st) || "TIMED_OUT".equals(st)) {
-                    failedJobsCount++;
-                }
             }
 
             projectResponses.add(resp);
@@ -226,6 +262,19 @@ public class DashboardService {
         data.put("recentActivities", formattedActivities);
 
         return data;
+    }
+
+    private Long extractRefId(Object ref) {
+        if (ref instanceof Number n) {
+            return n.longValue();
+        }
+        if (ref instanceof org.bson.Document d) {
+            Object id = d.get("$id");
+            if (id instanceof Number n) {
+                return n.longValue();
+            }
+        }
+        return null;
     }
 
     private String formatBytes(long bytes) {
