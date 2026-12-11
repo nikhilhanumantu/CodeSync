@@ -90,7 +90,6 @@ CodeSync/
 │       └── test/java/com/codesync/   # JUnit 5 & MockMvc integration tests
 │
 ├── project_report/                   # Academic project documentation
-├── design/                           # Stitch UI reference screens & design notes
 └── scripts/                          # End-to-end multi-language & integration verification scripts
 ```
 
