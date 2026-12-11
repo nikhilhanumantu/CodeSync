@@ -6,26 +6,29 @@ import com.codesync.dto.RoomDto;
 import com.codesync.language.LanguageDefinition;
 import com.codesync.language.LanguageRegistry;
 import com.codesync.model.*;
-import com.codesync.repository.*;
+import com.codesync.repository.UserRepository;
+import com.codesync.util.MongoDocUtils;
 import com.codesync.websocket.DirectChatWebSocketHandler;
+import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 @Service
 public class DashboardService {
 
-    private final ExecutionJobRepository jobRepository;
-    private final ActivityLogRepository activityLogRepository;
-    private final ProjectFileRepository projectFileRepository;
     private final ProjectService projectService;
     private final RoomService roomService;
     private final NotificationService notificationService;
@@ -34,19 +37,24 @@ public class DashboardService {
     private final MongoTemplate mongoTemplate;
     private final UserRepository userRepository;
 
-    public DashboardService(ExecutionJobRepository jobRepository,
-                            ActivityLogRepository activityLogRepository,
-                            ProjectFileRepository projectFileRepository,
-                            ProjectService projectService,
+    private final ExecutorService dashboardExecutor = Executors.newFixedThreadPool(6, new ThreadFactory() {
+        private int count = 1;
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "codesync-dashboard-" + count++);
+            t.setDaemon(true);
+            return t;
+        }
+    });
+
+    public DashboardService(ProjectService projectService,
                             RoomService roomService,
                             NotificationService notificationService,
                             LanguageRegistry languageRegistry,
                             DirectChatWebSocketHandler directChatWebSocketHandler,
                             MongoTemplate mongoTemplate,
                             UserRepository userRepository) {
-        this.jobRepository = jobRepository;
-        this.activityLogRepository = activityLogRepository;
-        this.projectFileRepository = projectFileRepository;
         this.projectService = projectService;
         this.roomService = roomService;
         this.notificationService = notificationService;
@@ -56,97 +64,64 @@ public class DashboardService {
         this.userRepository = userRepository;
     }
 
+    private record FileStatsResult(long totalFiles, long totalStorageBytes, Map<Long, Set<String>> langsByProject) {}
+    private record JobStatsResult(long running, long total, long completed, long failed) {}
+
     public Map<String, Object> getDashboardData(User user) {
         Map<String, Object> data = new LinkedHashMap<>();
 
         List<Project> accessibleProjects = projectService.getAccessibleProjects(user);
-        List<CodingRoom> accessibleRooms = roomService.getAccessibleRooms(user);
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime weekAgo = now.minusDays(7);
 
-        long projectsThisWeek = 0;
-        long totalFilesCount = 0;
-        long totalStorageBytes = 0;
-        Set<Long> collaboratorIds = new HashSet<>();
-        if (user.getId() != null) {
-            collaboratorIds.add(user.getId());
-        }
-
-        List<ProjectDto.ProjectResponse> projectResponses = new ArrayList<>();
-        Set<Long> seenJobIds = new HashSet<>();
-        long runningJobsCount = 0;
-        long totalJobsCount = 0;
-        long completedJobsCount = 0;
-        long failedJobsCount = 0;
-
         List<Long> projectIds = new ArrayList<>();
-        for (Project p : accessibleProjects) {
-            if (p.getId() != null) {
-                projectIds.add(p.getId());
-            }
-        }
-
-        Map<Long, Set<String>> langsByProject = new HashMap<>();
-        if (!projectIds.isEmpty()) {
-            // Bulk-read scalar fields via MongoTemplate so @DocumentReference links do not trigger N+1 round trips.
-            Query fileQuery = new Query(Criteria.where("project").in(projectIds));
-            fileQuery.fields().include("project", "path", "is_directory", "size_bytes", "content");
-            List<org.bson.Document> rawFiles = mongoTemplate.find(fileQuery, org.bson.Document.class, "project_files");
-            for (org.bson.Document doc : rawFiles) {
-                if (Boolean.TRUE.equals(doc.getBoolean("is_directory"))) {
-                    continue;
-                }
-                totalFilesCount++;
-                Object sb = doc.get("size_bytes");
-                long bytes = (sb instanceof Number n && n.longValue() > 0) ? n.longValue() : 0L;
-                if (bytes == 0L) {
-                    String content = doc.getString("content");
-                    if (content != null) {
-                        bytes = content.getBytes(StandardCharsets.UTF_8).length;
-                    }
-                }
-                totalStorageBytes += bytes;
-
-                Long pid = extractRefId(doc.get("project"));
-                String path = doc.getString("path");
-                if (pid != null && path != null) {
-                    languageRegistry.findByExtension(path)
-                            .map(LanguageDefinition::getRuntimeBadge)
-                            .ifPresent(badge -> langsByProject.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(badge));
-                }
-            }
-
-            Query jobQuery = new Query(Criteria.where("project").in(projectIds));
-            jobQuery.fields().include("_id", "project", "status");
-            List<org.bson.Document> rawJobs = mongoTemplate.find(jobQuery, org.bson.Document.class, "execution_jobs");
-            for (org.bson.Document doc : rawJobs) {
-                Object idObj = doc.get("_id");
-                if (idObj instanceof Number n && !seenJobIds.add(n.longValue())) {
-                    continue;
-                }
-                totalJobsCount++;
-                String rawStatus = doc.getString("status");
-                String st = rawStatus != null ? rawStatus.toUpperCase(Locale.ROOT) : "";
-                if ("RUNNING".equals(st) || "QUEUED".equals(st)) {
-                    runningJobsCount++;
-                } else if ("COMPLETED".equals(st)) {
-                    completedJobsCount++;
-                } else if ("FAILED".equals(st) || "TIMED_OUT".equals(st)) {
-                    failedJobsCount++;
-                }
-            }
-        }
-
-        List<ProjectDto.ProjectResponse> batchResponses = projectService.toResponseList(accessibleProjects);
         Map<Long, Project> projectById = new HashMap<>();
+        long projectsThisWeek = 0;
         for (Project p : accessibleProjects) {
             if (p.getCreatedAt() != null && p.getCreatedAt().isAfter(weekAgo)) {
                 projectsThisWeek++;
             }
             if (p.getId() != null) {
+                projectIds.add(p.getId());
                 projectById.put(p.getId(), p);
             }
         }
+
+        // Fan out independent MongoDB read batches concurrently over the driver connection pool
+        CompletableFuture<FileStatsResult> fileStatsFuture = CompletableFuture.supplyAsync(
+                () -> loadFileStats(projectIds), dashboardExecutor);
+        CompletableFuture<JobStatsResult> jobStatsFuture = CompletableFuture.supplyAsync(
+                () -> loadJobStats(projectIds), dashboardExecutor);
+        CompletableFuture<List<ProjectDto.ProjectResponse>> projectResponsesFuture = CompletableFuture.supplyAsync(
+                () -> projectService.toResponseList(accessibleProjects), dashboardExecutor);
+        CompletableFuture<List<RoomDto.RoomResponse>> roomResponsesFuture = CompletableFuture.supplyAsync(
+                () -> roomService.toResponseList(roomService.getAccessibleRoomsForProjects(accessibleProjects, user), user),
+                dashboardExecutor);
+        CompletableFuture<Long> unreadCountFuture = CompletableFuture.supplyAsync(
+                () -> notificationService.getUnreadCount(user), dashboardExecutor);
+        CompletableFuture<List<Document>> rawActivitiesFuture = CompletableFuture.supplyAsync(
+                () -> loadRecentActivityDocs(user, projectIds), dashboardExecutor);
+
+        CompletableFuture.allOf(
+                fileStatsFuture, jobStatsFuture, projectResponsesFuture,
+                roomResponsesFuture, unreadCountFuture, rawActivitiesFuture
+        ).join();
+
+        FileStatsResult fileStats = fileStatsFuture.join();
+        JobStatsResult jobStats = jobStatsFuture.join();
+        List<ProjectDto.ProjectResponse> batchResponses = projectResponsesFuture.join();
+        List<RoomDto.RoomResponse> roomResponses = roomResponsesFuture.join();
+        long unreadNotifications = unreadCountFuture.join();
+        List<Document> rawActivities = rawActivitiesFuture.join();
+
+        Set<Long> collaboratorIds = new HashSet<>();
+        Map<Long, User> knownUsersById = new HashMap<>();
+        if (user.getId() != null) {
+            collaboratorIds.add(user.getId());
+            knownUsersById.put(user.getId(), user);
+        }
+
+        List<ProjectDto.ProjectResponse> projectResponses = new ArrayList<>(batchResponses.size());
         for (ProjectDto.ProjectResponse resp : batchResponses) {
             if (resp.getActiveCollaborators() != null) {
                 for (AuthDto.UserSummary u : resp.getActiveCollaborators()) {
@@ -156,7 +131,7 @@ public class DashboardService {
                 }
             }
             Set<String> detectedLangLabels = resp.getId() != null
-                    ? langsByProject.getOrDefault(resp.getId(), Collections.emptySet())
+                    ? fileStats.langsByProject().getOrDefault(resp.getId(), Collections.emptySet())
                     : Collections.emptySet();
             if (detectedLangLabels.isEmpty()) {
                 resp.setPrimaryLanguage("Workspace");
@@ -168,11 +143,8 @@ public class DashboardService {
             projectResponses.add(resp);
         }
 
-        List<RoomDto.RoomResponse> roomResponses = new ArrayList<>();
         int roomsOnlineUsers = 0;
-        for (CodingRoom r : accessibleRooms) {
-            RoomDto.RoomResponse roomDto = roomService.toResponse(r, user);
-            roomResponses.add(roomDto);
+        for (RoomDto.RoomResponse roomDto : roomResponses) {
             if (roomDto.getOnlineMembersCount() != null) {
                 roomsOnlineUsers += roomDto.getOnlineMembersCount();
             }
@@ -188,7 +160,137 @@ public class DashboardService {
         int totalCollaborators = Math.max(1, collaboratorIds.size());
         onlineCollaborators = Math.min(Math.max(1, onlineCollaborators), totalCollaborators);
 
-        long unreadNotifications = notificationService.getUnreadCount(user);
+        Set<Long> missingActivityUserIds = new LinkedHashSet<>();
+        for (Document a : rawActivities) {
+            Long uid = MongoDocUtils.extractRefId(a.get("user"));
+            if (uid != null && !knownUsersById.containsKey(uid)) {
+                missingActivityUserIds.add(uid);
+            }
+        }
+        if (!missingActivityUserIds.isEmpty()) {
+            for (User u : userRepository.findAllById(missingActivityUserIds)) {
+                if (u.getId() != null) {
+                    knownUsersById.put(u.getId(), u);
+                }
+            }
+        }
+
+        List<Map<String, Object>> formattedActivities = formatActivities(rawActivities, knownUsersById, projectById, now);
+        String storageFormatted = formatBytes(fileStats.totalStorageBytes());
+
+        data.put("totalProjects", accessibleProjects.size());
+        data.put("projectsThisWeek", projectsThisWeek);
+        data.put("totalFiles", fileStats.totalFiles());
+        data.put("totalStorageBytes", fileStats.totalStorageBytes());
+        data.put("storageFormatted", storageFormatted);
+        data.put("activeRoomsCount", roomResponses.size());
+        data.put("roomsOnlineUsers", roomsOnlineUsers);
+        data.put("totalCollaborators", totalCollaborators);
+        data.put("onlineCollaborators", onlineCollaborators);
+        data.put("runningJobs", jobStats.running());
+        data.put("totalJobs", jobStats.total());
+        data.put("completedJobs", jobStats.completed());
+        data.put("failedJobs", jobStats.failed());
+        data.put("unreadNotifications", unreadNotifications);
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalProjects", accessibleProjects.size());
+        stats.put("projectsThisWeek", projectsThisWeek);
+        stats.put("totalFiles", fileStats.totalFiles());
+        stats.put("totalStorageBytes", fileStats.totalStorageBytes());
+        stats.put("storageFormatted", storageFormatted);
+        stats.put("activeRooms", roomResponses.size());
+        stats.put("roomsOnlineUsers", roomsOnlineUsers);
+        stats.put("totalCollaborators", totalCollaborators);
+        stats.put("onlineCollaborators", onlineCollaborators);
+        stats.put("runningJobs", jobStats.running());
+        stats.put("totalJobs", jobStats.total());
+        stats.put("completedJobs", jobStats.completed());
+        stats.put("failedJobs", jobStats.failed());
+        stats.put("unreadNotifications", unreadNotifications);
+        data.put("stats", stats);
+
+        data.put("recentProjects", projectResponses);
+        data.put("activeRooms", roomResponses);
+        data.put("activeCodingRooms", roomResponses);
+        data.put("recentActivities", formattedActivities);
+
+        return data;
+    }
+
+    private FileStatsResult loadFileStats(List<Long> projectIds) {
+        if (projectIds.isEmpty()) {
+            return new FileStatsResult(0, 0, Collections.emptyMap());
+        }
+        // Compute byte_size inside MongoDB so full source "content" never crosses the network
+        AggregationOperation projectOp = context -> new Document("$project", new Document()
+                .append("project", 1)
+                .append("path", 1)
+                .append("byte_size", new Document("$cond", Arrays.asList(
+                        new Document("$gt", Arrays.asList("$size_bytes", 0)),
+                        "$size_bytes",
+                        new Document("$strLenBytes", new Document("$ifNull", Arrays.asList("$content", "")))
+                ))));
+
+        Aggregation agg = Aggregation.newAggregation(
+                Aggregation.match(new Criteria().andOperator(
+                        Criteria.where("project").in(projectIds),
+                        Criteria.where("is_directory").ne(true)
+                )),
+                projectOp
+        );
+
+        long totalFilesCount = 0;
+        long totalStorageBytes = 0;
+        Map<Long, Set<String>> langsByProject = new HashMap<>();
+
+        List<Document> docs = mongoTemplate.aggregate(agg, "project_files", Document.class).getMappedResults();
+        for (Document doc : docs) {
+            totalFilesCount++;
+            Long bytes = MongoDocUtils.toLong(doc.get("byte_size"));
+            if (bytes != null && bytes > 0) {
+                totalStorageBytes += bytes;
+            }
+            Long pid = MongoDocUtils.extractRefId(doc.get("project"));
+            String path = doc.getString("path");
+            if (pid != null && path != null) {
+                languageRegistry.findByExtension(path)
+                        .map(LanguageDefinition::getRuntimeBadge)
+                        .ifPresent(badge -> langsByProject.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(badge));
+            }
+        }
+        return new FileStatsResult(totalFilesCount, totalStorageBytes, langsByProject);
+    }
+
+    private JobStatsResult loadJobStats(List<Long> projectIds) {
+        if (projectIds.isEmpty()) {
+            return new JobStatsResult(0, 0, 0, 0);
+        }
+        Query jobQuery = new Query(Criteria.where("project").in(projectIds));
+        jobQuery.fields().include("_id", "project", "status");
+        List<Document> rawJobs = mongoTemplate.find(jobQuery, Document.class, "execution_jobs");
+        Set<Long> seenJobIds = new HashSet<>();
+        long running = 0, total = 0, completed = 0, failed = 0;
+        for (Document doc : rawJobs) {
+            Object idObj = doc.get("_id");
+            if (idObj instanceof Number n && !seenJobIds.add(n.longValue())) {
+                continue;
+            }
+            total++;
+            String rawStatus = doc.getString("status");
+            String st = rawStatus != null ? rawStatus.toUpperCase(Locale.ROOT) : "";
+            if ("RUNNING".equals(st) || "QUEUED".equals(st)) {
+                running++;
+            } else if ("COMPLETED".equals(st)) {
+                completed++;
+            } else if ("FAILED".equals(st) || "TIMED_OUT".equals(st)) {
+                failed++;
+            }
+        }
+        return new JobStatsResult(running, total, completed, failed);
+    }
+
+    private List<Document> loadRecentActivityDocs(User user, List<Long> projectIds) {
         Criteria actCriteria = projectIds.isEmpty()
                 ? Criteria.where("user").is(user.getId())
                 : new Criteria().orOperator(
@@ -197,39 +299,21 @@ public class DashboardService {
         Query actQuery = new Query(actCriteria)
                 .with(Sort.by(Sort.Direction.DESC, "created_at"))
                 .limit(20);
-        List<org.bson.Document> rawActivities = mongoTemplate.find(actQuery, org.bson.Document.class, "activity_logs");
+        return mongoTemplate.find(actQuery, Document.class, "activity_logs");
+    }
 
-        Set<Long> activityUserIds = new LinkedHashSet<>();
-        for (org.bson.Document a : rawActivities) {
-            Long uid = extractRefId(a.get("user"));
-            if (uid != null) {
-                activityUserIds.add(uid);
-            }
-        }
-        Map<Long, User> activityUsers = new HashMap<>();
-        if (!activityUserIds.isEmpty()) {
-            for (User u : userRepository.findAllById(activityUserIds)) {
-                if (u.getId() != null) {
-                    activityUsers.put(u.getId(), u);
-                }
-            }
-        }
-
-        List<Map<String, Object>> formattedActivities = new ArrayList<>();
-        for (org.bson.Document a : rawActivities) {
+    private List<Map<String, Object>> formatActivities(List<Document> rawActivities,
+                                                       Map<Long, User> activityUsers,
+                                                       Map<Long, Project> projectById,
+                                                       LocalDateTime now) {
+        List<Map<String, Object>> formattedActivities = new ArrayList<>(rawActivities.size());
+        for (Document a : rawActivities) {
             Map<String, Object> map = new LinkedHashMap<>();
-            Object idObj = a.get("_id");
-            map.put("id", idObj instanceof Number n ? n.longValue() : null);
+            map.put("id", MongoDocUtils.toLong(a.get("_id")));
             map.put("action", a.getString("action"));
             map.put("details", a.getString("details"));
 
-            LocalDateTime createdAt = null;
-            Object rawDate = a.get("created_at");
-            if (rawDate instanceof java.util.Date d) {
-                createdAt = d.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
-            } else if (rawDate instanceof LocalDateTime ldt) {
-                createdAt = ldt;
-            }
+            LocalDateTime createdAt = MongoDocUtils.toLocalDateTime(a.get("created_at"));
             map.put("createdAt", createdAt);
 
             if (createdAt != null) {
@@ -248,7 +332,7 @@ public class DashboardService {
                 map.put("timeAgo", "Recently");
             }
 
-            Long uid = extractRefId(a.get("user"));
+            Long uid = MongoDocUtils.extractRefId(a.get("user"));
             User actUser = uid != null ? activityUsers.get(uid) : null;
             if (actUser != null) {
                 map.put("userId", actUser.getId());
@@ -256,7 +340,7 @@ public class DashboardService {
                 map.put("fullName", actUser.getFullName());
                 map.put("avatarUrl", actUser.getAvatarUrl());
             }
-            Long pid = extractRefId(a.get("project"));
+            Long pid = MongoDocUtils.extractRefId(a.get("project"));
             Project actProj = pid != null ? projectById.get(pid) : null;
             if (actProj != null) {
                 map.put("projectId", actProj.getId());
@@ -264,60 +348,7 @@ public class DashboardService {
             }
             formattedActivities.add(map);
         }
-
-        String storageFormatted = formatBytes(totalStorageBytes);
-
-        data.put("totalProjects", accessibleProjects.size());
-        data.put("projectsThisWeek", projectsThisWeek);
-        data.put("totalFiles", totalFilesCount);
-        data.put("totalStorageBytes", totalStorageBytes);
-        data.put("storageFormatted", storageFormatted);
-        data.put("activeRoomsCount", accessibleRooms.size());
-        data.put("roomsOnlineUsers", roomsOnlineUsers);
-        data.put("totalCollaborators", totalCollaborators);
-        data.put("onlineCollaborators", onlineCollaborators);
-        data.put("runningJobs", runningJobsCount);
-        data.put("totalJobs", totalJobsCount);
-        data.put("completedJobs", completedJobsCount);
-        data.put("failedJobs", failedJobsCount);
-        data.put("unreadNotifications", unreadNotifications);
-
-        Map<String, Object> stats = new LinkedHashMap<>();
-        stats.put("totalProjects", accessibleProjects.size());
-        stats.put("projectsThisWeek", projectsThisWeek);
-        stats.put("totalFiles", totalFilesCount);
-        stats.put("totalStorageBytes", totalStorageBytes);
-        stats.put("storageFormatted", storageFormatted);
-        stats.put("activeRooms", accessibleRooms.size());
-        stats.put("roomsOnlineUsers", roomsOnlineUsers);
-        stats.put("totalCollaborators", totalCollaborators);
-        stats.put("onlineCollaborators", onlineCollaborators);
-        stats.put("runningJobs", runningJobsCount);
-        stats.put("totalJobs", totalJobsCount);
-        stats.put("completedJobs", completedJobsCount);
-        stats.put("failedJobs", failedJobsCount);
-        stats.put("unreadNotifications", unreadNotifications);
-        data.put("stats", stats);
-
-        data.put("recentProjects", projectResponses);
-        data.put("activeRooms", roomResponses);
-        data.put("activeCodingRooms", roomResponses);
-        data.put("recentActivities", formattedActivities);
-
-        return data;
-    }
-
-    private Long extractRefId(Object ref) {
-        if (ref instanceof Number n) {
-            return n.longValue();
-        }
-        if (ref instanceof org.bson.Document d) {
-            Object id = d.get("$id");
-            if (id instanceof Number n) {
-                return n.longValue();
-            }
-        }
-        return null;
+        return formattedActivities;
     }
 
     private String formatBytes(long bytes) {

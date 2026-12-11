@@ -34,9 +34,7 @@ public class RoomController {
     public ResponseEntity<ApiResponse<List<RoomDto.RoomResponse>>> listRooms() {
         User user = authService.getCurrentAuthenticatedUser();
         List<CodingRoom> rooms = roomService.getAccessibleRooms(user);
-        List<RoomDto.RoomResponse> response = rooms.stream()
-                .map(r -> roomService.toResponse(r, user))
-                .collect(Collectors.toList());
+        List<RoomDto.RoomResponse> response = roomService.toResponseList(rooms, user);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 

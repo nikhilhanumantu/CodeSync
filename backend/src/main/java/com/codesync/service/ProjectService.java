@@ -4,6 +4,8 @@ import com.codesync.dto.AuthDto;
 import com.codesync.dto.ProjectDto;
 import com.codesync.model.*;
 import com.codesync.repository.*;
+import com.codesync.util.MongoDocUtils;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -80,7 +82,7 @@ public class ProjectService {
         Query q = new Query(Criteria.where("user").is(user.getId()));
         q.fields().include("project");
         for (org.bson.Document doc : mongoTemplate.find(q, org.bson.Document.class, "project_members")) {
-            Long pid = extractRefId(doc.get("project"));
+            Long pid = MongoDocUtils.extractRefId(doc.get("project"));
             if (pid != null) {
                 ids.add(pid);
             }
@@ -89,36 +91,88 @@ public class ProjectService {
     }
 
     public List<Project> getAccessibleProjects(User user) {
-        Map<Long, Project> byId = new LinkedHashMap<>();
-        for (Project p : projectRepository.findByOwnerAndIsArchivedFalseOrderByUpdatedAtDesc(user)) {
-            if (p.getId() != null) byId.put(p.getId(), p);
+        if (user == null || user.getId() == null) {
+            return List.of();
         }
         Set<Long> memberProjectIds = findMemberProjectIds(user);
-        if (!memberProjectIds.isEmpty()) {
-            for (Project p : projectRepository.findByIsArchivedFalseAndIdInOrderByUpdatedAtDesc(memberProjectIds)) {
-                if (p.getId() != null) byId.putIfAbsent(p.getId(), p);
+        Criteria accessCriteria = memberProjectIds.isEmpty()
+                ? Criteria.where("owner").is(user.getId())
+                : new Criteria().orOperator(
+                        Criteria.where("owner").is(user.getId()),
+                        Criteria.where("_id").in(memberProjectIds)
+                );
+        Criteria criteria = new Criteria().andOperator(
+                accessCriteria,
+                Criteria.where("is_archived").ne(true)
+        );
+        return fetchProjectsBatch(criteria, user);
+    }
+
+    public List<Project> getSharedWithMeProjects(User user) {
+        if (user == null || user.getId() == null) {
+            return List.of();
+        }
+        Set<Long> memberProjectIds = findMemberProjectIds(user);
+        if (memberProjectIds.isEmpty()) {
+            return List.of();
+        }
+        Criteria criteria = new Criteria().andOperator(
+                Criteria.where("_id").in(memberProjectIds),
+                Criteria.where("owner").ne(user.getId()),
+                Criteria.where("is_archived").ne(true)
+        );
+        return fetchProjectsBatch(criteria, user);
+    }
+
+    private List<Project> fetchProjectsBatch(Criteria criteria, User viewer) {
+        Query q = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "updated_at"));
+        List<org.bson.Document> rawDocs = mongoTemplate.find(q, org.bson.Document.class, "projects");
+        if (rawDocs.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, User> ownersById = new HashMap<>();
+        if (viewer != null && viewer.getId() != null) {
+            ownersById.put(viewer.getId(), viewer);
+        }
+        Set<Long> missingOwnerIds = new LinkedHashSet<>();
+        for (org.bson.Document doc : rawDocs) {
+            Long ownerId = MongoDocUtils.extractRefId(doc.get("owner"));
+            if (ownerId != null && !ownersById.containsKey(ownerId)) {
+                missingOwnerIds.add(ownerId);
             }
         }
-        List<Project> result = new ArrayList<>(byId.values());
+        if (!missingOwnerIds.isEmpty()) {
+            for (User u : userRepository.findAllById(missingOwnerIds)) {
+                if (u.getId() != null) {
+                    ownersById.put(u.getId(), u);
+                }
+            }
+        }
+
+        List<Project> result = new ArrayList<>(rawDocs.size());
+        for (org.bson.Document doc : rawDocs) {
+            Project p = new Project();
+            p.setId(MongoDocUtils.toLong(doc.get("_id")));
+            p.setName(doc.getString("name"));
+            p.setDescription(doc.getString("description"));
+            Long ownerId = MongoDocUtils.extractRefId(doc.get("owner"));
+            if (ownerId != null) {
+                p.setOwner(ownersById.get(ownerId));
+            }
+            p.setVisibility(doc.getString("visibility") != null ? doc.getString("visibility") : "PRIVATE");
+            p.setIsArchived(MongoDocUtils.toBoolean(doc.get("is_archived"), false));
+            p.setDefaultBranch(doc.getString("default_branch") != null ? doc.getString("default_branch") : "main");
+            p.setCreatedAt(MongoDocUtils.toLocalDateTime(doc.get("created_at")));
+            p.setUpdatedAt(MongoDocUtils.toLocalDateTime(doc.get("updated_at")));
+            result.add(p);
+        }
+
         result.sort((a, b) -> {
             if (b.getUpdatedAt() == null) return -1;
             if (a.getUpdatedAt() == null) return 1;
             return b.getUpdatedAt().compareTo(a.getUpdatedAt());
         });
-        return result;
-    }
-
-    public List<Project> getSharedWithMeProjects(User user) {
-        Set<Long> memberProjectIds = findMemberProjectIds(user);
-        if (memberProjectIds.isEmpty()) {
-            return List.of();
-        }
-        List<Project> result = new ArrayList<>();
-        for (Project p : projectRepository.findByIsArchivedFalseAndIdInOrderByUpdatedAtDesc(memberProjectIds)) {
-            if (p.getOwner() != null && !p.getOwner().getId().equals(user.getId())) {
-                result.add(p);
-            }
-        }
         return result;
     }
 
@@ -276,8 +330,8 @@ public class ProjectService {
             Query mq = new Query(Criteria.where("project").in(projectIds));
             mq.fields().include("project", "user", "role");
             for (org.bson.Document doc : mongoTemplate.find(mq, org.bson.Document.class, "project_members")) {
-                Long pid = extractRefId(doc.get("project"));
-                Long uid = extractRefId(doc.get("user"));
+                Long pid = MongoDocUtils.extractRefId(doc.get("project"));
+                Long uid = MongoDocUtils.extractRefId(doc.get("user"));
                 if (pid != null) {
                     membersByProject.computeIfAbsent(pid, k -> new ArrayList<>()).add(doc);
                 }
@@ -292,7 +346,7 @@ public class ProjectService {
             Query rq = new Query(Criteria.where("project").in(projectIds).and("is_active").is(true));
             rq.fields().include("project");
             for (org.bson.Document doc : mongoTemplate.find(rq, org.bson.Document.class, "coding_rooms")) {
-                Long pid = extractRefId(doc.get("project"));
+                Long pid = MongoDocUtils.extractRefId(doc.get("project"));
                 if (pid != null) {
                     activeRoomsByProject.merge(pid, 1, Integer::sum);
                 }
@@ -335,7 +389,7 @@ public class ProjectService {
 
             List<AuthDto.UserSummary> collabs = new ArrayList<>();
             for (org.bson.Document mDoc : memberDocs) {
-                Long uid = extractRefId(mDoc.get("user"));
+                Long uid = MongoDocUtils.extractRefId(mDoc.get("user"));
                 User u = uid != null ? usersById.get(uid) : null;
                 if (u == null) {
                     continue;
@@ -356,19 +410,6 @@ public class ProjectService {
             responses.add(resp);
         }
         return responses;
-    }
-
-    private Long extractRefId(Object ref) {
-        if (ref instanceof Number n) {
-            return n.longValue();
-        }
-        if (ref instanceof org.bson.Document d) {
-            Object id = d.get("$id");
-            if (id instanceof Number n) {
-                return n.longValue();
-            }
-        }
-        return null;
     }
 
     public ProjectDto.ProjectResponse toResponse(Project p) {

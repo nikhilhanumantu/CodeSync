@@ -21,6 +21,17 @@ public class LanguageDetector {
         this.registry = registry;
     }
 
+    public boolean needsProjectPathsForDetection(String entryFile, String explicitLanguage) {
+        String ext = LanguageRegistry.extractExtension(entryFile);
+        if (".h".equals(ext)) {
+            return true;
+        }
+        if (registry.findByExtension(entryFile).isPresent()) {
+            return false;
+        }
+        return registry.findById(explicitLanguage).isEmpty();
+    }
+
     public LanguageDefinition detect(
             String entryFile,
             String explicitLanguage,

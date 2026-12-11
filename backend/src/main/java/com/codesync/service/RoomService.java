@@ -6,13 +6,16 @@ import com.codesync.model.*;
 import com.codesync.repository.CodingRoomRepository;
 import com.codesync.repository.ProjectMemberRepository;
 import com.codesync.repository.RoomMemberRepository;
+import com.codesync.repository.UserRepository;
+import com.codesync.util.MongoDocUtils;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class RoomService {
@@ -23,6 +26,8 @@ public class RoomService {
     private final ProjectMemberRepository projectMemberRepository;
     private final ActivityLogService activityLogService;
     private final NotificationService notificationService;
+    private final UserRepository userRepository;
+    private final MongoTemplate mongoTemplate;
 
     private static final String[] CURSOR_COLORS = {
             "#7138F5", "#9747FF", "#22C55E", "#EF4444", "#F59E0B", "#06B6D4", "#EC4899", "#3B82F6"
@@ -31,13 +36,16 @@ public class RoomService {
 
     public RoomService(CodingRoomRepository roomRepository, RoomMemberRepository roomMemberRepository,
                        ProjectService projectService, ProjectMemberRepository projectMemberRepository,
-                       ActivityLogService activityLogService, NotificationService notificationService) {
+                       ActivityLogService activityLogService, NotificationService notificationService,
+                       UserRepository userRepository, MongoTemplate mongoTemplate) {
         this.roomRepository = roomRepository;
         this.roomMemberRepository = roomMemberRepository;
         this.projectService = projectService;
         this.projectMemberRepository = projectMemberRepository;
         this.activityLogService = activityLogService;
         this.notificationService = notificationService;
+        this.userRepository = userRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public CodingRoom createRoom(RoomDto.CreateRoomRequest request, User host) {
@@ -105,11 +113,82 @@ public class RoomService {
     }
 
     public List<CodingRoom> getAccessibleRooms(User user) {
-        List<Project> accessibleProjects = projectService.getAccessibleProjects(user);
-        if (accessibleProjects.isEmpty()) {
+        return getAccessibleRoomsForProjects(projectService.getAccessibleProjects(user), user);
+    }
+
+    public List<CodingRoom> getAccessibleRoomsForProjects(List<Project> accessibleProjects, User viewer) {
+        if (accessibleProjects == null || accessibleProjects.isEmpty()) {
             return List.of();
         }
-        return roomRepository.findByIsActiveTrueAndProjectInOrderByUpdatedAtDesc(accessibleProjects);
+        Map<Long, Project> projectById = new HashMap<>();
+        List<Long> projectIds = new ArrayList<>();
+        Map<Long, User> knownUsers = new HashMap<>();
+        if (viewer != null && viewer.getId() != null) {
+            knownUsers.put(viewer.getId(), viewer);
+        }
+        for (Project p : accessibleProjects) {
+            if (p.getId() != null) {
+                projectById.put(p.getId(), p);
+                projectIds.add(p.getId());
+            }
+            if (p.getOwner() != null && p.getOwner().getId() != null) {
+                knownUsers.putIfAbsent(p.getOwner().getId(), p.getOwner());
+            }
+        }
+        if (projectIds.isEmpty()) {
+            return List.of();
+        }
+
+        Query q = new Query(new Criteria().andOperator(
+                Criteria.where("project").in(projectIds),
+                Criteria.where("is_active").is(true)
+        )).with(Sort.by(Sort.Direction.DESC, "updated_at"));
+        List<org.bson.Document> rawRooms = mongoTemplate.find(q, org.bson.Document.class, "coding_rooms");
+        if (rawRooms.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> missingHostIds = new LinkedHashSet<>();
+        for (org.bson.Document doc : rawRooms) {
+            Long hostId = MongoDocUtils.extractRefId(doc.get("host_user"));
+            if (hostId != null && !knownUsers.containsKey(hostId)) {
+                missingHostIds.add(hostId);
+            }
+        }
+        if (!missingHostIds.isEmpty()) {
+            for (User u : userRepository.findAllById(missingHostIds)) {
+                if (u.getId() != null) {
+                    knownUsers.put(u.getId(), u);
+                }
+            }
+        }
+
+        List<CodingRoom> result = new ArrayList<>(rawRooms.size());
+        for (org.bson.Document doc : rawRooms) {
+            Long pid = MongoDocUtils.extractRefId(doc.get("project"));
+            Project proj = pid != null ? projectById.get(pid) : null;
+            if (proj == null) {
+                continue;
+            }
+            CodingRoom r = new CodingRoom();
+            r.setId(MongoDocUtils.toLong(doc.get("_id")));
+            r.setRoomCode(doc.getString("room_code"));
+            r.setName(doc.getString("name"));
+            r.setDescription(doc.getString("description"));
+            r.setProject(proj);
+            Long hostId = MongoDocUtils.extractRefId(doc.get("host_user"));
+            if (hostId != null) {
+                r.setHostUser(knownUsers.get(hostId));
+            }
+            r.setIsActive(MongoDocUtils.toBoolean(doc.get("is_active"), true));
+            r.setMaxMembers(MongoDocUtils.toInt(doc.get("max_members"), 10));
+            r.setInviteToken(doc.getString("invite_token"));
+            r.setActiveFile(doc.getString("active_file"));
+            r.setCreatedAt(MongoDocUtils.toLocalDateTime(doc.get("created_at")));
+            r.setUpdatedAt(MongoDocUtils.toLocalDateTime(doc.get("updated_at")));
+            result.add(r);
+        }
+        return result;
     }
 
     public RoomMember joinRoom(String roomCode, User user) {
@@ -228,6 +307,141 @@ public class RoomService {
             m.setLastSeenAt(LocalDateTime.now());
             roomMemberRepository.save(m);
         });
+    }
+
+    public List<RoomDto.RoomResponse> toResponseList(List<CodingRoom> rooms, User viewer) {
+        if (rooms == null || rooms.isEmpty()) {
+            return List.of();
+        }
+        List<Long> roomIds = new ArrayList<>();
+        Set<Long> projectsNeedingRoleLookup = new LinkedHashSet<>();
+        Map<Long, User> knownUsers = new HashMap<>();
+        if (viewer != null && viewer.getId() != null) {
+            knownUsers.put(viewer.getId(), viewer);
+        }
+        for (CodingRoom room : rooms) {
+            if (room.getId() != null) {
+                roomIds.add(room.getId());
+            }
+            if (room.getHostUser() != null && room.getHostUser().getId() != null) {
+                knownUsers.putIfAbsent(room.getHostUser().getId(), room.getHostUser());
+            }
+            if (viewer != null && viewer.getRole() != Role.ADMIN && room.getProject() != null
+                    && room.getProject().getId() != null && room.getProject().getOwner() != null
+                    && !room.getProject().getOwner().getId().equals(viewer.getId())) {
+                projectsNeedingRoleLookup.add(room.getProject().getId());
+            }
+        }
+
+        Map<Long, List<org.bson.Document>> membersByRoom = new HashMap<>();
+        Set<Long> missingUserIds = new LinkedHashSet<>();
+        if (!roomIds.isEmpty()) {
+            Query mq = new Query(Criteria.where("room").in(roomIds));
+            for (org.bson.Document doc : mongoTemplate.find(mq, org.bson.Document.class, "room_members")) {
+                Long rid = MongoDocUtils.extractRefId(doc.get("room"));
+                Long uid = MongoDocUtils.extractRefId(doc.get("user"));
+                if (rid != null) {
+                    membersByRoom.computeIfAbsent(rid, k -> new ArrayList<>()).add(doc);
+                }
+                if (uid != null && !knownUsers.containsKey(uid)) {
+                    missingUserIds.add(uid);
+                }
+            }
+        }
+
+        if (!missingUserIds.isEmpty()) {
+            for (User u : userRepository.findAllById(missingUserIds)) {
+                if (u.getId() != null) {
+                    knownUsers.put(u.getId(), u);
+                }
+            }
+        }
+
+        Map<Long, Role> viewerRoleByProject = new HashMap<>();
+        if (viewer != null && viewer.getId() != null && !projectsNeedingRoleLookup.isEmpty()) {
+            Query pq = new Query(new Criteria().andOperator(
+                    Criteria.where("project").in(projectsNeedingRoleLookup),
+                    Criteria.where("user").is(viewer.getId())
+            ));
+            pq.fields().include("project", "role");
+            for (org.bson.Document doc : mongoTemplate.find(pq, org.bson.Document.class, "project_members")) {
+                Long pid = MongoDocUtils.extractRefId(doc.get("project"));
+                Object rawRole = doc.get("role");
+                if (pid != null && rawRole != null) {
+                    try {
+                        viewerRoleByProject.put(pid, Role.valueOf(String.valueOf(rawRole)));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            }
+        }
+
+        List<RoomDto.RoomResponse> responses = new ArrayList<>(rooms.size());
+        for (CodingRoom room : rooms) {
+            RoomDto.RoomResponse resp = new RoomDto.RoomResponse();
+            resp.setId(room.getId());
+            resp.setRoomCode(room.getRoomCode());
+            resp.setName(room.getName());
+            resp.setDescription(room.getDescription());
+            if (room.getProject() != null) {
+                resp.setProjectId(room.getProject().getId());
+                resp.setProjectName(room.getProject().getName());
+            }
+            resp.setIsActive(room.getIsActive());
+            resp.setMaxMembers(room.getMaxMembers());
+
+            String inviteToken = room.getInviteToken();
+            if (viewer != null && viewer.getRole() != Role.ADMIN && room.getProject() != null
+                    && room.getProject().getOwner() != null
+                    && !room.getProject().getOwner().getId().equals(viewer.getId())) {
+                Role viewerRole = viewerRoleByProject.getOrDefault(room.getProject().getId(), Role.VIEWER);
+                if (viewerRole == Role.VIEWER) {
+                    inviteToken = null;
+                }
+            }
+            resp.setInviteToken(inviteToken);
+            resp.setActiveFile(room.getActiveFile());
+            resp.setCreatedAt(room.getCreatedAt());
+            resp.setUpdatedAt(room.getUpdatedAt());
+
+            if (room.getHostUser() != null) {
+                User h = room.getHostUser();
+                resp.setHostUser(new AuthDto.UserSummary(h.getId(), h.getUsername(), h.getEmail(), h.getFullName(), h.getAvatarUrl(), h.getRole()));
+            }
+
+            List<org.bson.Document> rawMembers = room.getId() != null
+                    ? membersByRoom.getOrDefault(room.getId(), List.of())
+                    : List.of();
+            int onlineCount = 0;
+            List<RoomDto.RoomMemberDto> memberDtos = new ArrayList<>(rawMembers.size());
+            for (org.bson.Document mDoc : rawMembers) {
+                Long uid = MongoDocUtils.extractRefId(mDoc.get("user"));
+                User u = uid != null ? knownUsers.get(uid) : null;
+                if (u == null) {
+                    continue;
+                }
+                boolean isOnline = Boolean.TRUE.equals(mDoc.getBoolean("is_online"));
+                if (isOnline) {
+                    onlineCount++;
+                }
+                RoomDto.RoomMemberDto dto = new RoomDto.RoomMemberDto();
+                dto.setUserId(u.getId());
+                dto.setUsername(u.getUsername());
+                dto.setFullName(u.getFullName());
+                dto.setAvatarUrl(u.getAvatarUrl());
+                Object rawRole = mDoc.get("role");
+                dto.setRole(rawRole != null ? String.valueOf(rawRole) : Role.EDITOR.name());
+                dto.setIsOnline(isOnline);
+                dto.setCursorColor(mDoc.getString("cursor_color"));
+                dto.setCursorLine(MongoDocUtils.toInt(mDoc.get("current_cursor_line"), 1));
+                dto.setCursorCol(MongoDocUtils.toInt(mDoc.get("current_cursor_col"), 1));
+                memberDtos.add(dto);
+            }
+            resp.setOnlineMembersCount(onlineCount);
+            resp.setMembers(memberDtos);
+            responses.add(resp);
+        }
+        return responses;
     }
 
     public RoomDto.RoomResponse toResponse(CodingRoom room, User viewer) {

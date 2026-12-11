@@ -5,6 +5,12 @@ import com.codesync.language.LanguageRegistry;
 import com.codesync.model.Project;
 import com.codesync.model.ProjectFile;
 import com.codesync.repository.ProjectFileRepository;
+import com.codesync.util.MongoDocUtils;
+import org.bson.Document;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -13,17 +19,66 @@ public class FileService {
 
     private final ProjectFileRepository fileRepository;
     private final LanguageRegistry languageRegistry;
+    private final MongoTemplate mongoTemplate;
 
-    public FileService(ProjectFileRepository fileRepository, LanguageRegistry languageRegistry) {
+    public FileService(ProjectFileRepository fileRepository,
+                       LanguageRegistry languageRegistry,
+                       MongoTemplate mongoTemplate) {
         this.fileRepository = fileRepository;
         this.languageRegistry = languageRegistry;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public List<ProjectFile> getFilesForProject(Project project) {
-        List<ProjectFile> files = fileRepository.findByProjectOrderByIsDirectoryDescPathAsc(project);
+        List<ProjectFile> files = fetchProjectFilesRaw(project);
         if (files.isEmpty()) {
             initializeStandardJavaProject(project);
-            files = fileRepository.findByProjectOrderByIsDirectoryDescPathAsc(project);
+            files = fetchProjectFilesRaw(project);
+        }
+        return files;
+    }
+
+    public Set<String> getFilePathsForProject(Project project) {
+        if (project == null || project.getId() == null) {
+            return Set.of();
+        }
+        Query q = new Query(Criteria.where("project").is(project.getId()));
+        q.fields().include("path");
+        Set<String> paths = new LinkedHashSet<>();
+        for (Document doc : mongoTemplate.find(q, Document.class, "project_files")) {
+            String p = doc.getString("path");
+            if (p != null) {
+                paths.add(p);
+            }
+        }
+        return paths;
+    }
+
+    private List<ProjectFile> fetchProjectFilesRaw(Project project) {
+        if (project == null || project.getId() == null) {
+            return List.of();
+        }
+        Query q = new Query(Criteria.where("project").is(project.getId()))
+                .with(Sort.by(Sort.Order.desc("is_directory"), Sort.Order.asc("path")));
+        List<Document> docs = mongoTemplate.find(q, Document.class, "project_files");
+        if (docs.isEmpty()) {
+            return List.of();
+        }
+        List<ProjectFile> files = new ArrayList<>(docs.size());
+        for (Document doc : docs) {
+            ProjectFile pf = new ProjectFile();
+            pf.setId(MongoDocUtils.toLong(doc.get("_id")));
+            pf.setProject(project);
+            pf.setName(doc.getString("name"));
+            pf.setPath(doc.getString("path"));
+            pf.setIsDirectory(MongoDocUtils.toBoolean(doc.get("is_directory"), false));
+            pf.setContent(doc.getString("content") != null ? doc.getString("content") : "");
+            pf.setLanguage(doc.getString("language") != null ? doc.getString("language") : "java");
+            Long size = MongoDocUtils.toLong(doc.get("size_bytes"));
+            pf.setSizeBytes(size != null ? size : 0L);
+            pf.setCreatedAt(MongoDocUtils.toLocalDateTime(doc.get("created_at")));
+            pf.setUpdatedAt(MongoDocUtils.toLocalDateTime(doc.get("updated_at")));
+            files.add(pf);
         }
         return files;
     }

@@ -23,10 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -139,10 +141,8 @@ public class ExecutionService {
         if (request.getProjectFiles() != null) {
             allPaths.addAll(request.getProjectFiles().keySet());
         }
-        for (ProjectFile pf : fileService.getFilesForProject(project)) {
-            if (pf.getPath() != null) {
-                allPaths.add(pf.getPath());
-            }
+        if (languageDetector.needsProjectPathsForDetection(request.getEntryFile(), request.getLanguage())) {
+            allPaths.addAll(fileService.getFilePathsForProject(project));
         }
         String projectDefaultLanguage = inferProjectDefaultLanguage(allPaths);
         return languageDetector.detect(request.getEntryFile(), request.getLanguage(), allPaths, projectDefaultLanguage);
@@ -242,6 +242,7 @@ public class ExecutionService {
 
             // Export existing project files to the execution sandbox directory
             List<ProjectFile> files = fileService.getFilesForProject(project);
+            Map<String, String> persistedContentByPath = new HashMap<>();
             for (ProjectFile file : files) {
                 Path targetPath = resolveSafePath(projectExecDir, file.getPath());
                 if (Boolean.TRUE.equals(file.getIsDirectory())) {
@@ -251,11 +252,14 @@ public class ExecutionService {
                         Files.createDirectories(targetPath.getParent());
                     }
                     String contentToWrite = file.getContent() != null ? file.getContent() : "";
+                    if (file.getPath() != null) {
+                        persistedContentByPath.put(file.getPath(), contentToWrite);
+                    }
                     Files.writeString(targetPath, contentToWrite, StandardCharsets.UTF_8);
                 }
             }
 
-            // Apply all client-provided active project files & persist updates
+            // Apply all client-provided active project files & persist only changed/new files
             if (request.getProjectFiles() != null && !request.getProjectFiles().isEmpty()) {
                 for (var entry : request.getProjectFiles().entrySet()) {
                     String relativePath = entry.getKey();
@@ -266,9 +270,13 @@ public class ExecutionService {
                             Files.createDirectories(targetPath.getParent());
                         }
                         Files.writeString(targetPath, code, StandardCharsets.UTF_8);
-                        try {
-                            fileService.saveOrUpdateFile(project, relativePath, code);
-                        } catch (Exception ignored) {}
+                        String cleanRel = relativePath.replace('\\', '/').trim();
+                        if (!Objects.equals(persistedContentByPath.get(cleanRel), code)) {
+                            try {
+                                fileService.saveOrUpdateFile(project, relativePath, code);
+                                persistedContentByPath.put(cleanRel, code);
+                            } catch (Exception ignored) {}
+                        }
                     }
                 }
             }
@@ -316,12 +324,14 @@ public class ExecutionService {
 
                     Files.writeString(targetFile, source, StandardCharsets.UTF_8);
 
-                    // Only persist to DB if this is a packaged project file belonging to the project
+                    // Only persist to DB if this is a packaged project file whose content actually changed
                     if (!pkg.isEmpty()) {
-                        try {
-                            String relativePath = projectExecDir.relativize(targetFile).toString().replace('\\', '/');
-                            fileService.saveOrUpdateFile(project, relativePath, source);
-                        } catch (Exception ignored) {}
+                        String relativePath = projectExecDir.relativize(targetFile).toString().replace('\\', '/');
+                        if (!Objects.equals(persistedContentByPath.get(relativePath), source)) {
+                            try {
+                                fileService.saveOrUpdateFile(project, relativePath, source);
+                            } catch (Exception ignored) {}
+                        }
                     }
                 } else {
                     if (validatedEntry.getParent() != null) {
